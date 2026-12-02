@@ -311,7 +311,7 @@ reintroduzir seletor de modo nem segunda moldura (`DashboardScreen` só existe p
 
 **Barra HUD — notch** (`Hud*.kt`): regras e histórico em [`docs/hud-notch.md`](docs/hud-notch.md) — **leia antes de
 mexer**. Inegociáveis: tamanho da geometria (`hudNotchSizes`), janela de origem e tamanho fixos, nenhum redimensionamento
-AWT por quadro; `Window.shape` pelo `hudHitRegionMode`; no Linux a janela **nasce** com o alfa certo e **renasce** quando o
+AWT por quadro; `Window.shape` pelo `hudHitRegionMode`, e no Linux com alfa só recorte de entrada X Shape (`hudHitRegionMechanism`, #704); no Linux a janela **nasce** com o alfa certo e **renasce** quando o
 monitor muda ou o alfa cai (`HudWindowFrame.kt`) — remendar a aberta **congela o desenho**; no COSMIC é `POPUP`
 (`hudWindowType`); o notch não cresce — balão de **uma** conta ou da engrenagem, conteúdo da janela e nunca `Popup`;
 botões do card com dona única (`cardActionsFor`).
