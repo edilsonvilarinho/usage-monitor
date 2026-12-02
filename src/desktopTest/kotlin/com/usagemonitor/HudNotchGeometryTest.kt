@@ -136,6 +136,28 @@ class HudNotchGeometryTest {
         assertTrue(hudHitRegionActive(HudHitRegionMode.ONLY_WITHOUT_ALPHA, hasAlpha = false))
     }
 
+    @Test
+    fun `mecanismo do recorte separa window shape de X Shape de entrada`() {
+        assertEquals(HudHitRegionMechanism.WINDOW_SHAPE, hudHitRegionMechanism(HudHitRegionMode.ALWAYS, hasAlpha = true))
+        assertEquals(HudHitRegionMechanism.WINDOW_SHAPE, hudHitRegionMechanism(HudHitRegionMode.ALWAYS, hasAlpha = false))
+        assertEquals(HudHitRegionMechanism.X11_INPUT_SHAPE, hudHitRegionMechanism(HudHitRegionMode.ONLY_WITHOUT_ALPHA, hasAlpha = true))
+        assertEquals(HudHitRegionMechanism.WINDOW_SHAPE, hudHitRegionMechanism(HudHitRegionMode.ONLY_WITHOUT_ALPHA, hasAlpha = false))
+        assertEquals(HudHitRegionMechanism.NONE, hudHitRegionMechanism(HudHitRegionMode.NEVER, hasAlpha = true))
+        assertEquals(HudHitRegionMechanism.NONE, hudHitRegionMechanism(HudHitRegionMode.NEVER, hasAlpha = false))
+    }
+
+    @Test
+    fun `retangulo AWT vira pixels do X com origem para baixo e borda para fora`() {
+        assertEquals(
+            java.awt.Rectangle(15, 30, 150, 45),
+            java.awt.Rectangle(10, 20, 100, 30).toDevicePixels(1.5, 1.5)
+        )
+        assertEquals(
+            java.awt.Rectangle(1, 1, 4, 4),
+            java.awt.Rectangle(1, 1, 2, 2).toDevicePixels(1.5, 1.5)
+        )
+    }
+
     /**
      * No Windows, com 50% de opacidade o fundo de alfa 1/255 da janela
      * transparente arredonda para zero e o ponteiro atravessa a HUD; 55% foi o

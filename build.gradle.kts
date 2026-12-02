@@ -361,7 +361,7 @@ kover {
                 )
                 // Chamada direta a AWT/JNA: opacidade, pre-aquecimento e esmaecimento da
                 // janela modal, moldura e `window.shape`, Xlib do COSMIC, janela AWT da
-                // HUD, recorte aplicado e leitura do alfa.
+                // HUD, recorte aplicado, recorte de entrada X11 e leitura do alfa.
                 classes(
                     "com.usagemonitor.presentation.ui.AppDialogWindowKt", "com.usagemonitor.presentation.ui.AppDialogWindowKt$*",
                     "com.usagemonitor.presentation.ui.ComposableSingletons\$AppDialogWindowKt*",
@@ -374,7 +374,7 @@ kover {
                     "com.usagemonitor.HudWindowFrameKt", "com.usagemonitor.HudWindowFrameKt$*",
                     "com.usagemonitor.ComposableSingletons\$HudWindowFrameKt*",
                     "com.usagemonitor.HudWindowEffectsKt", "com.usagemonitor.HudWindowEffectsKt$*",
-                    "com.usagemonitor.HudHitRegionApplier",
+                    "com.usagemonitor.HudHitRegionApplier", "com.usagemonitor.HudX11InputShape", "com.usagemonitor.HudX11InputShape$*",
                     "com.usagemonitor.HudWindowAlphaKt", "com.usagemonitor.HudWindowAlphaKt$*"
                 )
             }

@@ -56,8 +56,17 @@ internal fun HudWindowEffects(
     }
     // Windows sempre; Linux só sem alfa; macOS nunca. A região nula **tira** o
     // recorte, e por isso o aplicador segue composto quando ele não vale mais.
-    val region = restHitRegion.takeIf { hudHitRegionActive(hitRegionMode, hasAlpha) }
-    ApplyHudHitRegion(window, region, scale, mode = hitRegionMode)
+    // Recorte de janela sem alfa; recorte de entrada X11 com alfa.
+    val mechanism = hudHitRegionMechanism(hitRegionMode, hasAlpha)
+    ApplyHudHitRegion(
+        window,
+        restHitRegion.takeIf { mechanism == HudHitRegionMechanism.WINDOW_SHAPE },
+        scale,
+        mode = hitRegionMode
+    )
+    if (hitRegionMode == HudHitRegionMode.ONLY_WITHOUT_ALPHA) {
+        ApplyX11InputShape(window, restHitRegion.takeIf { mechanism == HudHitRegionMechanism.X11_INPUT_SHAPE }, scale)
+    }
     return hasAlpha
 }
 
@@ -85,6 +94,19 @@ private fun ApplyHudHitRegion(window: java.awt.Window, region: DpRect?, scale: F
     if (mode == HudHitRegionMode.NEVER) {
         return
     }
+    SideEffect {
+        applier.apply(window, region, scale)
+    }
+}
+
+/**
+ * Recorte de entrada X11 da HUD com alfa. Só existe em [HudHitRegionMode.ONLY_WITHOUT_ALPHA];
+ * o caminho sem alfa continua no `window.shape` de [ApplyHudHitRegion].
+ */
+@Composable
+private fun ApplyX11InputShape(window: java.awt.Window, region: DpRect?, scale: Float) {
+    val diagnostics = remember { HudWindowDiagnostics() }
+    val applier = remember { HudX11InputShape(onEvent = diagnostics::record) }
     SideEffect {
         applier.apply(window, region, scale)
     }

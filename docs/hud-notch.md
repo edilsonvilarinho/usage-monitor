@@ -218,7 +218,8 @@ linhas que ele substituiu. `HudEdge` é enum novo.
     margem de 16dp. Sem suporte a `PERPIXEL_TRANSPARENT` o `setShape` lança e a HUD segue sem
     recorte: a área do balão volta a engolir clique, mas o notch não pisca. `HudHitRegionApplier` guarda o último retângulo porque `Window.getShape()` devolve cópia
     em `Path2D`, que nunca é igual ao pedido.
-  - **O recorte é do Windows sempre, e do Linux só sem alfa** (`hudHitRegionMode`, issues #340 e #426).
+  - **O recorte é do Windows sempre; no Linux é de janela sem alfa e só de entrada com alfa**
+    (`hudHitRegionMode`, `hudHitRegionMechanism`, issues #340, #426 e #704).
     Relato de usuário no elementary OS 6.1 (Ubuntu 20.04, X11, Gala), notch na borda direita: com o
     ponteiro em cima, o balão aparecia só como a tira de 16dp da margem, com a cauda, e as alças
     saíam como círculos cortados. O `shape = null` da abertura não tirava o recorte ali.
@@ -235,6 +236,17 @@ linhas que ele substituiu. `HudEdge` é enum novo.
     limpava), e o host continua compondo o aplicador quando o recorte deixa de valer, senão o
     recorte ficaria para sempre. macOS nunca foi medido e segue sem recorte, com o preço aceito de
     a área vazia do balão poder engolir o clique da janela de baixo com o notch parado.
+
+    **A #704 fechou o Linux com alfa por outro mecanismo** (`hudHitRegionMechanism`,
+    `HudX11InputShape.kt`). Relato com captura: no Linux, abas e botões do terminal sob a área vazia
+    da HUD parada não recebiam clique — o mesmo engolimento medido no Windows, sem recorte nenhum.
+    A correção é o recorte **só de entrada** da extensão X Shape (`ShapeInput`), por JNA, na janela
+    cliente gerenciada (a com `WM_STATE`): ele restringe onde a janela recebe ponteiro e não corta a
+    pintura, que é o que `Window.shape` (`ShapeBounding`) faz e o que causou o balão cortado da #340.
+    Limpar é `XShapeCombineMask` com pixmap `None`, que devolve a entrada à janela inteira. O
+    retângulo vai em pixels do X (`toDevicePixels` com a escala da `GraphicsConfiguration`). Sem alfa,
+    continua o recorte de emergência por `Window.shape`. Medição em Linux real: pelo relator da #704,
+    antes do merge; nenhum teste exercita o sistema de janelas.
 - **O alfa da janela é por monitor, e o AWT o perde ao cruzar a fronteira**
   (`HudWindowFrame.kt`, `HudWindowTranslucency.kt`; issue #426, relatada na #416). Uma janela
   transparente só guarda a `GraphicsConfiguration` de 32 bits no `GraphicsDevice` em que nasceu. Ao
