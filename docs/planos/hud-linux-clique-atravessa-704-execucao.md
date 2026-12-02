@@ -44,6 +44,8 @@ como já acontece no Windows. O notch continua clicável e o balão abre inteiro
 | ID | Comando | Resultado |
 |---|---|---|
 | A01 | — (documento, sem teste) | Plano registrado |
+| A02 | Vermelho: `gradlew.bat desktopTest --tests "com.usagemonitor.HudNotchGeometryTest"` | 49 testes, 2 falhas: `:143 expected:<X11_INPUT_SHAPE> but was:<WINDOW_SHAPE>`; `:151 expected:<Rectangle[x=15,y=30,width=150,height=45]> but was:<Rectangle[x=10,y=20,width=100,height=30]>` |
+| A02 | Verde: `gradlew.bat desktopTest --tests "com.usagemonitor.HudNotchGeometryTest" --tests "*ArchitectureRulesTest*"`; `gradlew.bat desktopJar` | 126 testes, 0 falhas (XML: 49 + 41 + 13 + 23); jar exit 0. Aplicador X11 sem teste: cola nativa, fora do Kover por nome |
 
 ## Problemas em aberto e riscos
 

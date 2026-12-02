@@ -55,6 +55,26 @@ internal fun DpRect.toAwtRectangle(scale: Float): java.awt.Rectangle {
     return java.awt.Rectangle(left, top, right - left, bottom - top)
 }
 
+/** Mecanismo que aplica o recorte de clique. */
+internal enum class HudHitRegionMechanism { WINDOW_SHAPE, X11_INPUT_SHAPE, NONE }
+
+/** Qual mecanismo aplica o recorte: Linux com alfa não pode usar `window.shape`. */
+internal fun hudHitRegionMechanism(mode: HudHitRegionMode, hasAlpha: Boolean): HudHitRegionMechanism = when (mode) {
+    HudHitRegionMode.ALWAYS -> HudHitRegionMechanism.WINDOW_SHAPE
+    HudHitRegionMode.ONLY_WITHOUT_ALPHA ->
+        if (hasAlpha) HudHitRegionMechanism.X11_INPUT_SHAPE else HudHitRegionMechanism.WINDOW_SHAPE
+    HudHitRegionMode.NEVER -> HudHitRegionMechanism.NONE
+}
+
+/** Pixels do X a partir de um retângulo AWT: origem arredondada para baixo, borda para fora. */
+internal fun java.awt.Rectangle.toDevicePixels(scaleX: Double, scaleY: Double): java.awt.Rectangle {
+    val left = floor(x * scaleX).toInt()
+    val top = floor(y * scaleY).toInt()
+    val right = ceil((x + width) * scaleX).toInt()
+    val bottom = ceil((y + height) * scaleY).toInt()
+    return java.awt.Rectangle(left, top, right - left, bottom - top)
+}
+
 /**
  * O que fazer com `window.shape`: [touch] falso é **não mexer**, que é diferente
  * de mexer passando `null`.
