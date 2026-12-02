@@ -30,6 +30,8 @@ como já acontece no Windows. O notch continua clicável e o balão abre inteiro
 - A escolha do mecanismo é função pura com teste da lista de plataformas (regra #340); enum novo, nenhum valor novo
   em `HudHitRegionMode`.
 - **Medição antes do merge pelo relator da #704** (decisão do dono): PR sem auto-merge até o retorno.
+- **Revista pelo dono (2026-12-02):** a medição passa a ser a beta `v42.4.1-beta.1`. O PR é mesclado com o CI verde
+  e a tag sai na `main` com a correção; risco #342 aceito só para o canal beta, conserto por `beta.2`.
 
 ## Atividades
 
@@ -47,6 +49,7 @@ como já acontece no Windows. O notch continua clicável e o balão abre inteiro
 | A02 | Vermelho: `gradlew.bat desktopTest --tests "com.usagemonitor.HudNotchGeometryTest"` | 49 testes, 2 falhas: `:143 expected:<X11_INPUT_SHAPE> but was:<WINDOW_SHAPE>`; `:151 expected:<Rectangle[x=15,y=30,width=150,height=45]> but was:<Rectangle[x=10,y=20,width=100,height=30]>` |
 | A02 | Verde: `gradlew.bat desktopTest --tests "com.usagemonitor.HudNotchGeometryTest" --tests "*ArchitectureRulesTest*"`; `gradlew.bat desktopJar` | 126 testes, 0 falhas (XML: 49 + 41 + 13 + 23); jar exit 0. Aplicador X11 sem teste: cola nativa, fora do Kover por nome |
 | A03 | — (documentação, sem teste); conferência por `git diff docs/hud-notch.md CLAUDE.md` | `hud-notch.md` com o recorte de entrada do Linux; regra do notch no `CLAUDE.md` cita `hudHitRegionMechanism` |
+| CI | `gh workflow run ci.yml --ref fix/issue-704-hud-linux-click-through` (Actions em `major_outage`, sem run do PR) | Run 46934164165 em `885e64f3`: 12 jobs `success`, `screen-diff` pulado; não conta como check do PR |
 
 ## Problemas em aberto e riscos
 
