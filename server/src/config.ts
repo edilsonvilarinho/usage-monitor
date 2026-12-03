@@ -58,6 +58,13 @@ export interface Config {
    */
   metricsMaxSeries: number;
   trustProxyHops: number;
+  /**
+   * Teto de requisicoes por IP em uma janela de 60 s. `0` desliga o limite.
+   *
+   * O padrao e alto de proposito: o cliente envia a cada 30 s e o scrape do
+   * `/metrics` e um por janela, entao o teto so corta o abuso, nao o uso normal.
+   */
+  rateLimitPerMinute: number;
 }
 
 export type LegacyKeyMode = 'open' | 'off';
@@ -80,6 +87,7 @@ const DEFAULT_MAX_TURNS_PER_REQUEST = 5000;
  * grande com muitos modelos —, nao para o uso normal.
  */
 const DEFAULT_METRICS_MAX_SERIES = 20000;
+const DEFAULT_RATE_LIMIT_PER_MINUTE = 1200;
 
 const GENERATE_HINT =
   'Gere um com: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'base64url\'))"';
@@ -101,6 +109,7 @@ export function loadConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Config 
     ),
     metricsMaxSeries: parseIntegerOrDefault(env.TEAM_METRICS_MAX_SERIES, DEFAULT_METRICS_MAX_SERIES),
     trustProxyHops: parseIntegerOrDefault(env.TRUST_PROXY_HOPS, 0),
+    rateLimitPerMinute: parseIntegerOrDefault(env.RATE_LIMIT_PER_MINUTE, DEFAULT_RATE_LIMIT_PER_MINUTE),
   });
 }
 
@@ -149,6 +158,10 @@ export function validateConfig(config: Config): Config {
 
   if (!Number.isInteger(config.trustProxyHops) || config.trustProxyHops < 0) {
     throw new Error('TRUST_PROXY_HOPS deve ser um inteiro maior ou igual a 0.');
+  }
+
+  if (!Number.isInteger(config.rateLimitPerMinute) || config.rateLimitPerMinute < 0) {
+    throw new Error('RATE_LIMIT_PER_MINUTE deve ser um inteiro maior ou igual a 0.');
   }
 
   return config;

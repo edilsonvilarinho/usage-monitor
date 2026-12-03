@@ -62,6 +62,7 @@ Todas as variáveis estão documentadas em [`.env.example`](.env.example).
 | `TEAM_MAX_TURNS_PER_REQUEST` | não | `5000` | |
 | `TEAM_METRICS_MAX_SERIES` | não | `20000` | **0.12.0+.** Teto de séries do `/metrics`. Acima dele o rótulo `model` é agregado fora e `usage_monitor_metrics_model_label_dropped` vai a `1`. |
 | `TRUST_PROXY_HOPS` | não | `0` | `1` atrás do Traefik do Dokploy. |
+| `RATE_LIMIT_PER_MINUTE` | não | `1200` | Requisições por IP numa janela de 60 s; acima disso `429` com `code: rate_limited`. `0` desliga. Corta abuso, não substitui rotação de token. |
 | `LOG_LEVEL` | não | `info` | |
 
 **O boot falha se `TEAM_ADMIN_TOKEN` e `TEAM_API_KEY` estiverem ambos ausentes** — sem nenhum dos dois o servidor não teria como autenticar cliente nem como emitir a primeira chave. `TEAM_REPORT_TOKEN` **não** satisfaz essa exigência: um servidor que só publica relatório e não aceita cliente nenhum não tem o que relatar.
@@ -572,8 +573,8 @@ O isolamento entre times vem das **chaves por conta**: cada chave só lê e escr
 
 Limites aceitos e conhecidos:
 
-- **`TEAM_ADMIN_TOKEN` lê todas as contas.** É o objetivo — quem administra não participa dos times que administra — mas vazá-lo entrega o servidor inteiro. Não há rotação nem rate limit.
-- **`TEAM_REPORT_TOKEN` lê todas as contas e não escreve nada.** É o ponto: o consumidor externo pode *ler* e não pode *destruir* — ingest, presença e todos os `DELETE` o recusam com `401`, e `GET /admin/v1/keys` também, porque devolve chave crua. Vazá-lo entrega o histórico de uso inteiro, em leitura. Não há rotação nem rate limit: rotacionar é trocar a variável e redeployar.
+- **`TEAM_ADMIN_TOKEN` lê todas as contas.** É o objetivo — quem administra não participa dos times que administra — mas vazá-lo entrega o servidor inteiro. Não há rotação; o `RATE_LIMIT_PER_MINUTE` limita a taxa por IP, mas não impede uso do token a partir de um IP permitido.
+- **`TEAM_REPORT_TOKEN` lê todas as contas e não escreve nada.** É o ponto: o consumidor externo pode *ler* e não pode *destruir* — ingest, presença e todos os `DELETE` o recusam com `401`, e `GET /admin/v1/keys` também, porque devolve chave crua. Vazá-lo entrega o histórico de uso inteiro, em leitura. Não há rotação: rotacionar é trocar a variável e redeployar. O limite por IP (`RATE_LIMIT_PER_MINUTE`) vale para ele também.
 - **`TEAM_KEY_SECRET` + banco entregam todas as chaves em claro.** É o preço de o painel poder re-exibir a chave depois de criada. Vazamento só do banco, sem o segredo, não expõe chave nenhuma.
 - **Janela de reivindicação.** Uma chave interceptada antes do primeiro uso pode ser amarrada à conta de quem a interceptou. É detectável — o time legítimo passa a receber `403` — e reversível pelo `DELETE .../accounts/:accountKey`. Confira no painel que o `accountUuid` reivindicado é o esperado.
 - **Não há prova de posse do token OAuth da conta.** A reivindicação prova uso, não propriedade.

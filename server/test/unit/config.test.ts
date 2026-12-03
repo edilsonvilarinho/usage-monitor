@@ -13,6 +13,21 @@ describe('loadConfigFromEnv', () => {
     expect(config.trustProxyHops).toBe(0);
   });
 
+  it('le RATE_LIMIT_PER_MINUTE com padrao 1200', () => {
+    const config = loadConfigFromEnv({ TEAM_API_KEY: VALID_KEY } as NodeJS.ProcessEnv);
+
+    expect(config.rateLimitPerMinute).toBe(1200);
+  });
+
+  it('aceita RATE_LIMIT_PER_MINUTE=0 como desligado', () => {
+    const config = loadConfigFromEnv({
+      TEAM_API_KEY: VALID_KEY,
+      RATE_LIMIT_PER_MINUTE: '0',
+    } as NodeJS.ProcessEnv);
+
+    expect(config.rateLimitPerMinute).toBe(0);
+  });
+
   it('falha sem nenhum segredo', () => {
     expect(() => loadConfigFromEnv({} as NodeJS.ProcessEnv)).toThrow(/TEAM_ADMIN_TOKEN/);
   });
@@ -153,6 +168,9 @@ describe('loadConfigFromEnv', () => {
     ['TEAM_RETENTION_DAYS', '0', /TEAM_RETENTION_DAYS/],
     ['TEAM_MAX_TURNS_PER_REQUEST', '0', /TEAM_MAX_TURNS_PER_REQUEST/],
     ['TEAM_METRICS_MAX_SERIES', '1.5', /TEAM_METRICS_MAX_SERIES/],
+    ['RATE_LIMIT_PER_MINUTE', '-1', /RATE_LIMIT_PER_MINUTE/],
+    ['RATE_LIMIT_PER_MINUTE', '1.5', /RATE_LIMIT_PER_MINUTE/],
+    ['RATE_LIMIT_PER_MINUTE', 'abc', /RATE_LIMIT_PER_MINUTE/],
   ])('falha com %s=%s', (name, value, message) => {
     expect(() =>
       loadConfigFromEnv({ TEAM_API_KEY: VALID_KEY, [name]: value } as NodeJS.ProcessEnv),
