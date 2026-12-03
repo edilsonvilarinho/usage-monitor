@@ -329,7 +329,7 @@ function tbar(p,w,k){const parts=['','▏','▎','▍','▌','▋','▊','▉'];
 function sbar(p,w,k){const parts=['','▏','▎','▍','▌','▋','▊','▉'];const ex=Math.min(1,p)*w;let f=Math.floor(ex);let i=Math.round((ex-f)*8);if(i===8){f++;i=0;}const fl=rep('█',f)+parts[i];return L(c(k,fl||'▏'),' '.repeat(Math.max(0,w-[...(fl||'▏')].length)));}
 const FW=94;
 function frame(tabs,active,body,keys,status='19:21 BRT · ao vivo'){
-  const tl=L(...tabs.flatMap((t,i)=>{const lab=` ${i+1} ${t} `;const isNew=/\*$/.test(t);const lb=` ${i+1} ${t.replace('*','')} `;return [i===active?wrap('sl',c('gd b',lb)):c(isNew?'gd':'mu',lb),' '];}));
+  const tl=L(...tabs.flatMap((t,i)=>{const lab=` ${i+1} ${t} `;const isNew=/\*$/.test(t);const lb=` ${i+1} ${t.replace(/\*$/,'')} `;return [i===active?wrap('sl',c('gd b',lb)):c(isNew?'gd':'mu',lb),' '];}));
   const title=c('gd b',' usage monitor '),s=c('mu',' '+status+' ');
   const out=[L(c('bd','╭─'),title,c('bd',rep('─',FW-title.n-s.n-2)),s,c('bd','─╮')),L(c('bd','│'),fit(tl,FW),c('bd','│')),L(c('bd','├'+rep('─',FW)+'┤'))];
   for(const l of body) out.push(L(c('bd','│'),' ',fit(l,FW-1),c('bd','│')));

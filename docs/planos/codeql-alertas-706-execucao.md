@@ -58,6 +58,7 @@ Cada linha é escrita no commit da atividade que descreve, com o comando executa
 | Atividade | Alteração | Comando e resultado |
 |---|---|---|
 | A01 | Plano com os 20 alertas lidos no código, decisões e atividades | `gh issue create` → #706; `gh api …/code-scanning/alerts?state=open` → 20 alertas |
+| A06 | `issue-463-visual/options.html:332`: `t.replace('*','')` → `t.replace(/\*$/,'')` (a marca é só sufixo, como o `isNew=/\*$/` da mesma linha); `analise-modal-visual/options.html:232`: removido `.replace(/ M/g,' M')`, que devolvia a mesma string. Sem harness (protótipo HTML) | Scripts extraídos dos dois arquivos → `node --check` sem erro de sintaxe |
 
 ## Problemas em aberto e riscos
 

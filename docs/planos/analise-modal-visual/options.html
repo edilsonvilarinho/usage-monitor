@@ -229,7 +229,7 @@ function bars(vals,o={}){
  });
  if(o.ref!=null){const y=t+ih*(1-o.ref/max);s+=`<line x1="${l}" x2="${w-r}" y1="${y}" y2="${y}" stroke="${o.refColor||C.gold}" stroke-dasharray="4 3"/>`+tx(w-r,y-3,o.refLabel||'',{a:'end',sz:8,c:o.refColor||C.gold})}
  if(o.line){const lm=o.lineMax||nice(Math.max(...o.line.filter(v=>v!=null)));let d='';o.line.forEach((v,i)=>{if(v==null){d+=' ';return}const x=l+i*bw+bw/2,y=t+ih*(1-v/lm);d+=(d.endsWith(' ')||!d?'M':'L')+x.toFixed(1)+','+y.toFixed(1)});
-  s+=`<path d="${d.trim().replace(/ M/g,' M')}" fill="none" stroke="${C.out}" stroke-width="1.4"/>`;o.line.forEach((v,i)=>{if(v!=null)s+=`<circle cx="${l+i*bw+bw/2}" cy="${t+ih*(1-v/lm)}" r="1.8" fill="${C.out}"><title>${(o.labels||[])[i]}: ${v} tok/s</title></circle>`});
+  s+=`<path d="${d.trim()}" fill="none" stroke="${C.out}" stroke-width="1.4"/>`;o.line.forEach((v,i)=>{if(v!=null)s+=`<circle cx="${l+i*bw+bw/2}" cy="${t+ih*(1-v/lm)}" r="1.8" fill="${C.out}"><title>${(o.labels||[])[i]}: ${v} tok/s</title></circle>`});
   s+=tx(w-r,9,`● tok/s (0–${lm})`,{a:'end',sz:7.5,c:C.out});}
  return svg(w,h,s);
 }
