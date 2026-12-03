@@ -80,29 +80,36 @@ internal class CompositeX509TrustManager(
 ) : X509TrustManager {
 
     override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String) {
-        firstAccepting { manager -> manager.checkServerTrusted(chain, authType) }
+        val rejection = rejectionOf { manager -> manager.checkServerTrusted(chain, authType) } ?: return
+        throw rejection
     }
 
     override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) {
-        firstAccepting { manager -> manager.checkClientTrusted(chain, authType) }
+        val rejection = rejectionOf { manager -> manager.checkClientTrusted(chain, authType) } ?: return
+        throw rejection
     }
 
     override fun getAcceptedIssuers(): Array<X509Certificate> {
         return managers.flatMap { manager -> manager.acceptedIssuers.asList() }.toTypedArray()
     }
 
-    private fun firstAccepting(check: (X509TrustManager) -> Unit) {
+    /**
+     * `null` quando algum gerente aceitou; senão, a falha do primeiro gerente, ou a
+     * de "nenhum repositório" quando a lista está vazia. O chamador lança o resultado,
+     * para o `throw` ficar no corpo do override que o CodeQL analisa.
+     */
+    private fun rejectionOf(check: (X509TrustManager) -> Unit): CertificateException? {
         var firstFailure: CertificateException? = null
         for (manager in managers) {
             try {
                 check(manager)
-                return
+                return null
             } catch (failure: CertificateException) {
                 if (firstFailure == null) {
                     firstFailure = failure
                 }
             }
         }
-        throw firstFailure ?: CertificateException("Nenhum repositório de confiança disponível.")
+        return firstFailure ?: CertificateException("Nenhum repositório de confiança disponível.")
     }
 }
