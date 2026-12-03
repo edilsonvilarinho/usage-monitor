@@ -155,7 +155,10 @@ function readBearerToken(req: Request): string | undefined {
   if (header === undefined) {
     return undefined;
   }
-  const match = /^Bearer[ \t]+(.+)$/i.exec(header.trim());
+  // O primeiro caractere do grupo nunca e espaco/tab: o `[ \t]+` nao disputa o
+  // trecho com o `.` (era a sobreposicao que deixava o backtracking polinomial).
+  // `[^ \t]` e nao `\S`, para o nbsp inicial continuar aceito como antes.
+  const match = /^Bearer[ \t]+([^ \t].*)$/i.exec(header.trim());
   return match?.[1]?.trim();
 }
 

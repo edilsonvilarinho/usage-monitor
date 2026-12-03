@@ -1,12 +1,15 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 
 export const TEAM_KEY_HEADER = 'x-team-key';
 
 /**
  * Compara a credencial recebida com a esperada em tempo constante.
  *
- * As duas passam por SHA-256 antes: `timingSafeEqual` exige buffers do mesmo
- * tamanho e lanca se diferirem, o que por si so ja vazaria o tamanho da chave.
+ * `timingSafeEqual` exige buffers do mesmo tamanho e lanca se diferirem. Quando
+ * o tamanho difere, a esperada e comparada com ela mesma so para gastar o mesmo
+ * tempo, e a resposta e `false`: o tempo depende apenas do tamanho da chave
+ * configurada, nunca do conteudo da recebida. Sem hash intermediario, porque o
+ * SHA-256 de ambos os lados so existia para igualar o tamanho.
  *
  * Vale tanto para a chave legada de ambiente quanto para o token de admin — sao
  * segredos configurados, comparados diretamente. As chaves emitidas no banco nao
@@ -16,7 +19,11 @@ export function isValidTeamKey(received: string | undefined, expected: string): 
   if (!received) {
     return false;
   }
-  const receivedDigest = createHash('sha256').update(received).digest();
-  const expectedDigest = createHash('sha256').update(expected).digest();
-  return timingSafeEqual(receivedDigest, expectedDigest);
+  const receivedBytes = Buffer.from(received);
+  const expectedBytes = Buffer.from(expected);
+  if (receivedBytes.length !== expectedBytes.length) {
+    timingSafeEqual(expectedBytes, expectedBytes);
+    return false;
+  }
+  return timingSafeEqual(receivedBytes, expectedBytes);
 }
