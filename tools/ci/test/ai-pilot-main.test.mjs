@@ -127,7 +127,7 @@ test('seed recebe badTag no lado bad e goodTag no lado good, e o relatório most
         assert.equal(h.seeds[0].version, version);
         assert.equal(h.seeds[0].scenario, 'gear');
         assert.equal(h.seeds[0].dataDir, join(dir, 'data'));
-        assert.match(await readOut(dir, 'report.md'), new RegExp(`^- Versão: ${version.replace(/\./g, '\\.')}$`, 'm'));
+        assert.match(await readOut(dir, 'report.md'), new RegExp(`^- Versão: ${version.replace(/[.+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
     }
 }));
 

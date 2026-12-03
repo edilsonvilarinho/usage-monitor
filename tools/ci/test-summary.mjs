@@ -11,6 +11,10 @@
 import { readFileSync, readdirSync, statSync, appendFileSync } from 'node:fs'
 import { join, sep } from 'node:path'
 
+// Metacaracteres de regex exceto `*`, que e o curinga do glob e e tratado a parte.
+// Fica antes do `main` (topo do arquivo) porque a CLI roda no import.
+const REGEX_META = /[.+?^${}()|[\]\\]/g
+
 const args = parseArgs(process.argv.slice(2))
 
 if (args.skipped) {
@@ -59,7 +63,8 @@ function collect(pattern) {
         '^' +
             normalized
                 .split('**/')
-                .map((part) => part.replaceAll('.', '\\.').replaceAll('*', '[^/]*'))
+                // Escape antes do `*`: o `*` do glob vira `[^/]*` so depois, e nao pode ser escapado.
+                .map((part) => part.replace(REGEX_META, '\\$&').replaceAll('*', '[^/]*'))
                 .join('(?:.*/)?') +
             '$'
     )
