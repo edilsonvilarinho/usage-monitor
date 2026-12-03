@@ -50,6 +50,7 @@ export function createHarness(configOverrides: Partial<Config> = {}): Harness {
     maxTurnsPerRequest: 5000,
     metricsMaxSeries: 20000,
     trustProxyHops: 0,
+    rateLimitPerMinute: 1200,
     ...configOverrides,
   };
 

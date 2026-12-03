@@ -5,6 +5,7 @@ import { openDatabase, type Db } from './db/openDatabase.js';
 import { TeamKeyRepository } from './repositories/teamKeyRepository.js';
 import { TeamRepository } from './repositories/teamRepository.js';
 import { errorHandler } from './http/errorHandler.js';
+import { createRateLimit } from './http/rateLimit.js';
 import { createAdminRouter } from './http/routes/admin.js';
 import { createHealthRouter } from './http/routes/health.js';
 import { createIngestRouter } from './http/routes/ingest.js';
@@ -59,6 +60,11 @@ export function buildApp(config: Config, overrides: BuildOverrides = {}): BuiltA
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxyHops);
+  // Antes do parser e de qualquer rota: requisicao acima do teto nao gasta JSON nem consulta.
+  // Com `0` o middleware nem e registrado, e o comportamento e o de antes do limite.
+  if (config.rateLimitPerMinute > 0) {
+    app.use(createRateLimit(config.rateLimitPerMinute));
+  }
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
   app.use('/api', createHealthRouter(db));
