@@ -46,6 +46,7 @@ o teste vermelho e a aprovação, para que a tela em Compose não divirja do pro
 | A01 | `gh issue view 715` | plano da issue copiado; fatos medidos com os comandos acima |
 | A02 | sem harness (texto de skill); `sed -n 146,155p .claude/skills/usage-monitor-workflow/SKILL.md` | passo 4 do gate: especificação com valor e `file:line` no briefing; caso medido: #714 (`ajustes-subagentes-714-execucao.md:29-32`) |
 | A03 | sem harness (texto de skill); `sed -n 146,157p .claude/skills/usage-monitor-workflow/SKILL.md` | passo 5 do gate: o vermelho afirma o valor do briefing com o `file:line` do protótipo; caso medido: #714 A04 (`ajustes-subagentes-714-execucao.md:83`) |
+| A04 | sem harness (texto de skill); `sed -n 96,100p` e `sed -n 147,162p .claude/skills/usage-monitor-workflow/SKILL.md` | passo 6 do gate e frase em "Validate and send back": cena do `generateScreenshots` lado a lado com o protótipo, item a item, divergência é `devolvida`; caso medido: #714 não registrou essa comparação e a A07 nasceu da captura do dono (`ajustes-subagentes-714-execucao.md:55, 114-115`) |
 
 ## Problemas em aberto e riscos
 

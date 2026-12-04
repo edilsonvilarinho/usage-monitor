@@ -96,7 +96,8 @@ conversation, never a fork. A red verdict comes back as the failing assertion li
 ## Validate and send back
 
 No delivery is accepted on the agent's own report. Check every criterion with your own evidence: diff, execution,
-screenshot or a frame extracted from the video.
+screenshot or a frame extracted from the video. Visual work is checked against the chosen prototype, item by item
+(Prototype gate, step 6); the agent's own screenshot or a prototype rendered alone is not that evidence.
 
 Run the `emit.mjs` commands from the main checkout, each with `--sessao ${CLAUDE_SESSION_ID}`. The log of rejections and
 limits is located from the repo root through `raizRepo()`, so run it from the main checkout and keep the counts in one
@@ -153,6 +154,9 @@ waiting on a shell, nor one left from an earlier task (measured: `backend-dev` o
    the direction alone ("moons in orbit" let #710 ship a 34.5 dp orbit for the prototype's 38).
 5. The screen's red test (section 4) asserts the briefing's value, never the one the implementation chose: the
    expected side of the assertion cites the prototype's `file:line` (#714: `expected:<38.0> but was:<34.5>`).
+6. Before approving, render the Compose scene (`gradlew.bat generateScreenshots`, `img/*.png`) and open it side by side
+   with the prototype; check each briefing item and record the result in the plan row. A divergence is a rejection
+   (`devolvida`). A screen with no scene gets one first: the CI `screen-diff` only compares Compose before × after.
 
 Visual options follow the `usage-monitor-visual-options` skill; the design system is the source for tokens and components.
 
