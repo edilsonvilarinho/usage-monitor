@@ -106,8 +106,9 @@ internal val CREATE_TURNS_TABLE_SQL = """
  *     100 mil tokens de prompt, e `syncIndex` não reprocessa arquivo inalterado.
  *     Também entram as tarifas de cache read de Opus 5.5 e Sonnet 5.5 (divisor 20)
  *     e de Fable 5.1 e Mythos 5.1 (divisor 40): o recálculo usa a tabela atual inteira.
+ * 5 = `cli_turns` ganha `agent_id`: o id do subagente de cada linha. Linha antiga fica sem valor até a releitura.
  */
-internal const val INDEX_SCHEMA_VERSION = 4
+internal const val INDEX_SCHEMA_VERSION = 5
 
 /**
  * Metadados do índice CLI, hoje só a versão do schema.
@@ -252,8 +253,8 @@ internal val INSERT_TURN_SQL = """
     INSERT INTO cli_turns (
       session_id, seq, message_id, ts, model, is_sidechain,
       input_tokens, output_tokens, cache_read_tokens,
-      cache_write_5m_tokens, cache_write_1h_tokens, request_ts, last_line_ts
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      cache_write_5m_tokens, cache_write_1h_tokens, request_ts, last_line_ts, agent_id
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(session_id, message_id) DO UPDATE SET
       input_tokens = MAX(cli_turns.input_tokens, excluded.input_tokens),
       output_tokens = MAX(cli_turns.output_tokens, excluded.output_tokens),
@@ -261,7 +262,8 @@ internal val INSERT_TURN_SQL = """
       cache_write_5m_tokens = MAX(cli_turns.cache_write_5m_tokens, excluded.cache_write_5m_tokens),
       cache_write_1h_tokens = MAX(cli_turns.cache_write_1h_tokens, excluded.cache_write_1h_tokens),
       request_ts = COALESCE(cli_turns.request_ts, excluded.request_ts),
-      last_line_ts = MAX(COALESCE(cli_turns.last_line_ts, cli_turns.ts), excluded.last_line_ts);
+      last_line_ts = MAX(COALESCE(cli_turns.last_line_ts, cli_turns.ts), excluded.last_line_ts),
+      agent_id = COALESCE(cli_turns.agent_id, excluded.agent_id);
 """
 
 internal val INSERT_SESSION_SHELL_SQL = """
@@ -302,7 +304,7 @@ internal val SELECT_MAX_SEQ_SQL = """
 internal val SELECT_TURNS_SQL = """
     SELECT seq, message_id, ts, model, is_sidechain,
            input_tokens, output_tokens, cache_read_tokens,
-           cache_write_5m_tokens, cache_write_1h_tokens
+           cache_write_5m_tokens, cache_write_1h_tokens, agent_id
     FROM cli_turns
     WHERE session_id = ?
     ORDER BY seq ASC;

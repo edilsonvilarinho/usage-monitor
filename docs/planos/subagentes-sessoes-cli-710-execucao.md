@@ -63,6 +63,7 @@ Cada linha é escrita no commit da atividade que descreve, com o comando executa
 | Atividade | Alteração | Comando e resultado |
 |---|---|---|
 | A01 | Plano e cópia dos protótipos AY1/AZ1 | sem harness de teste; protótipos abertos no Chrome headless a 1400 px (`chrome --headless=new --screenshot`), console sem erro |
+| A02 | `agentId` no DTO, `cli_turns.agent_id` (insert com `COALESCE` no conflito), `INDEX_SCHEMA_VERSION` 5 relendo os arquivos (`current < 5` reseta `cli_session_files`) | vermelho: `LocalCliSessionDataSourceTest:385` `expected:<agent-abc> but was:<null>`; vermelho da migração: `expected:<agent-abc> but was:<null>` (índice na versão 4); verde: `gradlew.bat desktopTest --tests "com.usagemonitor.data.LocalCliSessionDataSourceTest" --tests "*ArchitectureRulesTest*"` 147 testes, 0 falhas |
 
 ## Problemas em aberto e riscos
 

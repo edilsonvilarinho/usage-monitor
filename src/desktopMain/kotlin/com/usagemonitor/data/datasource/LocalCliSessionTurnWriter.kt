@@ -48,6 +48,7 @@ internal fun insertCliTurns(
                 statement.setLong(12, requestTimestamp)
             }
             statement.setLong(13, turn.timestampMillis)
+            statement.setString(14, turn.agentId)
             statement.addBatch()
         }
         statement.executeBatch()

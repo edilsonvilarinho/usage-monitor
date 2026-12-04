@@ -180,6 +180,7 @@ internal fun ClaudeTranscriptLineDto.toParsedTurn(): ParsedTurn? {
         timestampMillis = instant.toEpochMilliseconds(),
         model = message.model,
         isSidechain = isSidechain,
+        agentId = agentId?.takeIf { it.isNotBlank() },
         inputTokens = usage.inputTokens,
         outputTokens = usage.outputTokens,
         cacheReadTokens = usage.cacheReadInputTokens,
@@ -258,7 +259,9 @@ internal data class ParsedTurn(
     /** Nome da ferramenta → número de chamadas neste turno. */
     val toolCalls: Map<String, Int> = emptyMap(),
     /** Pedido que antecedeu a resposta; `null` quando não estava nesta leitura. */
-    val requestTimestampMillis: Long? = null
+    val requestTimestampMillis: Long? = null,
+    /** Id do subagente da linha; `null` na thread principal. */
+    val agentId: String? = null
 )
 
 internal data class ParsedTranscript(

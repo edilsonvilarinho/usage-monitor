@@ -382,6 +382,76 @@ class LocalCliSessionDataSourceTest {
     }
 
     @Test
+    fun `subagent turn keeps its agentId and main turn has none`() = runTest {
+        withFixture { root, dataSource ->
+            writeTranscript(
+                root,
+                "session-a",
+                assistantLine("session-a", "msg-1", "2026-08-01T10:00:00Z"),
+                assistantLine("session-a", "msg-2", "2026-08-01T10:01:00Z", isSidechain = true, agentId = "agent-abc")
+            )
+            dataSource.syncIndex()
+
+            val detail = assertNotNull(dataSource.readSession("session-a"))
+            assertNull(detail.turns[0].agentId)
+            assertEquals("agent-abc", detail.turns[1].agentId)
+        }
+    }
+
+    @Test
+    fun `index records schema version 5`() = runTest {
+        val tempDir = createTempDirectory().toFile()
+        val databaseFile = File(tempDir, "cli-sessions.db")
+        try {
+            val projectsRoot = File(tempDir, "projects").also { it.mkdirs() }
+            withDataSource(projectsRoot, databaseFile) { dataSource -> dataSource.syncIndex() }
+
+            val version = DriverManager.getConnection("jdbc:sqlite:" + databaseFile.absolutePath).use { connection ->
+                connection.createStatement().use { statement ->
+                    statement.executeQuery("SELECT value FROM cli_index_meta WHERE key = 'schema_version'").use { rows ->
+                        assertTrue(rows.next())
+                        rows.getString(1)
+                    }
+                }
+            }
+            assertEquals("5", version)
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `raising the index to version 5 fills agentId of turns indexed before it`() = runTest {
+        val tempDir = createTempDirectory().toFile()
+        val root = File(tempDir, "projects").also { it.mkdirs() }
+        val databaseFile = File(tempDir, "cli.db")
+        writeTranscript(
+            root,
+            "session-a",
+            assistantLine("session-a", "msg-1", "2026-08-01T10:00:00Z"),
+            assistantLine("session-a", "msg-2", "2026-08-01T10:01:00Z", isSidechain = true, agentId = "agent-abc")
+        )
+
+        withDataSource(root, databaseFile) { dataSource -> dataSource.syncIndex() }
+
+        // Base da versão 4: o turno de subagente entrou sem agent_id e o arquivo não mudou.
+        executeSql(
+            databaseFile,
+            "UPDATE cli_turns SET agent_id = NULL;",
+            "UPDATE cli_index_meta SET value = '4' WHERE key = 'schema_version';"
+        )
+
+        withDataSource(root, databaseFile) { dataSource ->
+            dataSource.syncIndex()
+
+            val detail = assertNotNull(dataSource.readSession("session-a"))
+            assertEquals(2, detail.turns.size)
+            assertEquals("agent-abc", detail.turns[1].agentId)
+        }
+        tempDir.deleteRecursively()
+    }
+
+    @Test
     fun `active time sums only the gaps under the cutoff`() = runTest {
         withFixture { root, dataSource ->
             writeTranscript(
@@ -1617,7 +1687,8 @@ class LocalCliSessionDataSourceTest {
         cacheWrite5mTokens: Long = 0L,
         cacheWrite1hTokens: Long = 0L,
         isSidechain: Boolean = false,
-        tools: List<String> = emptyList()
+        tools: List<String> = emptyList(),
+        agentId: String? = null
     ): String {
         val contentJson = if (tools.isEmpty()) {
             ""
@@ -1627,9 +1698,10 @@ class LocalCliSessionDataSourceTest {
             }
             """"content":[${blocks.joinToString(",")}],"""
         }
+        val agentJson = if (agentId == null) "" else """"agentId":"$agentId","""
         return """{"type":"assistant","uuid":"uuid-$messageId","sessionId":"$sessionId",""" +
             """"timestamp":"$timestamp","cwd":"/workspace/usage-monitor","gitBranch":"main",""" +
-            """"version":"2.1.226","isSidechain":$isSidechain,""" +
+            """"version":"2.1.226","isSidechain":$isSidechain,$agentJson""" +
             """"message":{"id":"$messageId","model":"$model","stop_reason":"end_turn",$contentJson"usage":{""" +
             """"input_tokens":$inputTokens,"output_tokens":$outputTokens,""" +
             """"cache_read_input_tokens":$cacheReadTokens,""" +

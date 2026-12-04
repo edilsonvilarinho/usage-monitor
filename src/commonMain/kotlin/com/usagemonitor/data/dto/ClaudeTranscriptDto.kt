@@ -25,6 +25,7 @@ data class ClaudeTranscriptLineDto(
     @SerialName("cwd") val cwd: String? = null,
     @SerialName("gitBranch") val gitBranch: String? = null,
     @SerialName("isSidechain") val isSidechain: Boolean = false,
+    @SerialName("agentId") val agentId: String? = null,
     @SerialName("message") val message: ClaudeTranscriptMessageDto? = null
 )
 

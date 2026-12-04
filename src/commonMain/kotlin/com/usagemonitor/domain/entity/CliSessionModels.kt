@@ -20,7 +20,9 @@ data class CliSessionTurn(
     val outputTokens: Long = 0L,
     val cacheReadTokens: Long = 0L,
     val cacheWrite5mTokens: Long = 0L,
-    val cacheWrite1hTokens: Long = 0L
+    val cacheWrite1hTokens: Long = 0L,
+    /** Id do subagente que produziu o turno; `null` na thread principal. */
+    val agentId: String? = null
 ) {
     val cacheWriteTokens: Long
         get() = cacheWrite5mTokens + cacheWrite1hTokens
