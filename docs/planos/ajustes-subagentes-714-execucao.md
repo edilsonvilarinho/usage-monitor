@@ -37,6 +37,13 @@ no anel da HUD ficaram coladas ao anel e menores que o protótipo AZ1 aprovado.
   vazio continua em `Loading`. Não muda o contrato do repositório.
 - A03: estado de ordenação por `remember` no detalhe, componente stateless; enum próprio de coluna de agente (nenhum
   valor novo em `CliSessionSortColumn`); mesma regra de clique (`desc → asc → padrão`), desempate total por `agentId`.
+- A05 (pedido do dono, 2026-12-04): tabela de agentes paginada com tamanho escolhido pelo usuário (5, 10, 50, 100,
+  Tudo). Reaproveita o paginador do resumo (`CliUsageBreakdownPane.kt:383-490`, `BREAKDOWN_PAGE_SIZES` 5/10/50/100 em
+  `CliUsageBreakdownPaging.kt:35`), extraído para primitiva em `components/` e adotado pelas duas telas no mesmo commit;
+  ordena a lista inteira antes de paginar; trocar ordem ou tamanho volta à página 1. O resumo mantém as opções dele.
+- A06 (pedido do dono, 2026-12-04): o balão diverge do AZ1 (`az.html:393-413`, CSS `:89-92`): hoje o bloco fica fora
+  da caixa "Sessões CLI" e cada agente é uma linha mono achatada e truncada (`HudBalloon.kt:392-395,671-690`). Alvo: dentro
+  da caixa, cabeçalho sans, linha por agente com filete, estado no tom info e subtítulo mono "tipo · N min ativo".
 - A04: valores do AZ1 em dp, proporcionais ao tamanho do anel (minimizado escala junto).
 
 ## Atividades
@@ -47,6 +54,8 @@ no anel da HUD ficaram coladas ao anel e menores que o protótipo AZ1 aprovado.
 | A02 | Lista publica o índice existente antes de sincronizar | domain + presentation |
 | A03 | Tabela de agentes ordenável por coluna | presentation |
 | A04 | Luas de agente iguais ao AZ1 + docs da HUD | presentation + docs |
+| A05 | Tabela de agentes paginada (5/10/50/100/Tudo) com primitiva de paginador | presentation + docs |
+| A06 | Agentes do balão dentro da caixa "Sessões CLI", uma linha por agente com estado e tipo (AZ1) | presentation + docs |
 
 ## Ponto de situação
 
