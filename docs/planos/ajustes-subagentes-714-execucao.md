@@ -50,6 +50,12 @@ no anel da HUD ficaram coladas ao anel e menores que o protótipo AZ1 aprovado.
   (`az-minimizada.html:165,280-282`) põe a lua 5 dp fora do anel (órbita 19 para anel de raio 14), raio 3,6, número
   mono 600 6,5 px em `core` (`surface` no claro) e lua `dust` no claro.
 
+- A04b (dono, 2026-12-04, após validar o app): lua minimizada do AZ1-m4 "muito pequena" e encostando no arco: raio 5 dp,
+  número 8 sp, órbita = raio do glifo + raio da lua + 2 dp (18 dp no glifo de 22); protótipo `az-minimizada.html` atualizado.
+- A07 (dono, 2026-12-04): a órbita de 38 dp passa ~11 dp para fora do anel de 64 dp e cobre o texto 7d/5h logo abaixo
+  na barra vertical (captura do dono). Escolha do dono entre três opções: espaço fixo reservado entre anel e texto, com
+  ou sem agentes (geometria estática, sem redimensionar janela por agente).
+
 ## Atividades
 
 | ID | Atividade | Camada |
@@ -58,10 +64,13 @@ no anel da HUD ficaram coladas ao anel e menores que o protótipo AZ1 aprovado.
 | A02 | Lista publica o índice existente antes de sincronizar | domain + presentation |
 | A03 | Tabela de agentes ordenável por coluna | presentation |
 | A04 | Luas do AZ1 por função pura (`agentMoonGeometry`: órbita 38, lua 3, halo 4,6 traço 1 `gold` 50%, proporcional ao anel; "+N" no canto superior direito); lua `dust` no claro; uma só `drawGargantuaAgents` para anel e glifo; minimizada AZ1-m4 (`minimizedAgentMoonSpec`: órbita raio + 5 = 16 dp no glifo de 22, lua 3,6, número mono SemiBold 6,5 sp em `core`/`surface`); `hud-notch.md` e `AppGargantuaRing.prompt.md` | vermelho: `GargantuaAgentMoonsTest` `expected:<38.0> but was:<34.5>` e `expected:<3.0> but was:<2.5>` (4 de 8); minimizada `GargantuaAgentMoonsTest.kt:80`, `:86`, `:94` `AssertionError`; verde (frontend-dev): `gradlew.bat desktopTest --tests "*GargantuaAgentMoonsTest*" --tests "*Hud*" --tests "*ArchitectureRulesTest*"` 792 testes, 0 falhas |
+| A04b | `minimizedAgentMoonSpec`: raio 5 dp, número 8 sp, órbita = raio do glifo + raio da lua + 2 dp (18 dp); `hud-notch.md`, `AppGargantuaRing.prompt.md`, `az-minimizada.html` | vermelho: `GargantuaAgentMoonsTest.kt:80` `expected:<18.0> but was:<16.0>` e `:86` `expected:<5.0> but was:<3.6>`; verde (frontend-dev): `gradlew.bat desktopTest --tests "*GargantuaAgentMoonsTest*" --tests "*HudBlackHole*" --tests "*ArchitectureRulesTest*"` 178 testes, 0 falhas |
 | A05 | Primitiva stateless `AppPager` (`components/AppPager.kt`, tamanho `null` = "Tudo") extraída do resumo, que a adota com as mesmas opções e tags; tabela de agentes ordena e depois pagina (5, 10, 50, 100, Tudo; padrão 10; paginador só acima de 5; ordem ou tamanho volta à página 1); contrato `AppPager.prompt.md`, protótipo com o paginador e `th .sortable` no CSS | vermelho: `CliUsageBreakdownPageAllTest.kt:44` `AssertionError` (Tudo) e `CliSessionsScreenTest.kt:2047` `expected:<[agent-01, …, agent-05]> but was:<[agent-01, …, agent-07]>`; verde (frontend-dev): `gradlew.bat desktopTest --tests "com.usagemonitor.ui.CliSessionsScreenTest" --tests "*CliUsageBreakdown*" --tests "*ArchitectureRulesTest*"` 192 testes, 0 falhas (66 + 49 + 77) |
 | A06 | Balão: uma caixa "Sessões CLI" (`HudBalloonAgents.kt`, `appSurfaceBlock`) com sinais e, abaixo, os agentes em execução; função pura devolve título/estado/subtítulo por agente (`HudRunningAgents.kt`); cabeçalho e título em `bodySmall` com linha de 17 dp (`HUD_BALLOON_BODY_LINE`), estado em `INFO`, subtítulo mono 14 dp, filete `outline`; altura `17 + 31·n (+14 com "+N")` somada no balão e na geometria observada; `HudBalloon.kt` 689 → 650 linhas; teto `INLINE_LANGUAGE_CHECKS_CEILING` 691 → 690; `hud-notch.md` e protótipo | vermelho: `HudRunningAgentsTest` 7 de 11 (`expected:<[HudRunningAgentRow(title=Dev…)]> but was:<[]>`), `HudNotchGeometryAgentsTest` `expected:<72.0.dp> but was:<44.0.dp>` e depois `:90` (17 + 31·n), `HudNotchTest.kt:2202` (sem caixa só com agentes); verde (frontend-dev): `gradlew.bat desktopTest --tests "*HudRunningAgentsTest*" --tests "*HudNotchGeometry*" --tests "*HudNotchTest*" --tests "*HudBlackHole*" --tests "*ArchitectureRulesTest*"` 338 testes, 0 falhas |
 | A04 | Luas de agente iguais ao AZ1 + docs da HUD | presentation + docs |
 | A05 | Tabela de agentes paginada (5/10/50/100/Tudo) com primitiva de paginador | presentation + docs |
+| A04b | Lua minimizada maior (raio 5, número 8 sp, órbita sem tocar o arco) | presentation + docs |
+| A07 | Espaço fixo entre anel e texto para a órbita das luas | presentation + docs |
 | A06 | Agentes do balão dentro da caixa "Sessões CLI", uma linha por agente com estado e tipo (AZ1) | presentation + docs |
 
 ## Ponto de situação

@@ -130,5 +130,5 @@ meaning stays in words in that description or balloon. Disabling motion never hi
 
 - Anel de 64 dp: órbita 38, lua 3, halo 4,6 com traço 1 em `gold` a 50%; "+N" no canto superior direito da caixa, fora da órbita. Escala tamanho / 64 (`agentMoonGeometry`).
 - Raio zero de halo = sem halo (glifo minimizado).
-- Minimizada (AZ1-m4): órbita = raio do glifo + 5 dp, lua 3,6 dp, contagem mono 600 em 6,5 sp; lua `dust` no claro e `hot` no escuro (`minimizedAgentMoonSpec`, `minimizedAgentMoonColor`).
+- Minimizada (AZ1-m4): órbita = raio do glifo + raio da lua + 2 dp (18 dp para glifo de 22 dp), lua 5 dp, contagem mono 600 em 8 sp; lua `dust` no claro e `hot` no escuro (`minimizedAgentMoonSpec`, `minimizedAgentMoonColor`).
 - Contagem sobre a lua: `core` no escuro, `surface` no claro (`agentCountTextColor`); "+N" em `onSurface`.
