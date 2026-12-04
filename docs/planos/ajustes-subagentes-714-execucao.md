@@ -1,0 +1,61 @@
+# Ajustes pós-subagentes: lista sem espera da reindexação, tabela de agentes ordenável e luas do AZ1 — issue #714
+
+Procedência: Claude Opus 5.5 (esforço padrão), Claude Code CLI no Windows 11, 2026-12-04, branch
+`fix/issue-714-subagent-followups`, commits com a identidade `claude <claude@anthropic.com>`.
+
+## Objetivo
+
+Três defeitos relatados pelo dono depois da #710, com capturas da 42.4.1-beta.2: (1) a janela de sessões CLI ficou
+minutos em "Indexing transcripts…"; (2) a tabela de subagentes do detalhe não ordena por coluna; (3) as luas de agente
+no anel da HUD ficaram coladas ao anel e menores que o protótipo AZ1 aprovado.
+
+## Fatos confirmados (2026-12-04, `3db4c27a`)
+
+- A lista só sai de `Loading` depois da varredura inteira: `GetCliSessionsUseCase.kt:30` chama `repository.syncIndex()`
+  antes de `getSessions` (`:33`); `CliSessionsViewModel.kt:603` só publica `Success` depois do retorno. Sem progresso
+  nem publicação parcial (grep `progress` nos `CliSession*` de `desktopMain`: vazio).
+- `INDEX_SCHEMA_VERSION = 5` (`LocalCliSessionIndexSql.kt:111`) roda `RESET_INDEXED_FILES_SQL`
+  (`LocalCliSessionIndexSchema.kt:83-102`): todo transcript é relido; sessões e turnos ficam (INSERT OR IGNORE/REPLACE).
+- Linha do tempo (`~/.usage-monitor/update-receipt.properties`, `diagnostics/breadcrumbs.jsonl`, UTC): atualização
+  para 42.4.1-beta.2 às 17:44; "abriu sessões CLI" às 17:45:07 (captura em "Indexing transcripts…"); nova abertura
+  pintada às 17:48:05 (detalhe com dados).
+- Não há reinício, fila ou laço por arquivo alterado durante a varredura (`LocalCliSessionDataSource.kt:100-113`
+  compara tamanho e `lastModified`; grep `changed|retry|restart` nos `CliSession*`: vazio). A relação com subagentes em
+  execução relatada não tem evidência no código.
+- Tabela do detalhe: `CliSessionAgentsSection.kt:87-129`, rótulos inline em `:90-99`; ordem fixa em
+  `CliSubagents.kt:95` (`startMillis`, `agentId`). Primitiva existente: `AppSortableColumnHeaderLabel`
+  (`components/AppSortableColumnHeader.kt:55`); precedente de estado `CliSessionSort.kt` (`remember` na tela,
+  `CliSessionsScreen.kt:165`).
+- Luas: protótipo `docs/planos/issue-710-visual/az.html:298-304` (S=64) usa órbita 38, lua r 3 em `hot`
+  (`dust` no claro), halo r 4,6 traço 1 em `gold` a 50%; "+N" fixo no canto superior direito (`:71`, `right:-20px;
+  top:-6px`). Kotlin `AppGargantuaRing.kt:170-171,205,209`: órbita `size/2 + gap + stroke·0,4` = 34,5 dp, lua r =
+  `stroke` = 2,5 dp, sem halo, sempre `hot`, "+N" a `moonRadius·3` da última lua.
+
+## Decisões
+
+- A02: a primeira carga publica o que o índice já tem (sem `syncIndex`) e em seguida sincroniza e republica. Índice
+  vazio continua em `Loading`. Não muda o contrato do repositório.
+- A03: estado de ordenação por `remember` no detalhe, componente stateless; enum próprio de coluna de agente (nenhum
+  valor novo em `CliSessionSortColumn`); mesma regra de clique (`desc → asc → padrão`), desempate total por `agentId`.
+- A04: valores do AZ1 em dp, proporcionais ao tamanho do anel (minimizado escala junto).
+
+## Atividades
+
+| ID | Atividade | Camada |
+|---|---|---|
+| A01 | Plano | docs |
+| A02 | Lista publica o índice existente antes de sincronizar | domain + presentation |
+| A03 | Tabela de agentes ordenável por coluna | presentation |
+| A04 | Luas de agente iguais ao AZ1 + docs da HUD | presentation + docs |
+
+## Ponto de situação
+
+| ID | O que foi feito | Comando e resultado |
+|---|---|---|
+| A01 | Plano | sem harness de teste (docs); fatos medidos pelos comandos citados acima |
+
+## Problemas em aberto e riscos
+
+- Órbita a 38 dp passa 11 dp para fora da caixa de 64 dp: pode encostar no texto 7d/5h no notch vertical. Validar pela
+  cena do `generateScreenshots`.
+- Mudança em `AppGargantuaRing` não toca host de janela; o risco #342 não se aplica.
