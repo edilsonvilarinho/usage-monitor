@@ -272,10 +272,10 @@ code { font-family: var(--mono); font-size: .92em; background: var(--raised);
 .notch.right { right: 0; top: 50%; transform: translateY(-50%); flex-direction: row; align-items: center; border-right: none; border-radius: 14px 0 0 14px; }
 .nstrip { display: flex; align-items: center; gap: 12px; padding: 8px 20px; }
 .nstrip.v { flex-direction: column; padding: 20px 8px; }
-.nitem { display: inline-flex; align-items: center; gap: 6px; }
+.nitem { display: inline-flex; align-items: center; gap: 12px; }
 /* Anel de 44dp (issue #322): o SVG do mockup é desenhado em 28 e escala pelo viewBox. */
 .nitem svg.ring { width: 44px; height: 44px; }
-.nitem.v { flex-direction: column; gap: 0; text-align: center; }
+.nitem.v { flex-direction: column; gap: 12px; text-align: center; } /* folga da órbita das luas de agente (#714, A07) */
 .nt { display: flex; flex-direction: column; }
 .nitem.v .nt { align-items: center; }
 .np { font-family: var(--mono); font-size: var(--t12); color: var(--fg); }

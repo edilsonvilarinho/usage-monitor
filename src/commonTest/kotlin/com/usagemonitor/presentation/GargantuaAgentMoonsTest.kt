@@ -2,6 +2,7 @@ package com.usagemonitor.presentation
 
 import androidx.compose.ui.graphics.Color
 import com.usagemonitor.presentation.ui.components.agentCountTextColor
+import com.usagemonitor.presentation.ui.components.agentMoonClearance
 import com.usagemonitor.presentation.ui.components.minimizedAgentMoonColor
 import com.usagemonitor.presentation.ui.components.minimizedAgentMoonSpec
 import com.usagemonitor.presentation.ui.components.agentMoonAngles
@@ -65,6 +66,16 @@ class GargantuaAgentMoonsTest {
         val geometry = agentMoonGeometry(64f)
         assertEquals(84f, geometry.overflowEdgeX)
         assertEquals(-6f, geometry.overflowEdgeY)
+    }
+
+    @Test
+    fun `folga do anel de 64 dp e 12 dp, arredondada para cima (A07)`() {
+        assertEquals(12f, agentMoonClearance(64f))
+    }
+
+    @Test
+    fun `folga escala com o anel e arredonda para cima (A07)`() {
+        assertEquals(6f, agentMoonClearance(32f))
     }
 
     @Test

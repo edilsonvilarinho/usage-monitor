@@ -83,3 +83,12 @@ fun minimizedAgentMoonSpec(glyphDp: Float): MinimizedAgentMoonSpec {
 
 /** Lua minimizada: dust no claro, hot no escuro (AZ1-m4). */
 fun minimizedAgentMoonColor(dark: Boolean, hot: Color, dust: Color): Color = if (dark) hot else dust
+
+/**
+ * Folga fixa entre o anel e o texto (A07): órbita + halo + meio traço − meio anel, arredondada para cima.
+ * Estática: não depende da contagem de agentes, então o espaço fica reservado mesmo sem lua.
+ */
+fun agentMoonClearance(sizePx: Float): Float {
+    val geometry = agentMoonGeometry(sizePx)
+    return kotlin.math.ceil(geometry.orbitRadius + geometry.haloRadius + geometry.haloStroke / 2f - sizePx / 2f)
+}

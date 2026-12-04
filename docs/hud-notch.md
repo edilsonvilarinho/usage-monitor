@@ -826,3 +826,14 @@ Frases de comentário de `HudNotchGeometry.kt` que saíram do código na #647, n
 - `hudDockedWindowBounds`: Janela transparente que muda de origem mostra um ou dois quadros do conteúdo antigo no lugar novo — medido no Windows 11 (E11): o notch pulava e voltava com o redimensionamento do Compose, com `setBounds` numa chamada só e com ele antes do estado. Com a origem fixa, nenhum quadro fora do lugar. A E11 fixou a origem só ao longo da borda, e embaixo e à direita a espessura ainda andava: na direita o notch aparecia 274px para dentro da tela a cada abrir e sumia a cada fechar (issue #294, 39–49 de ~668 quadros no spike). Agora a janela não muda nem de tamanho entre os dois estados; quem muda é a área de clique ([hudRestHitRegion]).
 - `hudRestHitRegion`: O host a aplica como `Window.shape`, que no spike da #294 deixou o clique passar fora dela e não tirou quadro nenhum do lugar. O notch é posicionado pela mesma conta do layout de `HudNotch`: centrado em [HudWindowBounds.notchCenterInWindow] e preso dentro da janela.
 - `hudDragWindowBounds`: Ele começava da origem da janela aberta — só dá para pegar a mão com o notch aberto — e só encolhia o tamanho. Em cima e à esquerda as duas origens coincidem; embaixo e à direita a aberta fica recuada pelo balão, e o notch saltava 274dp para longe do ponteiro e seguia o arrasto inteiro com esse vão.
+
+## Folga da órbita das luas (A07, #714)
+
+A órbita das luas do anel (`agentMoonGeometry`: raio 38, halo 4,6, traço 1, num anel de 64 dp) passa cerca de 11 dp
+para fora do anel. Essa folga é **reservada sempre**, sem depender da contagem de agentes: `agentMoonClearance`
+(órbita + halo + meio traço − meio anel, arredondada para cima) dá 12 dp no anel de 64 dp.
+
+- Empilhado (anel sobre o texto, vertical e a cota em foco na compacta): `HUD_AGENT_MOON_CLEARANCE` (12 dp).
+- Lado a lado (texto ao lado do anel, horizontal): `HUD_RING_BESIDE_GAP` = max(`HUD_RING_TEXT_GAP` 6 dp, 12 dp) = 12 dp.
+- `HudNotchGeometry.kt` (medida) e `HudRingStrip.kt` (desenho) usam as mesmas constantes; mudar uma sem a outra
+  faz o notch e o desenho divergirem.

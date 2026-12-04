@@ -9,6 +9,7 @@ import com.usagemonitor.presentation.ui.HudAccount
 import com.usagemonitor.presentation.ui.HudPresence
 import com.usagemonitor.presentation.ui.HudQuota
 import com.usagemonitor.presentation.ui.HUD_RUNNING_AGENT_ROWS
+import com.usagemonitor.presentation.ui.components.agentMoonClearance
 import com.usagemonitor.presentation.ui.HudStripLine
 import com.usagemonitor.domain.entity.isObservedActivitySource
 import com.usagemonitor.presentation.ui.components.STATUS_DOT_SIZE
@@ -72,6 +73,12 @@ internal val HUD_NOTCH_PADDING_ALONG = 12.dp
 internal val HUD_NOTCH_PADDING_ACROSS = 8.dp
 internal val HUD_ITEM_GAP = 12.dp
 internal val HUD_RING_TEXT_GAP = 6.dp
+
+/** Folga do anel ao texto empilhado: a órbita das luas mede 12 dp além do anel de 64 dp (A07, #714). */
+internal val HUD_AGENT_MOON_CLEARANCE: Dp = agentMoonClearance(HUD_RING_SIZE.value).dp
+
+/** Folga do anel ao texto lado a lado: a folga da órbita, quando maior que a folga de texto (A07). */
+internal val HUD_RING_BESIDE_GAP: Dp = maxOf(HUD_RING_TEXT_GAP, HUD_AGENT_MOON_CLEARANCE)
 
 /** Linha de texto `labelMedium` (percentual) e `labelSmall` (palavra, contagem). */
 internal val HUD_PERCENT_LINE = 16.dp
@@ -373,7 +380,7 @@ internal fun hudQuotaRuns(quotas: List<HudQuota>): List<HudQuotaRun> {
     return runs
 }
 
-private fun horizontalCollapsed(
+internal fun horizontalCollapsed(
     accounts: List<HudAccount>,
     fallbackLabel: String,
     compact: Boolean
@@ -383,7 +390,7 @@ private fun horizontalCollapsed(
     val shown = arrangement.shown.map { index -> accounts[index] }
     val hole = arrangement.hasHole
     val items = if (accounts.isEmpty()) {
-        listOf(HUD_RING_SIZE + HUD_RING_TEXT_GAP + wordWidth(fallbackLabel))
+        listOf(HUD_RING_SIZE + HUD_RING_BESIDE_GAP + wordWidth(fallbackLabel))
     } else {
         shown.map { account ->
             if (compact) {
@@ -391,7 +398,7 @@ private fun horizontalCollapsed(
                 maxOf(HUD_RING_SIZE, stripLineWidth(account.focusLine))
             } else {
                 val widestLine = account.stripLines.maxOf { line -> stripLineWidth(line) }
-                HUD_RING_SIZE + HUD_RING_TEXT_GAP + maxOf(widestLine, statusPillWidth(account.statusLabel))
+                HUD_RING_SIZE + HUD_RING_BESIDE_GAP + maxOf(widestLine, statusPillWidth(account.statusLabel))
             }
         }
     }
@@ -402,7 +409,7 @@ private fun horizontalCollapsed(
     // A espessura é a da conta mais alta entre as que ficam na faixa: com duas janelas o texto passa do anel.
     // Com buraco, o piso transversal é a célula de 106 dp menos o padding (#612, A04b), como na vertical.
     val shownAcross = shown.maxOfOrNull { account ->
-        if (compact) HUD_RING_SIZE + stripLineHeight(account.focusLine)
+        if (compact) HUD_RING_SIZE + HUD_AGENT_MOON_CLEARANCE + stripLineHeight(account.focusLine)
         else maxOf(HUD_RING_SIZE, stripLinesHeight(account) + statusPillHeight(1))
     } ?: 0.dp
     val floor = if (hole) HUD_BLACK_HOLE_CELL_SIZE - HUD_NOTCH_PADDING_ACROSS * 2 else HUD_RING_SIZE
@@ -433,13 +440,13 @@ internal fun verticalCollapsed(
         else -> shown.map { account -> verticalStatusPillWidth(account.statusLabel) }
     }
     val shownHeights = if (accounts.isEmpty()) {
-        listOf(HUD_RING_SIZE + HUD_WORD_LINE * verticalWordLines(fallbackLabel))
+        listOf(HUD_RING_SIZE + HUD_AGENT_MOON_CLEARANCE + HUD_WORD_LINE * verticalWordLines(fallbackLabel))
     } else {
         shown.map { account ->
             if (compact) {
-                HUD_RING_SIZE + stripLineHeight(account.focusLine)
+                HUD_RING_SIZE + HUD_AGENT_MOON_CLEARANCE + stripLineHeight(account.focusLine)
             } else {
-                HUD_RING_SIZE + stripLinesHeight(account) + statusPillHeight(verticalWordLines(account.statusLabel))
+                HUD_RING_SIZE + HUD_AGENT_MOON_CLEARANCE + stripLinesHeight(account) + statusPillHeight(verticalWordLines(account.statusLabel))
             }
         }
     }

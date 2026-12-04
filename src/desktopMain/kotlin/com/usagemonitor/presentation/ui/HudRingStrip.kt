@@ -59,7 +59,8 @@ import com.usagemonitor.HUD_NOTCH_SHOULDER
 import com.usagemonitor.HUD_RING_GAP
 import com.usagemonitor.HUD_RING_SIZE
 import com.usagemonitor.HUD_RING_STROKE
-import com.usagemonitor.HUD_RING_TEXT_GAP
+import com.usagemonitor.HUD_AGENT_MOON_CLEARANCE
+import com.usagemonitor.HUD_RING_BESIDE_GAP
 import com.usagemonitor.HudEdge
 import com.usagemonitor.hasHole
 import com.usagemonitor.hudColumnArrangement
@@ -533,9 +534,9 @@ private fun centered(space: Int, size: Int): Int = ((space - size) / 2f).roundTo
 
 private fun lerpPx(start: Int, stop: Int, fraction: Float): Int = (start + (stop - start) * fraction).roundToInt()
 
-private fun stackedFrame(ring: Placeable, text: Placeable): HudItemFrame {
+private fun stackedFrame(ring: Placeable, text: Placeable, gap: Int): HudItemFrame {
     val width = maxOf(ring.width, text.width)
-    return HudItemFrame(width, ring.height + text.height, centered(width, ring.width), 0, centered(width, text.width), ring.height)
+    return HudItemFrame(width, ring.height + gap + text.height, centered(width, ring.width), 0, centered(width, text.width), ring.height + gap)
 }
 
 private fun besideFrame(ring: Placeable, text: Placeable, gap: Int): HudItemFrame {
@@ -551,12 +552,13 @@ private fun besideFrame(ring: Placeable, text: Placeable, gap: Int): HudItemFram
  */
 private fun hudRingItemMeasurePolicy(vertical: Boolean, fullWeight: Float) = MeasurePolicy { measurables, constraints ->
     val loose = constraints.copy(minWidth = 0, minHeight = 0)
+    val clearance = HUD_AGENT_MOON_CLEARANCE.roundToPx()
     val ring = measurables.first { measurable -> measurable.layoutId == HudItemPart.RING }.measure(loose)
     val compactText = measurables.firstOrNull { measurable -> measurable.layoutId == HudItemPart.COMPACT }?.measure(loose)
     val fullText = measurables.firstOrNull { measurable -> measurable.layoutId == HudItemPart.FULL }?.measure(loose)
-    val compactFrame = compactText?.let { text -> stackedFrame(ring, text) }
+    val compactFrame = compactText?.let { text -> stackedFrame(ring, text, clearance) }
     val fullFrame = fullText?.let { text ->
-        if (vertical) stackedFrame(ring, text) else besideFrame(ring, text, HUD_RING_TEXT_GAP.roundToPx())
+        if (vertical) stackedFrame(ring, text, clearance) else besideFrame(ring, text, HUD_RING_BESIDE_GAP.roundToPx())
     }
     val from = compactFrame ?: checkNotNull(fullFrame)
     val to = fullFrame ?: from
