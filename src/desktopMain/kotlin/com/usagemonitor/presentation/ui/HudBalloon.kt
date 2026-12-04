@@ -54,7 +54,9 @@ import com.usagemonitor.HUD_BALLOON_WIDTH
 import com.usagemonitor.HudEdge
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.isObservedActivitySource
+import com.usagemonitor.HUD_WORD_LINE
 import com.usagemonitor.hudBalloonHeight
+import com.usagemonitor.hudRunningAgentsBlockHeight
 import com.usagemonitor.hudQuotaRuns
 import com.usagemonitor.hudSessionBannerHeight
 import com.usagemonitor.presentation.ui.components.AppBanner
@@ -92,6 +94,7 @@ internal const val HUD_BALLOON_RING_LEGEND_TAG_PREFIX = "hudBalloonRingLegend_"
 
 /** A seção de sinais de sessão CLI do balão de uma conta (issue #265). */
 internal const val HUD_BALLOON_SESSION_SIGNALS_TAG = "hudBalloonSessionSignals"
+internal const val HUD_BALLOON_RUNNING_AGENTS_TAG = "hud-balloon-running-agents"
 
 /** O botão da ação da atualização no balão da engrenagem ("Reiniciar o app e atualizar"). */
 internal const val HUD_APP_BALLOON_UPDATE_ACTION_TAG = "hudAppBalloonUpdateAction"
@@ -386,6 +389,11 @@ internal fun HudAccountBalloonContent(
                     .testTag(HUD_BALLOON_SESSION_SIGNALS_TAG)
             )
         }
+        // Agentes em execução da conta: cabeçalho, até três agentes e o "+N", depois da sessão.
+        hudRunningAgentLines(account.runningAgents, language)?.let { lines ->
+            Spacer(Modifier.height(HUD_BALLOON_SECTION_GAP))
+            HudRunningAgentsBlock(lines, hudRunningAgentsBlockHeight(account.runningAgents.size))
+        }
         account.detailLine?.let { detail ->
             Spacer(Modifier.height(HUD_BALLOON_SECTION_GAP))
             Text(
@@ -656,4 +664,26 @@ private fun bankedResetsLabel(count: Int, language: AppLanguage): String = when 
     count <= 0 -> localized(language, "nenhum", "none")
     count == 1 -> localized(language, "1 disponível", "1 available")
     else -> localized(language, "$count disponíveis", "$count available")
+}
+
+/** Linhas dos agentes em execução: altura fixa, uma linha de [HUD_WORD_LINE] por linha visível. */
+@Composable
+private fun HudRunningAgentsBlock(lines: HudRunningAgentLines, height: Dp) {
+    Column(Modifier.height(height).testTag(HUD_BALLOON_RUNNING_AGENTS_TAG)) {
+        HudRunningAgentText(lines.header)
+        lines.rows.forEach { row -> HudRunningAgentText(row) }
+        lines.moreLine?.let { more -> HudRunningAgentText(more) }
+    }
+}
+
+@Composable
+private fun HudRunningAgentText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.height(HUD_WORD_LINE)
+    )
 }

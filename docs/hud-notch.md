@@ -463,6 +463,18 @@ linhas que ele substituiu. `HudEdge` é enum novo.
     `HudNotchTextFitTest` mede as duas linhas com a beta mais longa. O F10 punha o botão da atualização **dentro** do aviso: medido,
     "Reiniciar o app e atualizar" não cabe nem na largura interna inteira do aviso (192dp) a partir de
     105% de escala, e o rótulo não encurta — diz o que reinicia. O botão continua abaixo do aviso.
+- **Agentes em execução: AZ1 · luas em órbita (#710, escolha do dono).** Cada subagente em execução de
+  uma conta vira uma **lua** em tom quente (`--gargantua-hot`) em órbita por fora do anel: no máximo
+  cinco, e depois um "+N". Em execução é o subagente sem `finished`, não interrompido e escrito nos
+  últimos `ACTIVE_SESSION_WINDOW_MILLIS` (5 min). A órbita só se move com
+  `AppMotionPolicy.continuous && !reduced && agentCount > 0`; fora disso as luas ficam paradas. A faixa
+  cheia usa `GargantuaAgentStyle.MOONS`. Na conta **minimizada** (#576, #600) usa
+  `SINGLE_COUNT` (AZ1-m4 · lua única com número): uma lua só, com a contagem da conta, em trânsito e
+  em cada membro que orbita o buraco negro; o anel central de 40dp não mostra nada e não soma as
+  contas. A faixa recolhida de 10dp não tem indicador. A descrição do glifo ganha "· N agentes em
+  execução", e o balão da sessão lista "N agentes em paralelo" e até três agentes. Protótipos:
+  `docs/planos/prototipo-visual-opencode.html` (faixa e balão) e
+  `docs/planos/issue-710-visual/az-minimizada.html` (minimizada).
 - **Sessão ativa e atenção são movimento contínuo, atrás da política**: o arco fino que gira **em
   órbita por fora** do anel (turno CLI nos últimos 5 min, `SessionPulseViewModel.activeTargets`, ou consumo da cota avançando nos últimos 10 min nas fontes sem CLI — `QuotaActivityTracker`, #385) e o pulso do
   anel de fora em `Atenção`/`Crítico` só existem com `AppMotionPolicy.continuous`. Sem ela o arco

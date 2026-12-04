@@ -46,6 +46,8 @@ internal fun initializeCliIndexSchema(connection: Connection, hostName: () -> St
     addColumnIfMissing(connection, "cli_turns", "request_ts", type = "INTEGER")
     addColumnIfMissing(connection, "cli_turns", "last_line_ts", type = "INTEGER")
 
+    addColumnIfMissing(connection, "cli_turns", "agent_id", type = "TEXT")
+
     connection.createStatement().use { statement ->
         statement.execute(CREATE_SESSIONS_INDEX_SQL)
         statement.execute(CREATE_TURNS_INDEX_SQL)
@@ -84,7 +86,8 @@ internal fun migrateSchemaVersion(connection: Connection) {
         return
     }
 
-    if (current < 3) {
+    // Versão 5 (`agent_id`) também relê: turno já gravado sem o id só o recebe relendo o arquivo.
+    if (current < 5) {
         connection.createStatement().use { statement ->
             statement.execute(RESET_INDEXED_FILES_SQL)
         }

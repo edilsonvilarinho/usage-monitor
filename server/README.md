@@ -124,6 +124,8 @@ Sem autenticação. Executa um `SELECT 1` no banco — um volume desmontado derr
 
 Idempotente. A chave primária `(account_key, session_id, message_id)` com `INSERT OR IGNORE` faz o reenvio do mesmo lote ser inofensivo — é a mesma dedup que o índice local do desktop usa.
 
+Cada turno aceita `agentId` opcional (string de 1 a 400 caracteres): o subagente que produziu o turno. Ausente ou `null` fica como não medido, nunca zero. Só alimenta `activeAgents` em `GET /api/v1/team`; turno já gravado não é reescrito por reenvio (`INSERT OR IGNORE`).
+
 ```jsonc
 {
   "accountKey": "<accountUuid da conta Anthropic>",
@@ -231,10 +233,12 @@ O `x-admin-token` é recusado com **401** — presença é declaração de ident
       "cacheWrite5mTokens": 0, "cacheWrite1hTokens": 0 }
   ],
   "activity": [
-    { "deviceId": "device-1", "sessionId": "a3f9c1e2-...", "activeMillis": 2700000 }
+    { "deviceId": "device-1", "sessionId": "a3f9c1e2-...", "activeMillis": 2700000, "activeAgents": 2 }
   ]
 }
 ```
+
+`activeAgents` é a quantidade de agentes distintos (`agentId`) com turno nos últimos 5 min, pelo relógio do servidor. Ignora `since`/`until` de propósito: "ativo agora" não é recorte. Ausente em servidor anterior à versão com agentes significa não medido, nunca zero.
 
 Três propriedades desenhadas de propósito:
 

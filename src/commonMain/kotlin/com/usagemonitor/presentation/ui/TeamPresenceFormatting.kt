@@ -84,6 +84,15 @@ internal object TeamPresenceLabels {
         return if (language == AppLanguage.PT) "Último turno" else "Last turn"
     }
 
+    /** Agentes com turno nos últimos cinco minutos, somados por integrante. */
+    fun activeAgents(count: Int, language: AppLanguage): String {
+        return if (count == 1) {
+            localized(language, "1 agente ativo (5 min)", "1 active agent (5 min)")
+        } else {
+            localized(language, "$count agentes ativos (5 min)", "$count active agents (5 min)")
+        }
+    }
+
     /** Célula sem carimbo: a máquina nunca reportou nada. */
     fun neverSeen(language: AppLanguage): String = "—"
 

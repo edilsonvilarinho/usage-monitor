@@ -385,6 +385,8 @@ private fun HudRingItem(
                 attention = account.needsAttention,
                 attentionIndex = account.attentionRingIndex,
                 refreshing = account.refreshing,
+                agentCount = account.runningAgents.size,
+                agentStyle = com.usagemonitor.presentation.ui.components.GargantuaAgentStyle.MOONS,
                 frame = frame,
                 debrisAlphaScale = hudReadingStyle(
                     MaterialTheme.colorScheme.surface,

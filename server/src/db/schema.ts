@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS team_turns (
   cache_read_tokens     INTEGER NOT NULL DEFAULT 0,
   cache_write_5m_tokens INTEGER NOT NULL DEFAULT 0,
   cache_write_1h_tokens INTEGER NOT NULL DEFAULT 0,
+  agent_id              TEXT,
   PRIMARY KEY (account_key, session_id, message_id)
 );
 

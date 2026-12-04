@@ -20,7 +20,9 @@ data class CliSessionTurn(
     val outputTokens: Long = 0L,
     val cacheReadTokens: Long = 0L,
     val cacheWrite5mTokens: Long = 0L,
-    val cacheWrite1hTokens: Long = 0L
+    val cacheWrite1hTokens: Long = 0L,
+    /** Id do subagente que produziu o turno; `null` na thread principal. */
+    val agentId: String? = null
 ) {
     val cacheWriteTokens: Long
         get() = cacheWrite5mTokens + cacheWrite1hTokens
@@ -122,6 +124,15 @@ data class CliSessionSummary(
      * afirmar "não trabalhou" onde a resposta certa é "não se sabe".
      */
     val activeMillis: Long? = null,
+    /** Agentes distintos ativos na janela; `null` = não medido (servidor anterior ao campo), zero = medido sem agente. */
+    val activeAgents: Int? = null,
+    /** Quantidade de subagentes (`agent_id` distintos) com turno na janela lida; zero quando não há nenhum. */
+    val subagentCount: Int = 0,
+    /**
+     * Tempo ativo somado dos subagentes, pela mesma regra de [activeMillis] aplicada a
+     * cada agente. `null` = não medido; zero = medido, sem agente ou sem intervalo.
+     */
+    val agentsActiveTimeMillis: Long? = null,
     /** O `.jsonl` de origem não existe mais (retenção do CLI); só o resumo sobrevive. */
     val stale: Boolean = false,
     /** Vazão de saída dos turnos medidos na janela lida; `null` = nenhum turno medido (#381). */

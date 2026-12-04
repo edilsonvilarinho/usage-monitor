@@ -57,6 +57,7 @@ export function createTeamRouter(deps: TeamRouterDeps): Router {
           parsed.data.since ?? null,
           parsed.data.until ?? null,
           parsed.data.gapCutoffMs ?? DEFAULT_GAP_CUTOFF_MS,
+          deps.now(),
         );
 
         res.json(snapshot);

@@ -6,6 +6,7 @@ import com.usagemonitor.domain.repository.NoOpBreadcrumbRecorder
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.DEFAULT_STALL_THRESHOLD_MILLIS
 import com.usagemonitor.domain.entity.SessionPulse
+import com.usagemonitor.domain.entity.SubagentSummary
 import com.usagemonitor.domain.entity.StalledCliSession
 import com.usagemonitor.domain.entity.UsageTargetKey
 import com.usagemonitor.domain.usecase.GetActiveCliSessionPulsesUseCase
@@ -97,6 +98,11 @@ class SessionPulseViewModel(
 
     /** Sessões desta máquina, por card. Chave ausente significa botão normal. */
     val cliPulses: StateFlow<Map<UsageTargetKey, SessionPulse>> = _cliPulses.asStateFlow()
+
+    private val _runningAgents = MutableStateFlow<Map<UsageTargetKey, List<SubagentSummary>>>(emptyMap())
+
+    /** Subagentes em execução, por conta. Ausência significa nenhum. */
+    val runningAgents: StateFlow<Map<UsageTargetKey, List<SubagentSummary>>> = _runningAgents.asStateFlow()
 
     private val _activeTargets = MutableStateFlow<Set<UsageTargetKey>>(emptySet())
 
@@ -213,6 +219,11 @@ class SessionPulseViewModel(
             ?: _cliPulses.value
 
         _cliPulses.value = pulses.prunedAt(now)
+
+        // Mesma regra do semáforo: leitura que falha mantém os agentes da passada anterior.
+        _runningAgents.value = activity?.runningAgents
+            ?.mapKeys { (profileId, _) -> UsageTargetKey(ApiSource.ANTHROPIC, profileId) }
+            ?: _runningAgents.value
 
         // Leitura que falha mantém o valor anterior, de cada lado separadamente.
         val codexKey = UsageTargetKey.forSource(ApiSource.CODEX)

@@ -41,7 +41,8 @@ data class TeamTurnUploadDto(
     @SerialName("outputTokens") val outputTokens: Long = 0L,
     @SerialName("cacheReadTokens") val cacheReadTokens: Long = 0L,
     @SerialName("cacheWrite5mTokens") val cacheWrite5mTokens: Long = 0L,
-    @SerialName("cacheWrite1hTokens") val cacheWrite1hTokens: Long = 0L
+    @SerialName("cacheWrite1hTokens") val cacheWrite1hTokens: Long = 0L,
+    @SerialName("agentId") val agentId: String? = null
 )
 
 @Serializable
@@ -140,7 +141,8 @@ data class TeamUsageRowDto(
 data class TeamSessionActivityDto(
     @SerialName("deviceId") val deviceId: String = "",
     @SerialName("sessionId") val sessionId: String = "",
-    @SerialName("activeMillis") val activeMillis: Long = 0L
+    @SerialName("activeMillis") val activeMillis: Long = 0L,
+    @SerialName("activeAgents") val activeAgents: Int? = null
 )
 
 @Serializable

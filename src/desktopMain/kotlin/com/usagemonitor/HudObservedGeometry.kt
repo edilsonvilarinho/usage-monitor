@@ -19,6 +19,7 @@ private fun hudObservedFixedHeight(account: HudAccount): Dp {
         HUD_OBSERVED_UNIT_HEIGHT + AppSpacing.sm + HUD_OBSERVED_TABLE_HEADER_HEIGHT
     if (account.detailLine != null) height += HUD_BALLOON_SECTION_GAP + HUD_BALLOON_FOOTER
     if (account.sessionSignals.isNotEmpty()) height += HUD_BALLOON_SECTION_GAP + hudSessionBannerHeight(account.sessionSignals.size)
+    if (account.runningAgents.isNotEmpty()) height += HUD_BALLOON_SECTION_GAP + hudRunningAgentsBlockHeight(account.runningAgents.size)
     return height
 }
 

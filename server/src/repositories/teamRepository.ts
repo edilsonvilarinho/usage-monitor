@@ -44,6 +44,7 @@ export interface IngestTurn {
   cacheReadTokens: number;
   cacheWrite5mTokens: number;
   cacheWrite1hTokens: number;
+  agentId?: string | null;
 }
 
 export interface IngestPayload {
@@ -132,6 +133,8 @@ export interface TeamSessionActivityRow {
   deviceId: string;
   sessionId: string;
   activeMillis: number;
+  /** Agentes distintos com turno nos ultimos 5 min pelo relogio do servidor. Ausente fora de readTeam. */
+  activeAgents?: number;
 }
 
 export interface TeamSnapshot {
@@ -350,11 +353,11 @@ const INSERT_TURN_SQL = `
 INSERT OR IGNORE INTO team_turns (
   account_key, session_id, message_id, ts, model, is_sidechain,
   input_tokens, output_tokens, cache_read_tokens,
-  cache_write_5m_tokens, cache_write_1h_tokens
+  cache_write_5m_tokens, cache_write_1h_tokens, agent_id
 ) VALUES (
   @accountKey, @sessionId, @messageId, @ts, @model, @isSidechain,
   @inputTokens, @outputTokens, @cacheReadTokens,
-  @cacheWrite5mTokens, @cacheWrite1hTokens
+  @cacheWrite5mTokens, @cacheWrite1hTokens, @agentId
 )
 `;
 
@@ -475,6 +478,74 @@ FROM (
 WHERE gap > 0 AND gap < @gapCutoffMs
 GROUP BY deviceId, sessionId
 `;
+
+/** Janela de "agente ativo" no relogio do servidor, em milissegundos. */
+const ACTIVE_AGENT_WINDOW_MS = 5 * 60 * 1_000;
+
+/**
+ * Agentes distintos com turno na janela `[windowStart, now]`, por sessao.
+ * O `agent_id` nulo (turno de cliente antigo) nao conta.
+ */
+const SELECT_ACTIVE_AGENTS_SQL = `
+SELECT s.device_id AS deviceId, t.session_id AS sessionId,
+       COUNT(DISTINCT t.agent_id) AS activeAgents
+FROM team_turns t
+JOIN team_sessions s
+  ON s.account_key = t.account_key AND s.session_id = t.session_id
+WHERE t.account_key = @accountKey
+  AND t.agent_id IS NOT NULL
+  AND t.ts >= @windowStart
+  AND t.ts <= @now
+GROUP BY s.device_id, t.session_id
+`;
+
+interface ActiveAgentsRow {
+  deviceId: string;
+  sessionId: string;
+  activeAgents: number;
+}
+
+function sessionKey(deviceId: string, sessionId: string): string {
+  return `${deviceId}\u0000${sessionId}`;
+}
+
+/**
+ * Junta o tempo de trabalho com a contagem de agentes. Sessao so com agente
+ * (um turno, sem intervalo medivel) entra com 0 ms em vez de sumir. A ordem e
+ * total por `(deviceId, sessionId)`, para duas leituras iguais darem a mesma lista.
+ */
+function mergeActivityAgents(
+  activity: TeamSessionActivityRow[],
+  agents: ActiveAgentsRow[],
+): TeamSessionActivityRow[] {
+  const counts = new Map(agents.map((row) => [sessionKey(row.deviceId, row.sessionId), row.activeAgents]));
+  const known = new Set(activity.map((row) => sessionKey(row.deviceId, row.sessionId)));
+
+  const merged: TeamSessionActivityRow[] = activity.map((row) => ({
+    ...row,
+    activeAgents: counts.get(sessionKey(row.deviceId, row.sessionId)) ?? 0,
+  }));
+  for (const row of agents) {
+    if (!known.has(sessionKey(row.deviceId, row.sessionId))) {
+      merged.push({
+        deviceId: row.deviceId,
+        sessionId: row.sessionId,
+        activeMillis: 0,
+        activeAgents: row.activeAgents,
+      });
+    }
+  }
+
+  return merged.sort((a, b) => {
+    if (a.deviceId !== b.deviceId) {
+      return a.deviceId < b.deviceId ? -1 : 1;
+    }
+    if (a.sessionId !== b.sessionId) {
+      return a.sessionId < b.sessionId ? -1 : 1;
+    }
+    return 0;
+  });
+}
 
 const SELECT_ALL_SESSION_ACTIVITY_SQL = `
 SELECT accountKey, deviceId, sessionId, SUM(gap) AS activeMillis
@@ -942,6 +1013,7 @@ export class TeamRepository {
           cacheReadTokens: turn.cacheReadTokens,
           cacheWrite5mTokens: turn.cacheWrite5mTokens,
           cacheWrite1hTokens: turn.cacheWrite1hTokens,
+          agentId: turn.agentId ?? null,
         });
         acceptedTurns += result.changes;
       }
@@ -1036,6 +1108,7 @@ export class TeamRepository {
     since: number | null,
     until: number | null,
     gapCutoffMs: number,
+    nowMillis: number,
   ): TeamSnapshot {
     const members = this.db.prepare(SELECT_MEMBERS_SQL).all({ accountKey }) as TeamMemberRow[];
     const rows = this.db
@@ -1044,7 +1117,13 @@ export class TeamRepository {
     const activity = this.db
       .prepare(SELECT_SESSION_ACTIVITY_SQL)
       .all({ accountKey, since, until, gapCutoffMs }) as TeamSessionActivityRow[];
-    return { members, rows, activity };
+    // Os agentes usam o relogio do servidor e ignoram since/until: "ativo agora" nao e um recorte.
+    const agents = this.db.prepare(SELECT_ACTIVE_AGENTS_SQL).all({
+      accountKey,
+      windowStart: nowMillis - ACTIVE_AGENT_WINDOW_MS,
+      now: nowMillis,
+    }) as ActiveAgentsRow[];
+    return { members, rows, activity: mergeActivityAgents(activity, agents) };
   }
 
   /**

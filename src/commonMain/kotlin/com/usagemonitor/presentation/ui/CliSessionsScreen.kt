@@ -141,6 +141,7 @@ fun CliSessionsScreen(
         onSelectView = { view -> viewModel.setView(view) },
         onExport = { format -> viewModel.exportCurrentView(format) },
         onExportReport = { viewModel.exportReport(language) },
+        onToggleSessionExpanded = { sessionId -> viewModel.toggleSessionExpanded(sessionId) },
         modifier = modifier
     )
 }
@@ -158,6 +159,7 @@ internal fun CliSessionsContent(
     onSelectView: (CliSessionsView) -> Unit = {},
     onExport: (UsageExportFormat) -> Unit = {},
     onExportReport: () -> Unit = {},
+    onToggleSessionExpanded: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var sessionSort by remember { mutableStateOf<CliSessionSort?>(null) }
@@ -180,7 +182,8 @@ internal fun CliSessionsContent(
                             onOpenSession = onOpenSession,
                             onSelectView = onSelectView,
                             onExport = onExport,
-                            onExportReport = onExportReport
+                            onExportReport = onExportReport,
+                            onToggleSessionExpanded = onToggleSessionExpanded
                         )
                     } else {
                         CliSessionDetailPane(
@@ -213,7 +216,8 @@ private fun CliSessionsList(
     onOpenSession: (String) -> Unit,
     onSelectView: (CliSessionsView) -> Unit = {},
     onExport: (UsageExportFormat) -> Unit = {},
-    onExportReport: () -> Unit = {}
+    onExportReport: () -> Unit = {},
+    onToggleSessionExpanded: (String) -> Unit = {}
 ) {
     // Aviso de recarga à esquerda e carimbo da última alteração à direita, como
     // no protótipo. Os dois eram linhas no topo, empurrando a lista para baixo a
@@ -287,7 +291,7 @@ private fun CliSessionsList(
         // Voltar para a aba Sessões compõe a lista de novo: o escopo nasce e toca o
         // E9; a faixa nova toca quando a leitura dela chega.
         AppModalRevealScope(replayKey = revealKey) {
-            CliSessionsTable(state, language, onOpenSession, sort, onSortChange, Modifier.weight(1f))
+            CliSessionsTable(state, language, onOpenSession, sort, onSortChange, Modifier.weight(1f), onToggleSessionExpanded)
         }
     }
 }
@@ -299,7 +303,8 @@ private fun CliSessionsTable(
     onOpenSession: (String) -> Unit,
     sort: CliSessionSort?,
     onSortChange: (CliSessionSortColumn) -> Unit,
-    listModifier: Modifier
+    listModifier: Modifier,
+    onToggleSessionExpanded: (String) -> Unit
 ) {
     // Fora da `LazyColumn`, e não `stickyHeader`: a faixa é do painel, não da
     // rolagem, e é o mesmo desenho que a tela de presença já usa.
@@ -327,12 +332,26 @@ private fun CliSessionsTable(
         ) {
             items(items = sessions, key = { session -> session.sessionId }) { session ->
                 Box(modifier = appItemMotion()) {
-                    CliSessionRow(
-                        session = session,
-                        language = language,
-                        onOpen = { onOpenSession(session.sessionId) },
-                        stalledForMillis = state.stalledSessions[session.sessionId]
-                    )
+                    Column {
+                        val subagents = state.subagentsBySession[session.sessionId]
+                        val expanded = session.sessionId in state.expandedSessionIds
+                        CliSessionRow(
+                            session = session,
+                            language = language,
+                            onOpen = { onOpenSession(session.sessionId) },
+                            stalledForMillis = state.stalledSessions[session.sessionId],
+                            subagents = subagents,
+                            expanded = expanded,
+                            onToggleExpanded = if (session.subagentCount > 0) {
+                                { onToggleSessionExpanded(session.sessionId) }
+                            } else {
+                                null
+                            }
+                        )
+                        if (expanded && subagents != null) {
+                            CliSubagentRows(subagents = subagents, language = language)
+                        }
+                    }
                 }
             }
         }

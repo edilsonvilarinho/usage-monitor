@@ -65,7 +65,9 @@ private fun entry(
     activeSessionCount: Int = 0,
     accountKey: String? = null,
     accountLabel: String? = null,
-    lastSeenAt: Instant? = NOW
+    lastSeenAt: Instant? = NOW,
+    /** Agentes ativos de uma sessão do integrante; `null` é não medido. */
+    agentsInSession: Int? = null
 ): TeamMemberPresence {
     return TeamMemberPresence(
         member = TeamMemberUsage(
@@ -73,7 +75,19 @@ private fun entry(
             alias = alias,
             hostName = hostName,
             lastSeenAt = lastSeenAt,
-            sessions = if (activeSessionCount > 0) List(activeSessionCount) { session("s$it") } else emptyList(),
+            sessions = when {
+                agentsInSession != null -> listOf(
+                    CliSessionSummary(
+                        sessionId = "agents",
+                        filePath = "",
+                        firstTs = NOW,
+                        lastTs = NOW,
+                        activeAgents = agentsInSession
+                    )
+                )
+                activeSessionCount > 0 -> List(activeSessionCount) { session("s$it") }
+                else -> emptyList()
+            },
             accountKey = accountKey,
             accountLabel = accountLabel
         ),
@@ -156,6 +170,31 @@ class TeamPresenceScreenTest {
             .assertTextContains("0")
         onNodeWithTag("$PRESENCE_STATE_TAG_PREFIX" + "device-working")
             .assertTextContains("Trabalhando agora")
+    }
+
+    @Test
+    fun `a linha mostra os agentes ativos nos ultimos cinco minutos`() = runDesktopComposeUiTest {
+        renderSuccess(
+            TeamPresenceUiState.Success(
+                entries = listOf(entry(deviceId = "device-agents", agentsInSession = 3))
+            )
+        )
+
+        onAllNodesWithText("3 agentes ativos (5 min)").assertCountEquals(1)
+    }
+
+    @Test
+    fun `sem agente medido ou com zero a linha nao mostra a contagem`() = runDesktopComposeUiTest {
+        renderSuccess(
+            TeamPresenceUiState.Success(
+                entries = listOf(
+                    entry(deviceId = "device-null"),
+                    entry(deviceId = "device-zero", alias = "maria", agentsInSession = 0)
+                )
+            )
+        )
+
+        onAllNodesWithText("(5 min)", substring = true).assertCountEquals(0)
     }
 
     @Test

@@ -198,7 +198,7 @@ describe('GET /api/v1/team', () => {
     const response = await get({ accountKey: ACCOUNT_A });
 
     expect(response.body.activity).toEqual([
-      { deviceId: 'device-1', sessionId: 'session-1', activeMillis: 5 * 60_000 },
+      { deviceId: 'device-1', sessionId: 'session-1', activeMillis: 5 * 60_000, activeAgents: 0 },
     ]);
   });
 
@@ -219,7 +219,7 @@ describe('GET /api/v1/team', () => {
     const response = await get({ accountKey: ACCOUNT_A });
 
     expect(response.body.activity).toEqual([
-      { deviceId: 'device-1', sessionId: 'session-1', activeMillis: 4 * 60_000 },
+      { deviceId: 'device-1', sessionId: 'session-1', activeMillis: 4 * 60_000, activeAgents: 0 },
     ]);
   });
 
@@ -241,7 +241,7 @@ describe('GET /api/v1/team', () => {
 
     const ampliado = await get({ accountKey: ACCOUNT_A, gapCutoffMs: 10 * 60_000 });
     expect(ampliado.body.activity).toEqual([
-      { deviceId: 'device-1', sessionId: 'session-1', activeMillis: 8 * 60_000 },
+      { deviceId: 'device-1', sessionId: 'session-1', activeMillis: 8 * 60_000, activeAgents: 0 },
     ]);
   });
 
@@ -269,7 +269,7 @@ describe('GET /api/v1/team', () => {
     const response = await get({ accountKey: ACCOUNT_A, since: NOW - 5 * HOUR });
 
     expect(response.body.activity).toEqual([
-      { deviceId: 'device-1', sessionId: 'session-1', activeMillis: 3 * 60_000 },
+      { deviceId: 'device-1', sessionId: 'session-1', activeMillis: 3 * 60_000, activeAgents: 0 },
     ]);
   });
 

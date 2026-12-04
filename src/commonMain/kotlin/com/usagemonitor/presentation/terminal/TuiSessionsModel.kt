@@ -3,6 +3,7 @@ package com.usagemonitor.presentation.terminal
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.OutputThroughput
 import com.usagemonitor.domain.entity.SessionModelMix
+import com.usagemonitor.domain.entity.SubagentState
 import kotlin.time.Instant
 
 /**
@@ -35,11 +36,24 @@ data class TuiSession(
     val contextTokens: Long? = null,
     val contextWindow: Long? = null,
     /** Os modelos que a sessão usou e a fatia de cada um (#445); vazio = não lido. */
-    val modelMix: SessionModelMix = SessionModelMix()
+    val modelMix: SessionModelMix = SessionModelMix(),
+    /** Quantos subagentes a sessão disparou (coluna AG); zero é "nenhum", não "não medido". */
+    val subagentCount: Int = 0,
+    /** Tempo somado dos subagentes; `null` quando não se mediu. */
+    val agentsActiveMillis: Long? = null
 ) {
     val totalTokens: Long
         get() = inputTokens + outputTokens + cacheReadTokens + cacheWriteTokens
 }
+
+/** Um subagente da sessão selecionada, no bloco de detalhe. */
+data class TuiSubagent(
+    val description: String?,
+    val agentType: String?,
+    val state: SubagentState,
+    val activeMillis: Long,
+    val totalTokens: Long
+)
 
 /** Um turno da sessão aberta com `enter`. */
 data class TuiTurn(
@@ -58,7 +72,9 @@ data class TuiSessions(
     /** Os turnos da sessão aberta, do mais recente ao mais antigo; `null` com a lista na tela. */
     val turns: List<TuiTurn>? = null,
     /** A leitura do índice falhou; a frase vai no lugar da lista. */
-    val failure: String? = null
+    val failure: String? = null,
+    /** Os subagentes da sessão selecionada; `null` quando não foram lidos. */
+    val subagents: List<TuiSubagent>? = null
 )
 
 /** A seleção da aba 2: o corte, a sessão e, com os turnos abertos, a rolagem deles. */

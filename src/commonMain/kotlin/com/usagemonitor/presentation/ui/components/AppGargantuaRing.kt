@@ -22,8 +22,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -34,6 +41,7 @@ import com.usagemonitor.presentation.ui.theme.LocalAppMotionPolicy
 import com.usagemonitor.presentation.ui.theme.appSpringSpec
 import com.usagemonitor.presentation.ui.theme.appTween
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 /**
@@ -59,7 +67,11 @@ fun AppGargantuaRing(
     /** A marca da API, no centro da cena (#517). */
     centerContent: (@Composable () -> Unit)? = null,
     /** Escala do alfa do tracejado no claro (A04, #590); 1 = como antes. */
-    debrisAlphaScale: Float = 1f
+    debrisAlphaScale: Float = 1f,
+    /** Quantos agentes estão em execução nesta conta; 0 não desenha lua nenhuma (A06b). */
+    agentCount: Int = 0,
+    /** MOONS: luas em órbita; SINGLE_COUNT: uma lua com a contagem escrita. */
+    agentStyle: GargantuaAgentStyle = GargantuaAgentStyle.MOONS
 ) {
     val policy = LocalAppMotionPolicy.current
     val moving = policy.continuous && !policy.reduced
@@ -72,6 +84,10 @@ fun AppGargantuaRing(
     val debris = gargantuaPhase(moving && arcs.any { arc -> !arc.hasForecast }, AppGargantuaTokens.debrisCycleMillis)
     // Coletando: ondas gravitacionais saem do anel (contínuo, atrás da política).
     val ripple = gargantuaPhase(moving && refreshing, AppGargantuaTokens.rippleMillis)
+    // Agentes em execução: a órbita só gira com movimento permitido e com lua desenhada.
+    val agentOrbit = gargantuaPhase(moving && agentCount > 0, AppGargantuaTokens.orbitMillis)
+    val textMeasurer = rememberTextMeasurer()
+    val agentLabelStyle = MaterialTheme.typography.labelSmall.copy(color = AppGargantuaTokens.hot)
     // Coleta concluída: uma onda final, uma vez. Finita, então só "Reduzir" a desliga.
     val completion = remember { Animatable(1f) }
     var wasRefreshing by remember { mutableStateOf(refreshing) }
@@ -146,6 +162,17 @@ fun AppGargantuaRing(
                 )
             }
             if (active) drawGargantuaActivity(activity.value, strokePx, gapPx, activeColor)
+            if (agentCount > 0) {
+                drawGargantuaAgents(
+                    style = agentStyle,
+                    count = agentCount,
+                    phase = agentOrbit.value,
+                    orbitRadius = this.size.minDimension / 2f + gapPx + strokePx * 0.8f / 2f,
+                    moonRadius = strokePx,
+                    measurer = textMeasurer,
+                    labelStyle = agentLabelStyle
+                )
+            }
         }
         // Clarão e ondas ficam fora da escala: o indicador encolhe, a luz não.
         if (!frame.settled) {
@@ -158,6 +185,56 @@ fun AppGargantuaRing(
             }
         }
     }
+}
+
+/** Luas de agente no anel: órbita em MOONS, uma lua com a contagem em SINGLE_COUNT (A06b). */
+internal fun DrawScope.drawGargantuaAgents(
+    style: GargantuaAgentStyle,
+    count: Int,
+    phase: Float,
+    orbitRadius: Float,
+    moonRadius: Float,
+    measurer: TextMeasurer,
+    labelStyle: TextStyle
+) {
+    val centre = Offset(size.width / 2f, size.height / 2f)
+    when (style) {
+        GargantuaAgentStyle.MOONS -> {
+            val angles = agentMoonAngles(count, phase)
+            angles.forEach { angle ->
+                drawCircle(AppGargantuaTokens.hot, moonRadius, orbitPoint(centre, angle, orbitRadius))
+            }
+            val overflow = agentMoonLayout(count).overflow
+            if (overflow > 0 && angles.isNotEmpty()) {
+                val point = orbitPoint(centre, angles.last(), orbitRadius + moonRadius * 3f)
+                drawAgentLabel(measurer, "+$overflow", point, labelStyle)
+            }
+        }
+        GargantuaAgentStyle.SINGLE_COUNT -> {
+            val moon = agentSingleMoon(count, phase) ?: return
+            val point = orbitPoint(centre, moon.angle, orbitRadius)
+            drawCircle(AppGargantuaTokens.hot, moonRadius * 1.6f, point)
+            drawAgentLabel(measurer, moon.label, point, labelStyle)
+        }
+    }
+}
+
+/** Ponto na órbita; ângulo em graus, 0 à direita. */
+private fun orbitPoint(centre: Offset, angleDegrees: Float, radius: Float): Offset {
+    val radians = angleDegrees.toDouble() * PI / 180.0
+    return Offset(
+        x = centre.x + radius * cos(radians).toFloat(),
+        y = centre.y + radius * sin(radians).toFloat()
+    )
+}
+
+/** Texto centrado no ponto, medido pelo [TextMeasurer]. */
+private fun DrawScope.drawAgentLabel(measurer: TextMeasurer, text: String, point: Offset, style: TextStyle) {
+    val layout = measurer.measure(text, style)
+    drawText(
+        textLayoutResult = layout,
+        topLeft = Offset(point.x - layout.size.width / 2f, point.y - layout.size.height / 2f)
+    )
 }
 
 @Composable

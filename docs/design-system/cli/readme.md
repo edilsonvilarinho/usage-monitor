@@ -247,6 +247,11 @@ nunca 0%. No máximo três linhas; com mais modelos a terceira vira `+N modelos`
 MODELO mostra o que mais pesou e `+N` quando a sessão trocou de modelo. Sem Unicode, a barra é a de
 colchetes e o separador é `-`; nenhum glifo novo.
 
+**Agentes** (3.2). Coluna `AG` depois de DURAÇÃO: o número de subagentes da sessão do Claude Code, ou `—`
+sem agente e no Codex (sem leitura). Na selecionada, com agentes, a linha `agentes  N · tempo ativo` e
+uma linha por agente (até três, a última com `╰`; acima disso, `+N agentes`): tipo ou descrição, o estado
+escrito (`executando`, `concluído`, `parado`), tempo e tokens. Ramos `├` e `╰` da tabela de glifos; sem Unicode, `+` nos dois, como a moldura ASCII.
+
 **Caixa** (3.5). Borda arredondada e título opcional na cor de acento. Usada para a ajuda e para
 qualquer sobreposição. Nunca há caixa dentro de caixa.
 

@@ -456,7 +456,8 @@ internal fun runUsageMonitor(
             // Arrasto de anel (#584): a ordem nova passa pela casca, que normaliza e grava.
             onReorderAccounts = { order -> shell.changeCardOrder(order, availableTargets) },
             activeTargets = viewModels.hudActiveTargets,
-            stalledSessions = viewModels.sessionPulse.stalledSessions
+            stalledSessions = viewModels.sessionPulse.stalledSessions,
+            runningAgents = viewModels.sessionPulse.runningAgents
         )
 
     SettingsWindowHost(

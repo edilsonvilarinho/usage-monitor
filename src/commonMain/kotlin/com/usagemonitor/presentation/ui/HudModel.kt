@@ -11,6 +11,7 @@ import com.usagemonitor.domain.entity.QuotaBlockReason
 import com.usagemonitor.domain.entity.QuotaInfo
 import com.usagemonitor.domain.entity.SessionPulse
 import com.usagemonitor.domain.entity.StalledCliSession
+import com.usagemonitor.domain.entity.SubagentSummary
 import com.usagemonitor.domain.entity.UsageUnit
 import com.usagemonitor.domain.entity.isExtraCreditsQuota
 import com.usagemonitor.domain.entity.isObservedActivitySource
@@ -109,7 +110,9 @@ data class HudAccount(
     /** Conta minimizada na HUD (#576): só o anel de 28 dp e a cota em foco. */
     val minimized: Boolean = false,
     /** Minimizada pela regra da borda vertical (#596), não pelo usuário: sem botão de restaurar, fora da preferência. */
-    val autoMinimized: Boolean = false
+    val autoMinimized: Boolean = false,
+    /** Agentes em execução desta conta; a órbita e o número da conta minimizada saem daqui. */
+    val runningAgents: List<SubagentSummary> = emptyList()
 ) {
     /** "Plus · via Codex": plano e origem numa linha só, cada um quando existe. */
     val detailLine: String?
@@ -358,7 +361,9 @@ internal fun buildHudAccounts(
     /** Sessões ativas em atenção ou saturadas, por alvo — o mesmo pulso do botão de sessões. */
     sessionPulses: Map<UsageTargetKey, SessionPulse> = emptyMap(),
     /** Sessões sem resposta desde o último pedido, de todas as contas. */
-    stalledSessions: List<StalledCliSession> = emptyList()
+    stalledSessions: List<StalledCliSession> = emptyList(),
+    /** Agentes em execução por alvo; conta sem entrada fica sem lua. */
+    runningAgents: Map<UsageTargetKey, List<SubagentSummary>> = emptyMap()
 ): List<HudAccount> {
     val noForecast = if (language == AppLanguage.PT) "Sem projeção" else "No forecast"
     return orderedByCardOrder(quotaRisks, cardOrder) { entry -> entry.stats.targetKey }
@@ -413,7 +418,8 @@ internal fun buildHudAccounts(
                 accountEmoji = target.anthropicProfileId?.let { profileId -> accountEmojis[profileId] },
                 sessionSignals = hudSessionSignals(target, sessionPulses[target], stalledSessions, language),
                 bankedResetCount = first.stats.bankedResetCount,
-                observedModels = observedModels
+                observedModels = observedModels,
+                runningAgents = runningAgents[target].orEmpty()
             )
         }
 }

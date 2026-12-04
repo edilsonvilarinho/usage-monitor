@@ -6,6 +6,7 @@ import com.usagemonitor.domain.entity.CollectorKind
 import com.usagemonitor.domain.entity.CliUsageGroupRow
 import com.usagemonitor.domain.entity.OutputThroughput
 import com.usagemonitor.domain.entity.SessionModelMix
+import com.usagemonitor.domain.entity.SubagentState
 import com.usagemonitor.domain.entity.sessionModelMixOf
 import com.usagemonitor.domain.entity.toUsageBreakdown
 import kotlin.math.roundToInt
@@ -154,6 +155,40 @@ class TuiSessionsViewTest {
         assertTrue(lines[8].startsWith("│ 14:21  claude-opus-5-5") && lines[8].contains("400K") && lines[8].contains("\$0.22"), lines[8])
         assertTrue(lines[9].contains("—"))
         assertTrue(lines[lines.size - 2].contains("esc volta às sessões"))
+    }
+
+    @Test
+    fun `coluna AG mostra o numero de subagentes e tracinho sem subagentes`() {
+        val data = sessions.copy(sessions = sessions.sessions.mapIndexed { index, session -> if (index == 0) session.copy(subagentCount = 3) else session })
+        val lines = screen(data = data, size = TuiSize(110, 40))
+        assertTrue(lines[5].contains(" AG "), lines[5])
+        assertTrue(lines[6].contains("1h12".padEnd(8) + "3".padStart(4) + " "), lines[6])
+        assertTrue(lines[7].contains("1h12".padEnd(8) + "—".padStart(4) + " "), lines[7])
+    }
+
+    @Test
+    fun `detalhe lista os subagentes com estado escrito, tempo e arvore`() {
+        val agents = listOf(
+            TuiSubagent("explorar o código", "explorer", SubagentState.FINISHED, 58.minutes.inWholeMilliseconds, 310_000),
+            TuiSubagent(null, "backend-dev", SubagentState.RUNNING, 72.minutes.inWholeMilliseconds, 1_200_000),
+            TuiSubagent(null, "test-runner", SubagentState.STOPPED, 46.minutes.inWholeMilliseconds, 90_000)
+        )
+        val selected = session("a", "usage-monitor", "claude-opus-5-5", 9_400_000).copy(subagentCount = 3, agentsActiveMillis = 176.minutes.inWholeMilliseconds)
+        val lines = screen(data = sessions.copy(sessions = listOf(selected), subagents = agents), size = TuiSize(110, 40))
+        assertTrue(lines.any { line -> line.startsWith("│ agentes     3 · 2h56") }, lines.joinToString("\n"))
+        assertTrue(lines.any { line -> line.startsWith("│   ├ explorer · concluído") && line.contains("310K") }, lines.joinToString("\n"))
+        assertTrue(lines.any { line -> line.startsWith("│   ├ backend-dev · executando") }, lines.joinToString("\n"))
+        assertTrue(lines.any { line -> line.startsWith("│   ╰ test-runner · parado") }, lines.joinToString("\n"))
+        assertTrue(lines.all { line -> line.length == 110 })
+    }
+
+    @Test
+    fun `mais de tres subagentes mostram dois e a linha +N agentes`() {
+        val agents = (1..5).map { index -> TuiSubagent(null, "agent-$index", SubagentState.FINISHED, 1.minutes.inWholeMilliseconds, 1_000) }
+        val selected = session("a", "usage-monitor", "claude-opus-5-5", 9_400_000).copy(subagentCount = 5)
+        val text = screen(data = sessions.copy(sessions = listOf(selected), subagents = agents), size = TuiSize(110, 40)).joinToString("\n")
+        assertTrue("+3 agentes" in text, text)
+        assertTrue("agent-2" in text && "agent-3" !in text, text)
     }
 
     @Test

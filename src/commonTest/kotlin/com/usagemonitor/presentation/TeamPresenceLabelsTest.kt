@@ -48,6 +48,14 @@ class TeamPresenceLabelsTest {
     }
 
     @Test
+    fun `agentes ativos dizem a contagem e a janela de cinco minutos`() {
+        assertEquals("1 agente ativo (5 min)", TeamPresenceLabels.activeAgents(1, PT))
+        assertEquals("3 agentes ativos (5 min)", TeamPresenceLabels.activeAgents(3, PT))
+        assertEquals("1 active agent (5 min)", TeamPresenceLabels.activeAgents(1, EN))
+        assertEquals("3 active agents (5 min)", TeamPresenceLabels.activeAgents(3, EN))
+    }
+
+    @Test
     fun `empty, error and removal texts in english`() {
         assertEquals("Nobody has shown up yet. Each machine reports when the app opens.", TeamPresenceLabels.empty(EN))
         assertEquals("Nobody connected right now. Turn off the filter to see the whole team.", TeamPresenceLabels.emptyFiltered(EN))

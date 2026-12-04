@@ -10,6 +10,8 @@ import com.usagemonitor.data.datasource.LocalCodexRolloutRateLimitDataSource
 import com.usagemonitor.data.datasource.LocalCodexCliSessionDataSource
 import com.usagemonitor.data.datasource.LocalCodexDiagnosticsRecorder
 import com.usagemonitor.data.datasource.LocalCredentialDataSource
+import com.usagemonitor.data.datasource.LocalSubagentMetadataSource
+import com.usagemonitor.domain.usecase.GetCliSessionSubagentsUseCase
 import com.usagemonitor.data.datasource.LocalCursorSessionDataSource
 import com.usagemonitor.data.datasource.LocalDashboardCacheDataSource
 import com.usagemonitor.data.datasource.LocalGeminiUsageDataSource
@@ -150,15 +152,17 @@ internal class AppGraph(
     // Cada conta Anthropic tem seu próprio config dir do Claude Code, e cada um
     // tem seu `projects/`. É daí que sai a atribuição de sessão para conta — os
     // transcripts em si não carregam identidade nenhuma.
-    val cliSessionDataSource = LocalCliSessionDataSource(
-        projectRootsProvider = {
-            profileRegistry.profiles.value.map { record ->
-                CliProjectRoot(
-                    profileId = record.id,
-                    directoryPath = File(record.configDirectory, "projects").absolutePath
-                )
-            }
+    // Mesmo provedor para a leitura de subagentes: as contas extras moram na mesma árvore `projects/`.
+    val cliProjectRootsProvider: () -> List<CliProjectRoot> = {
+        profileRegistry.profiles.value.map { record ->
+            CliProjectRoot(
+                profileId = record.id,
+                directoryPath = File(record.configDirectory, "projects").absolutePath
+            )
         }
+    }
+    val cliSessionDataSource = LocalCliSessionDataSource(
+        projectRootsProvider = cliProjectRootsProvider
     )
     // Índice separado: rollouts do Codex não entram nas tabelas `cli_*` do Claude.
     val codexCliSessionDataSource = LocalCodexCliSessionDataSource()
@@ -238,6 +242,10 @@ internal class AppGraph(
     // indexam o mesmo banco, e duas cópias do caso de uso não trariam nada.
     val syncCliSessionIndex = SyncCliSessionIndexUseCase(cliSessionRepository)
     val getStalledCliSessions = GetStalledCliSessionsUseCase(cliSessionRepository)
+    val getCliSessionSubagents = GetCliSessionSubagentsUseCase(
+        repository = cliSessionRepository,
+        metadataSource = LocalSubagentMetadataSource(projectRootsProvider = cliProjectRootsProvider)
+    )
 
     // Casos de uso de tela montados só aqui (issue #598): as raízes de composição são o único lugar que os constrói.
     val getReleaseNotes = GetReleaseNotesUseCase(appUpdateRepository)

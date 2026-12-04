@@ -34,7 +34,11 @@ import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.CliSessionDetail
 import com.usagemonitor.domain.entity.CliSessionRange
 import com.usagemonitor.domain.entity.CliSessionSummary
+import com.usagemonitor.domain.entity.CliSessionSubagents
 import com.usagemonitor.domain.entity.CliSessionTurn
+import com.usagemonitor.domain.entity.SubagentState
+import com.usagemonitor.domain.entity.SubagentSummary
+import com.usagemonitor.presentation.ui.CliSessionAgentsSection
 import com.usagemonitor.domain.entity.CliUsageGroupRow
 import com.usagemonitor.domain.entity.MICROS_PER_USD
 import com.usagemonitor.domain.entity.MonthlyBudgetStatus
@@ -1800,6 +1804,210 @@ class CliSessionsScreenTest {
         return ids.sortedBy { id ->
             onNodeWithTag(cliSessionRowTag(id), useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
         }
+    }
+
+    /** Subagentes (#710): a coluna Agentes, o tempo ativo com agentes e a linha filha expandida. */
+    @Test
+    fun `the agents column shows the running subagents over the total`() = runDesktopComposeUiTest {
+        val summary = summary("session-abcdef01").copy(
+            subagentCount = 6,
+            activeMillis = 1_920_000L,
+            agentsActiveTimeMillis = 10_560_000L
+        )
+
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                Box(modifier = Modifier.width(1_400.dp).height(700.dp)) {
+                    CliSessionsContent(
+                        state = CliSessionsUiState.Success(
+                            sessions = listOf(summary),
+                            subagentsBySession = mapOf(
+                                summary.sessionId to CliSessionSubagents(runningCount = 3, agentsActiveMillis = 10_560_000L)
+                            )
+                        ),
+                        language = AppLanguage.PT,
+                        onSelectRange = {},
+                        onOpenSession = {},
+                        onCloseDetail = {}
+                    )
+                }
+            }
+        }
+
+        onNodeWithText("3 executando · 6").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the active time cell adds the subagents time behind the main thread`() = runDesktopComposeUiTest {
+        val summary = summary("session-abcdef01").copy(
+            subagentCount = 6,
+            activeMillis = 1_920_000L,
+            agentsActiveTimeMillis = 10_560_000L
+        )
+
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                Box(modifier = Modifier.width(1_400.dp).height(700.dp)) {
+                    CliSessionsContent(
+                        state = CliSessionsUiState.Success(sessions = listOf(summary)),
+                        language = AppLanguage.PT,
+                        onSelectRange = {},
+                        onOpenSession = {},
+                        onCloseDetail = {}
+                    )
+                }
+            }
+        }
+
+        onNodeWithText("32min + 2h56 agentes").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an expanded session lists each subagent with its state word`() = runDesktopComposeUiTest {
+        val summary = summary("session-abcdef01").copy(
+            subagentCount = 1,
+            activeMillis = 1_920_000L,
+            agentsActiveTimeMillis = 600_000L
+        )
+        val agent = SubagentSummary(
+            agentId = "agent-a1",
+            description = "Explorar código",
+            agentType = "Explore",
+            model = "claude-haiku-4-5",
+            turnCount = 4,
+            totalTokens = 12_000L,
+            costMicros = 0L,
+            unpricedTurnCount = 0,
+            maxContextTokens = 8_000L,
+            activeMillis = 600_000L,
+            startMillis = 1_785_578_400_000L,
+            endMillis = 1_785_579_000_000L,
+            lastWriteMillis = 1_785_579_000_000L,
+            state = SubagentState.RUNNING
+        )
+
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                Box(modifier = Modifier.width(1_400.dp).height(700.dp)) {
+                    CliSessionsContent(
+                        state = CliSessionsUiState.Success(
+                            sessions = listOf(summary),
+                            expandedSessionIds = setOf(summary.sessionId),
+                            subagentsBySession = mapOf(
+                                summary.sessionId to CliSessionSubagents(
+                                    agents = listOf(agent),
+                                    agentsActiveMillis = 600_000L,
+                                    runningCount = 1
+                                )
+                            )
+                        ),
+                        language = AppLanguage.PT,
+                        onSelectRange = {},
+                        onOpenSession = {},
+                        onCloseDetail = {}
+                    )
+                }
+            }
+        }
+
+        onNodeWithText("Explorar código · Explore").assertIsDisplayed()
+        onNodeWithText("executando").assertIsDisplayed()
+    }
+
+    /** Parado sem escrita: a linha filha diz há quantos minutos, e não só a palavra. */
+    @Test
+    fun `a stopped subagent row says how many minutes it has no write`() = runDesktopComposeUiTest {
+        val summary = summary("session-abcdef02").copy(
+            subagentCount = 1,
+            activeMillis = 1_920_000L,
+            agentsActiveTimeMillis = 600_000L
+        )
+        val agent = SubagentSummary(
+            agentId = "agent-a2",
+            description = "Revisar testes",
+            agentType = "general-purpose",
+            model = "claude-haiku-4-5",
+            turnCount = 4,
+            totalTokens = 12_000L,
+            costMicros = 0L,
+            unpricedTurnCount = 0,
+            maxContextTokens = 8_000L,
+            activeMillis = 600_000L,
+            startMillis = 1_785_578_400_000L,
+            endMillis = 1_785_579_000_000L,
+            lastWriteMillis = System.currentTimeMillis() - 9 * 60_000L - 30_000L,
+            state = SubagentState.STOPPED
+        )
+
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                Box(modifier = Modifier.width(1_400.dp).height(700.dp)) {
+                    CliSessionsContent(
+                        state = CliSessionsUiState.Success(
+                            sessions = listOf(summary),
+                            expandedSessionIds = setOf(summary.sessionId),
+                            subagentsBySession = mapOf(
+                                summary.sessionId to CliSessionSubagents(
+                                    agents = listOf(agent),
+                                    agentsActiveMillis = 600_000L,
+                                    runningCount = 0
+                                )
+                            )
+                        ),
+                        language = AppLanguage.PT,
+                        onSelectRange = {},
+                        onOpenSession = {},
+                        onCloseDetail = {}
+                    )
+                }
+            }
+        }
+
+        onNodeWithText("parado · sem escrita há 9 min").assertIsDisplayed()
+    }
+
+    /** Detalhe (#710): cartão Parede, linha do agente com início–fim em BRT e aviso de risco acima de 200k. */
+    @Test
+    fun `the agents section shows the wall time, the agent row and the risk line above 200k`() = runDesktopComposeUiTest {
+        val agent = SubagentSummary(
+            agentId = "agent-a1",
+            description = "Explorar código",
+            agentType = "Explore",
+            model = "claude-haiku-4-5",
+            turnCount = 4,
+            totalTokens = 12_000L,
+            costMicros = 0L,
+            unpricedTurnCount = 0,
+            maxContextTokens = 8_000L,
+            activeMillis = 600_000L,
+            startMillis = 1_785_578_400_000L,
+            endMillis = 1_785_579_000_000L,
+            lastWriteMillis = 1_785_579_000_000L,
+            state = SubagentState.FINISHED
+        )
+
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                Box(modifier = Modifier.width(900.dp).height(700.dp)) {
+                    CliSessionAgentsSection(
+                        subagents = CliSessionSubagents(
+                            agents = listOf(agent),
+                            agentsActiveMillis = 600_000L,
+                            wallMillis = 1_800_000L,
+                            runningCount = 0
+                        ),
+                        mainMaxContextTokens = 250_000L,
+                        language = AppLanguage.PT,
+                        nowMillis = 1_785_579_000_000L
+                    )
+                }
+            }
+        }
+
+        onNodeWithText("Parede").assertIsDisplayed()
+        // 1_785_578_400_000 ms é 10:00 UTC, 07:00 em BRT; o fim é 07:10.
+        onNodeWithText("07:00–07:10").assertIsDisplayed()
+        onNodeWithText("Risco:", substring = true).assertIsDisplayed()
     }
 
     private fun summary(

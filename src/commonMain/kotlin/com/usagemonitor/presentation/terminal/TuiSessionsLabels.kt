@@ -2,6 +2,7 @@ package com.usagemonitor.presentation.terminal
 
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.ModelShareBasis
+import com.usagemonitor.domain.entity.SubagentState
 import com.usagemonitor.presentation.ui.localized
 
 /** Os textos da aba 2, Sessões (3.2). */
@@ -19,6 +20,7 @@ internal class TuiSessionsLabels(val language: AppLanguage) {
     val headerProject: String get() = localized(language, "PROJETO", "PROJECT")
     val headerModel: String get() = localized(language, "MODELO", "MODEL")
     val headerDuration: String get() = localized(language, "DURAÇÃO", "DURATION")
+    val headerAgents: String get() = "AG"
     val headerTokens: String get() = "TOKENS"
     val headerCost: String get() = localized(language, "CUSTO", "COST")
     val headerThroughput: String get() = localized(language, "VAZÃO", "SPEED")
@@ -43,6 +45,20 @@ internal class TuiSessionsLabels(val language: AppLanguage) {
 
     val composition: String get() = localized(language, "composição", "tokens")
     val models: String get() = localized(language, "modelos", "models")
+
+    /** Rótulo do bloco de subagentes; a contagem e o tempo vêm depois na mesma linha. */
+    val agents: String get() = localized(language, "agentes", "agents")
+    val unknownAgent: String get() = localized(language, "(agente)", "(agent)")
+
+    /** O estado de um subagente escrito por extenso: a cor nunca é o único sinal. */
+    fun subagentState(state: SubagentState): String =
+        when (state) {
+            SubagentState.RUNNING -> localized(language, "executando", "running")
+            SubagentState.FINISHED -> localized(language, "concluído", "finished")
+            SubagentState.STOPPED -> localized(language, "parado", "stopped")
+        }
+
+    fun moreAgents(count: Int): String = localized(language, "+$count agentes", "+$count agents")
 
     /** A base da fatia, na segunda linha de modelos: cabe nas 12 células da legenda. */
     fun shareBasis(basis: ModelShareBasis): String =

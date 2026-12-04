@@ -16,9 +16,17 @@ import com.usagemonitor.HUD_RING_STROKE
 import com.usagemonitor.domain.entity.UsageTargetKey
 import com.usagemonitor.hudSinkFrame
 import com.usagemonitor.presentation.ui.components.AppGargantuaRing
+import com.usagemonitor.presentation.ui.components.GargantuaAgentStyle
 
 /** Conta em trânsito até o buraco negro (#600): posições ao longo da borda, em px da caixa da faixa. */
-internal data class HudFlight(val label: String, val progress: Float, val fromAlong: Float, val toAlong: Float)
+internal data class HudFlight(
+    val label: String,
+    val progress: Float,
+    val fromAlong: Float,
+    val toAlong: Float,
+    /** Agentes em execução da conta em trânsito; saem como número único na lua. */
+    val agentCount: Int = 0,
+)
 
 /**
  * Monta os voos de [flying] a partir do centro medido de cada slot e do centro do buraco ([holeIndex]).
@@ -40,6 +48,7 @@ internal fun hudFlights(
             progress = minimizeProgress[account.targetKey] ?: 0f,
             fromAlong = fromAlong,
             toAlong = toAlong,
+            agentCount = account.runningAgents.size,
         )
     }
 }
@@ -86,6 +95,8 @@ internal fun HudBlackHoleFlights(flights: List<HudFlight>, horizontal: Boolean =
                     description = flight.label,
                     size = frame.ringSize,
                     stroke = HUD_RING_STROKE,
+                    agentCount = flight.agentCount,
+                    agentStyle = GargantuaAgentStyle.SINGLE_COUNT,
                 )
             }
         }

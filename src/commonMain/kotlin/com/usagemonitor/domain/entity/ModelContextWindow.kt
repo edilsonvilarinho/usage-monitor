@@ -9,7 +9,7 @@ package com.usagemonitor.domain.entity
 object ModelContextWindowTable {
 
     private const val ONE_MILLION_TOKENS = 1_000_000L
-    private const val TWO_HUNDRED_THOUSAND_TOKENS = 200_000L
+    internal const val TWO_HUNDRED_THOUSAND_TOKENS = 200_000L
 
     private val entries: List<Pair<String, Long>> = listOf(
         "claude-opus-5-5" to ONE_MILLION_TOKENS,

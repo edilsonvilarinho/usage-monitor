@@ -4,6 +4,7 @@ import com.usagemonitor.data.dto.TeamMemberRowDto
 import com.usagemonitor.data.dto.TeamSessionDetailResponseDto
 import com.usagemonitor.data.dto.TeamSessionRowDto
 import com.usagemonitor.data.dto.TeamSnapshotDto
+import com.usagemonitor.data.dto.TeamSessionActivityDto
 import com.usagemonitor.data.dto.TeamTrendRowDto
 import com.usagemonitor.data.dto.TeamTurnRowDto
 import com.usagemonitor.data.dto.TeamUsageRowDto
@@ -575,5 +576,60 @@ class TeamUsageMapperTest {
             turn.cacheWrite5mTokens,
             turn.cacheWrite1hTokens
         ))
+    }
+
+    @Test
+    fun `servidor antigo sem activeAgents deixa a contagem de agentes nao medida`() {
+        val snapshot = TeamSnapshotDto(
+            members = listOf(member()),
+            rows = listOf(row(inputTokens = MILLION))
+        ).toDomain()
+
+        val usage = snapshot.members.single()
+        assertNull(usage.sessions.single().activeAgents)
+        assertNull(usage.totalActiveAgents)
+    }
+
+    @Test
+    fun `sessao fora do mapa com contagem medida fica com zero agentes`() {
+        val snapshot = TeamSnapshotDto(
+            members = listOf(member()),
+            rows = listOf(
+                row(sessionId = "session-1", inputTokens = MILLION),
+                row(sessionId = "session-2", inputTokens = MILLION)
+            ),
+            activity = listOf(TeamSessionActivityDto(deviceId = "device-1", sessionId = "session-2", activeAgents = 3))
+        ).toDomain()
+
+        val usage = snapshot.members.single()
+        val sessions = usage.sessions.associateBy { session -> session.sessionId }
+        assertEquals(0, sessions.getValue("session-1").activeAgents)
+        assertEquals(3, sessions.getValue("session-2").activeAgents)
+        assertEquals(3, usage.totalActiveAgents)
+    }
+
+    @Test
+    fun `envia o agentId do turno de subagente e null na thread principal`() {
+        val payload = TeamIngestPayload(
+            accountKey = "account-uuid",
+            accountEmail = "pessoa@empresa.com",
+            member = TeamMemberIdentity(
+                deviceId = "device-1",
+                alias = "edilson",
+                hostName = "DESKTOP-A1",
+                organizationUuid = "org-1",
+                organizationName = "Empresa"
+            ),
+            sessions = emptyList(),
+            turns = listOf(
+                CliSessionTurn(sessionId = "session-1", seq = 1, messageId = "msg-1", ts = Instant.fromEpochMilliseconds(1_500L), model = OPUS, agentId = "agent-1"),
+                CliSessionTurn(sessionId = "session-1", seq = 2, messageId = "msg-2", ts = Instant.fromEpochMilliseconds(1_600L), model = OPUS)
+            )
+        )
+
+        val turns = payload.toDto().turns
+
+        assertEquals("agent-1", turns[0].agentId)
+        assertNull(turns[1].agentId)
     }
 }

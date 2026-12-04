@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="pt-BR" data-app-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AY1 · Árvore de agentes — issue #710</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap");
+
+/* Tokens copiados de docs/design-system/tokens (colors.css:10-23 e :111-122, shape.css, spacing.css, typography.css) */
+:root {
+  --bg:#131010; --surface:#1B1818; --raised:#211E1E; --border:#3D3838; --fg:#F2EDED; --muted:#B8B2B2;
+  --ok:#4CAF50; --warn:#FFA726; --crit:#E86A6A; --info:#4C8DFF;
+  --gargantua-gold:#E8AE63; --gargantua-ember:#B4501E;
+  --r1:4px; --r2:6px; --r3:8px; --r4:10px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s6:24px;
+  --mono:"IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --sans:"IBM Plex Sans", ui-sans-serif, "Segoe UI", system-ui, sans-serif;
+}
+:root[data-app-theme="light"] {
+  --bg:#F6F3F3; --surface:#FFFCFC; --raised:#EFEAEA; --border:#D7D0D0; --fg:#171414; --muted:#686060;
+  --ok:#2E7D32; --warn:#8A5000; --crit:#B3261E; --info:#1565C0;
+  --gargantua-gold:#B4501E; --gargantua-ember:#B4501E;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 400 14px/1.55 var(--sans); padding: var(--s6); }
+.mono { font-family: var(--mono); }
+.eyebrow { font: 500 10px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+h1 { font: 500 20px/1.2 var(--mono); margin: var(--s1) 0 var(--s2); }
+.lede { color: var(--muted); margin: 0 0 var(--s4); max-width: 920px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; margin-bottom: var(--s4); }
+.toolbar label { font: 400 12px/1 var(--mono); color: var(--fg); display: inline-flex; gap: var(--s1); align-items: center; }
+.btn { font: 500 12px/1 var(--mono); color: var(--fg); background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r2); padding: var(--s2) var(--s3); cursor: pointer; }
+.btn:focus-visible, label:focus-within { outline: 2px solid var(--info); outline-offset: 2px; }
+
+.surf { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r3); padding: var(--s3);
+  margin-bottom: var(--s6); overflow-x: auto; }
+.surf > h2 { margin: 0 0 var(--s3); font: 500 10px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.tbl { min-width: 760px; }
+.hdr, .row { display: grid; grid-template-columns: var(--cols); gap: var(--s2); align-items: center; }
+.hdr { font: 500 10px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted);
+  padding: var(--s1) var(--s2); border-bottom: 1px solid var(--border); }
+.row { font: 400 12px/1.2 var(--mono); padding: var(--s2); border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.row:last-child { border-bottom: 0; }
+.row:hover { background: var(--raised); }
+.row.child { background: var(--surface); padding-left: 28px; position: relative; }
+.row.child::before { content: ""; position: absolute; left: 12px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+.num { text-align: right; }
+.name { font-family: var(--sans); font-size: 14px; }
+.sub { font: 400 10px/1.2 var(--mono); color: var(--muted); }
+.st { display: inline-flex; align-items: center; gap: var(--s1); white-space: nowrap; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.st.run .dot { background: var(--info); }
+.st.done .dot { background: var(--ok); }
+.st.stop .dot { background: var(--warn); }
+.st.run { color: var(--info); }
+.st.done { color: var(--ok); }
+.st.stop { color: var(--warn); }
+.risk { margin-top: var(--s3); border-left: 2px solid var(--warn); padding: var(--s2) var(--s3); font: 400 12px/1.5 var(--sans);
+  background: var(--raised); border-radius: 0 var(--r2) var(--r2) 0; }
+.risk b { font-weight: 600; color: var(--warn); }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(160px, 1fr)); gap: var(--s2); margin-bottom: var(--s3); }
+.metric { border: 1px solid var(--border); border-radius: var(--r2); padding: var(--s2) var(--s3); background: var(--raised); }
+.metric .v { display: block; font: 500 16px/1.2 var(--mono); margin-top: var(--s1); font-variant-numeric: tabular-nums; }
+.metric .k { font: 500 10px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.note { font: 400 12px/1.5 var(--sans); color: var(--muted); margin: var(--s2) 0 0; }
+.term { font: 400 12px/1.5 var(--mono); background: var(--bg); border: 1px solid var(--border); border-radius: var(--r2);
+  padding: var(--s3); white-space: pre; overflow-x: auto; color: var(--fg); margin: 0; min-width: 760px; }
+.term .mu { color: var(--muted); }
+.term .run { color: var(--info); }
+.term .done { color: var(--ok); }
+.term .stop { color: var(--warn); }
+.gaps li { margin-bottom: var(--s1); color: var(--muted); font-size: 13px; }
+.gaps code { font-family: var(--mono); color: var(--fg); font-size: 12px; }
+.foot { font: 400 12px/1.5 var(--sans); color: var(--muted); margin: var(--s4) 0 0; padding-top: var(--s2); border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Issue #710 · Rodada AY · direção 1</div>
+<h1>AY1 · Árvore de agentes</h1>
+<p class="lede">Sessões CLI com orquestradora e subagentes em background. Cada subagente é uma linha filha da sessão. Tempo honesto em três partes: principal, agentes e parede. Dados: sessão medida do briefing (942 turnos, 64,7M tokens).</p>
+
+<div class="toolbar">
+  <button class="btn" id="theme" type="button" aria-pressed="false">Tema: claro</button>
+  <label><input type="checkbox" id="reduce"> Reduzir animações</label>
+  <label><input type="checkbox" id="slow"> Câmera lenta ×3</label>
+</div>
+
+<!-- (a) LISTA -->
+<section class="surf" aria-labelledby="sa">
+  <h2 id="sa">(a) Lista · Sessões CLI · período Total</h2>
+  <div class="tbl">
+    <div class="hdr" style="--cols: 1fr 150px 120px 200px 270px;">
+      <span>Sessão / agente</span><span>Agentes</span><span class="num">Tokens (com cache)</span><span>Tempo ativo</span><span>Estado</span>
+    </div>
+    <div class="row" style="--cols: 1fr 150px 120px 200px 270px;">
+      <span class="name">▾ Sessão medida <span class="sub">· orquestradora (claude-opus-5-5)</span></span>
+      <span>3 executando · 6</span>
+      <span class="num">64,7M</span>
+      <span>32 min + 2h56 agentes</span>
+      <span class="mu">—</span>
+    </div>
+    <div class="row child" style="--cols: 1fr 150px 120px 200px 270px;">
+      <span>Dev trilha C interface <span class="sub">· frontend-dev</span></span>
+      <span></span><span class="num">12,7M</span><span>43 min</span>
+      <span class="st run"><i class="dot" data-run></i>executando</span>
+    </div>
+    <div class="row child" style="--cols: 1fr 150px 120px 200px 270px;">
+      <span>Dev trilha A casos de uso <span class="sub">· backend-dev</span></span>
+      <span></span><span class="num">9,5M</span><span>45 min</span>
+      <span class="st run"><i class="dot" data-run></i>executando</span>
+    </div>
+    <div class="row child" style="--cols: 1fr 150px 120px 200px 270px;">
+      <span>Dev trilha D design system <span class="sub">· prototype-dev</span></span>
+      <span></span><span class="num">8,8M</span><span>38 min</span>
+      <span class="st run"><i class="dot" data-run></i>executando</span>
+    </div>
+    <div class="row child" style="--cols: 1fr 150px 120px 200px 270px;">
+      <span>Dev I00 protótipo <span class="sub">· prototype-dev</span></span>
+      <span></span><span class="num">3,4M</span><span>20 min</span>
+      <span class="st done"><i class="dot"></i>concluído</span>
+    </div>
+    <div class="row child" style="--cols: 1fr 150px 120px 200px 270px;">
+      <span>Dev trilha B dados <span class="sub">· backend-dev</span></span>
+      <span></span><span class="num">3,3M</span><span>13 min</span>
+      <span class="st stop"><i class="dot"></i>parado · sem escrita há 9 min</span>
+    </div>
+    <div class="row child" style="--cols: 1fr 150px 120px 200px 270px;">
+      <span>Dev bloco de domínio <span class="sub">· backend-dev</span></span>
+      <span></span><span class="num">3,0M</span><span>17 min</span>
+      <span class="st done"><i class="dot"></i>concluído</span>
+    </div>
+  </div>
+  <div class="risk"><b>Risco:</b> orquestradora com contexto de 328k sem compactação; 6 de 6 subagentes no modelo mais caro (claude-opus-5-5).</div>
+</section>
+
+<!-- (b) DETALHE -->
+<section class="surf" aria-labelledby="sb">
+  <h2 id="sb">(b) Detalhe da sessão · tabela Agente com colunas de subagente</h2>
+  <div class="metrics">
+    <div class="metric"><span class="k">Principal</span><span class="v">32 min</span></div>
+    <div class="metric"><span class="k">Agentes (6)</span><span class="v">2h56</span></div>
+    <div class="metric"><span class="k">Parede 09:12–10:04</span><span class="v">52 min</span></div>
+    <div class="metric"><span class="k">Agora</span><span class="v">3 executando</span></div>
+  </div>
+  <div class="tbl" style="min-width: 1160px;">
+    <div class="hdr" style="--cols: 2fr 110px 150px 110px 80px 70px 80px 90px 110px 240px;">
+      <span>Agente</span><span>Tipo</span><span>Modelo</span><span>Início–fim</span><span class="num">Tempo</span><span class="num">Turnos</span><span class="num">Tokens</span><span class="num">Custo</span><span class="num">Contexto máx.</span><span>Estado</span>
+    </div>
+    <div class="row" style="--cols: 2fr 110px 150px 110px 80px 70px 80px 90px 110px 240px;">
+      <span class="name">Orquestradora <span class="sub">(principal)</span></span><span class="mu">—</span><span>claude-opus-5-5</span><span>09:12–agora</span><span class="num">32 min</span><span class="num">113</span><span class="num">24,1M</span><span class="num">US$ 18,40</span><span class="num">328k</span><span class="mu">—</span>
+    </div>
+    <div class="row" style="--cols: 2fr 110px 150px 110px 80px 70px 80px 90px 110px 240px;">
+      <span class="name">Dev trilha C interface</span><span>frontend-dev</span><span>claude-opus-5-5</span><span>09:18–agora</span><span class="num">43 min</span><span class="num">252</span><span class="num">12,7M</span><span class="num">US$ 9,70</span><span class="num">67k</span><span class="st run"><i class="dot" data-run></i>executando</span>
+    </div>
+    <div class="row" style="--cols: 2fr 110px 150px 110px 80px 70px 80px 90px 110px 240px;">
+      <span class="name">Dev trilha A casos de uso</span><span>backend-dev</span><span>claude-opus-5-5</span><span>09:15–agora</span><span class="num">45 min</span><span class="num">181</span><span class="num">9,5M</span><span class="num">US$ 7,25</span><span class="num">67k</span><span class="st run"><i class="dot" data-run></i>executando</span>
+    </div>
+    <div class="row" style="--cols: 2fr 110px 150px 110px 80px 70px 80px 90px 110px 240px;">
+      <span class="name">Dev trilha D design system</span><span>prototype-dev</span><span>claude-opus-5-5</span><span>09:21–agora</span><span class="num">38 min</span><span class="num">185</span><span class="num">8,8M</span><span class="num">US$ 6,70</span><span class="num">67k</span><span class="st run"><i class="dot" data-run></i>executando</span>
+    </div>
+    <div class="row" style="--cols: 2fr 110px 150px 110px 80px 70px 80px 90px 110px 240px;">
+      <span class="name">Dev I00 protótipo</span><span>prototype-dev</span><span>claude-opus-5-5</span><span>09:13–09:36</span><span class="num">20 min</span><span class="num">75</span><span class="num">3,4M</span><span class="num">US$ 2,60</span><span class="num">67k</span><span class="st done"><i class="dot"></i>concluído</span>
+    </div>
+    <div class="row" style="--cols: 2fr 110px 150px 110px 80px 70px 80px 90px 110px 240px;">
+      <span class="name">Dev trilha B dados</span><span>backend-dev</span><span>claude-opus-5-5</span><span>09:30–09:55</span><span class="num">13 min</span><span class="num">72</span><span class="num">3,3M</span><span class="num">US$ 2,50</span><span class="num">66k</span><span class="st stop"><i class="dot"></i>parado · sem escrita há 9 min</span>
+    </div>
+    <div class="row" style="--cols: 2fr 110px 150px 110px 80px 70px 80px 90px 110px 240px;">
+      <span class="name">Dev bloco de domínio</span><span>backend-dev</span><span>claude-opus-5-5</span><span>09:14–09:34</span><span class="num">17 min</span><span class="num">64</span><span class="num">3,0M</span><span class="num">US$ 2,30</span><span class="num">67k</span><span class="st done"><i class="dot"></i>concluído</span>
+    </div>
+  </div>
+  <p class="note">Horários e custos ilustrativos: a sessão medida não os registrou; o app os calcula pelos timestamps e pela ModelPricingTable. Orquestradora: início 09:12, fim agora. "Concluído" não distingue sucesso de falha.</p>
+  <div class="risk"><b>Risco:</b> orquestradora com contexto de 328k sem compactação; todos os subagentes em claude-opus-5-5, o modelo mais caro.</div>
+</section>
+
+<!-- (c) TIME -->
+<section class="surf" aria-labelledby="sc">
+  <h2 id="sc">(c) Sessões do time · coluna Agentes agora</h2>
+  <div class="tbl" style="min-width: 900px;">
+    <div class="hdr" style="--cols: 1.4fr 90px 130px 90px 200px 160px 160px;">
+      <span>Integrante</span><span class="num">Sessões</span><span class="num">Tokens (com cache)</span><span class="num">Custo</span><span>Tempo ativo</span><span>Agentes agora</span><span>Status</span>
+    </div>
+    <div class="row" style="--cols: 1.4fr 90px 130px 90px 200px 160px 160px;">
+      <span class="name">Conta Anthropic · TRABALHO</span><span class="num">1</span><span class="num">64,7M</span><span class="num">US$ 49,45</span><span>32 min + 2h56 agentes</span><span>3 executando · 6</span><span class="st run"><i class="dot" data-run></i>executando</span>
+    </div>
+    <div class="row" style="--cols: 1.4fr 90px 130px 90px 200px 160px 160px;">
+      <span class="name">Conta Anthropic · PESSOAL</span><span class="num">2</span><span class="num">8,1M</span><span class="num">US$ 6,10</span><span>41 min</span><span>0 agentes</span><span class="mu">—</span>
+    </div>
+  </div>
+  <p class="note">Tempo de agentes: 2h56 em 6 subagentes (3 executando, 2 concluídos, 1 parado). Custo do TRABALHO = soma das 7 linhas de agente (ilustrativo). Integrante PESSOAL: 2 sessões, 41 min, sem agente agora.</p>
+</section>
+
+<!-- (d) TERMINAL -->
+<section class="surf" aria-labelledby="sd">
+  <h2 id="sd">(d) Modo terminal · aba Sessões · coluna AG e linhas filhas</h2>
+<pre class="term"><span class="mu">SESSÕES  hoje  1 sessão · 942 turnos · 64,7M tok</span>
+<span class="mu">SESSÃO                         MODELO             TURNOS   TOKENS  TEMPO          AG    ESTADO</span>
+▾ sessão medida               claude-opus-5-5       113    24,1M  32min+2h56     3/6   —
+  ├ frontend-dev  C interface claude-opus-5-5       252    12,7M  43min          <span class="run">▶ executando</span>
+  ├ backend-dev   A casos uso claude-opus-5-5       181     9,5M  45min          <span class="run">▶ executando</span>
+  ├ prototype-dev D design sys claude-opus-5-5       185     8,8M  38min          <span class="run">▶ executando</span>
+  ├ prototype-dev I00 protot.  claude-opus-5-5        75     3,4M  20min          <span class="done">✓ concluído</span>
+  ├ backend-dev   B dados      claude-opus-5-5        72     3,3M  13min          <span class="stop">■ parado · sem escrita há 9 min</span>
+  └ backend-dev   bloco domín. claude-opus-5-5        64     3,0M  17min          <span class="done">✓ concluído</span>
+<span class="stop">! RISCO  orquestradora 328k de contexto sem compactação · 6/6 agentes em opus</span></pre>
+</section>
+
+<section class="surf" aria-labelledby="se">
+  <h2 id="se">Precisa de primitiva nova · lacunas anotadas</h2>
+  <ul class="gaps">
+    <li>Árvore com linhas filhas em tabela: <code>AppDataRow</code> (indent + guide) cobre; nenhuma primitiva nova.</li>
+    <li>Horários e custos por agente: ilustrativos. A sessão medida não os registrou; o app os calcula pelos timestamps e pela <code>ModelPricingTable</code>.</li>
+    <li>Tempo de parede: 52 min (09:12–10:04), ilustrativo.</li>
+    <li>Terminal: a coluna AG e as linhas ├ └ seguem o modo terminal, sem componente novo.</li>
+  </ul>
+</section>
+
+<p class="foot">horários e custos ilustrativos</p>
+<script>
+(function () {
+  var root = document.documentElement;
+  var theme = document.getElementById('theme');
+  var reduce = document.getElementById('reduce');
+  var slow = document.getElementById('slow');
+  var dots = Array.prototype.slice.call(document.querySelectorAll('[data-run]'));
+
+  // Ciclo de 2600 ms (AppGargantuaRing / cometa). Só o estado executando pisca; sem overshoot.
+  function paint(t) {
+    var o = 1;
+    if (t !== null) {
+      var p = (t % 2.6) / 2.6;
+      o = 0.35 + 0.65 * (0.5 - 0.5 * Math.cos(2 * Math.PI * p));
+    }
+    for (var i = 0; i < dots.length; i++) dots[i].style.opacity = o.toFixed(3);
+  }
+
+  var start = performance.now();
+  function frame(now) {
+    if (typeof window.FREEZE === 'number') {
+      paint(window.FREEZE);
+    } else if (reduce.checked) {
+      paint(null);
+    } else {
+      var t = (now - start) / 1000;
+      if (slow.checked) t = t / 3;
+      paint(t);
+    }
+    window.requestAnimationFrame(frame);
+  }
+  window.requestAnimationFrame(frame);
+
+  theme.addEventListener('click', function () {
+    var light = root.getAttribute('data-app-theme') === 'light';
+    root.setAttribute('data-app-theme', light ? 'dark' : 'light');
+    theme.setAttribute('aria-pressed', String(!light));
+    theme.textContent = light ? 'Tema: claro' : 'Tema: escuro';
+  });
+})();
+</script>
+</body>
+</html>
