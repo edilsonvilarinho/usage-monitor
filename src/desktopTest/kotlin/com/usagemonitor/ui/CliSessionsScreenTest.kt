@@ -39,6 +39,9 @@ import com.usagemonitor.domain.entity.CliSessionTurn
 import com.usagemonitor.domain.entity.SubagentState
 import com.usagemonitor.domain.entity.SubagentSummary
 import com.usagemonitor.presentation.ui.CliSessionAgentsSection
+import com.usagemonitor.presentation.CliSubagentSort
+import com.usagemonitor.presentation.ui.cliSubagentRowTag
+import androidx.compose.runtime.remember
 import com.usagemonitor.domain.entity.CliUsageGroupRow
 import com.usagemonitor.domain.entity.MICROS_PER_USD
 import com.usagemonitor.domain.entity.MonthlyBudgetStatus
@@ -2008,6 +2011,59 @@ class CliSessionsScreenTest {
         // 1_785_578_400_000 ms é 10:00 UTC, 07:00 em BRT; o fim é 07:10.
         onNodeWithText("07:00–07:10").assertIsDisplayed()
         onNodeWithText("Risco:", substring = true).assertIsDisplayed()
+    }
+
+    /** Detalhe: clicar no cabeçalho "Tokens" reordena as linhas da tabela de agentes (A03). */
+    @Test
+    fun `clicking the tokens header reorders the agent rows`() = runDesktopComposeUiTest {
+        val quiet = agentFixture(id = "agent-quiet", tokens = 100L, startMillis = 1_000L)
+        val heavy = agentFixture(id = "agent-heavy", tokens = 900L, startMillis = 2_000L)
+
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                var sort by remember { mutableStateOf<CliSubagentSort?>(null) }
+                Box(modifier = Modifier.width(1200.dp).height(700.dp)) {
+                    CliSessionAgentsSection(
+                        subagents = CliSessionSubagents(agents = listOf(quiet, heavy), wallMillis = 1_800_000L),
+                        mainMaxContextTokens = null,
+                        language = AppLanguage.PT,
+                        nowMillis = 1_785_579_000_000L,
+                        sort = sort,
+                        onSortChange = { next -> sort = next }
+                    )
+                }
+            }
+        }
+
+        assertEquals(listOf("agent-quiet", "agent-heavy"), rowOrder())
+        onNodeWithText("Tokens").performClick()
+        assertEquals(listOf("agent-heavy", "agent-quiet"), rowOrder())
+    }
+
+    /** Ordem vertical das linhas de agente na tela, pela posição do nó no root. */
+    private fun ComposeUiTest.rowOrder(): List<String> {
+        return listOf("agent-quiet", "agent-heavy").sortedBy { agentId ->
+            onNodeWithTag(cliSubagentRowTag(agentId)).fetchSemanticsNode().positionInRoot.y
+        }
+    }
+
+    private fun agentFixture(id: String, tokens: Long, startMillis: Long): SubagentSummary {
+        return SubagentSummary(
+            agentId = id,
+            description = id,
+            agentType = "Explore",
+            model = "claude-haiku-4-5",
+            turnCount = 2,
+            totalTokens = tokens,
+            costMicros = 0L,
+            unpricedTurnCount = 0,
+            maxContextTokens = 8_000L,
+            activeMillis = 60_000L,
+            startMillis = startMillis,
+            endMillis = startMillis + 60_000L,
+            lastWriteMillis = startMillis + 60_000L,
+            state = SubagentState.FINISHED
+        )
     }
 
     private fun summary(

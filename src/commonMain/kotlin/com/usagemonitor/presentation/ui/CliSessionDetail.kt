@@ -20,6 +20,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -31,6 +33,7 @@ import com.usagemonitor.domain.entity.CliSessionDetail
 import com.usagemonitor.domain.entity.CliSessionSubagents
 import com.usagemonitor.domain.entity.CliSessionSummary
 import com.usagemonitor.domain.entity.sessionModelMixOf
+import com.usagemonitor.presentation.CliSubagentSort
 import com.usagemonitor.presentation.ui.components.AppBanner
 import com.usagemonitor.presentation.ui.components.AppButton
 import com.usagemonitor.presentation.ui.components.AppButtonTone
@@ -177,6 +180,7 @@ internal fun CliSessionDetailSections(
     subagents: CliSessionSubagents? = null
 ) {
     val summary = detail.summary
+    val agentSort = remember(summary.sessionId) { mutableStateOf<CliSubagentSort?>(null) }
 
     SessionHealthBanner(analytics = analytics, language = language)
 
@@ -186,7 +190,9 @@ internal fun CliSessionDetailSections(
         CliSessionAgentsSection(
             subagents = subagents,
             mainMaxContextTokens = analytics.contextPerTurn.maxOrNull(),
-            language = language
+            language = language,
+            sort = agentSort.value,
+            onSortChange = { next -> agentSort.value = next }
         )
     }
 

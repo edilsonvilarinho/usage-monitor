@@ -3,16 +3,23 @@ package com.usagemonitor.presentation.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.CliSessionSubagents
 import com.usagemonitor.domain.entity.ModelContextWindowTable
 import com.usagemonitor.domain.entity.SubagentState
 import com.usagemonitor.domain.entity.SubagentSummary
+import com.usagemonitor.presentation.CliSubagentSort
+import com.usagemonitor.presentation.CliSubagentSortColumn
+import com.usagemonitor.presentation.nextCliSubagentSort
+import com.usagemonitor.presentation.sortCliSubagents
+import com.usagemonitor.presentation.ui.components.AppSortableColumnHeaderLabel
 import com.usagemonitor.presentation.ui.components.AppStatusIndicator
 import com.usagemonitor.presentation.ui.components.AppTone
 import com.usagemonitor.presentation.ui.theme.AppSpacing
@@ -28,7 +35,9 @@ internal fun CliSessionAgentsSection(
     subagents: CliSessionSubagents,
     mainMaxContextTokens: Long?,
     language: AppLanguage,
-    nowMillis: Long = Clock.System.now().toEpochMilliseconds()
+    nowMillis: Long = Clock.System.now().toEpochMilliseconds(),
+    sort: CliSubagentSort? = null,
+    onSortChange: (CliSubagentSort?) -> Unit = {}
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
         Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
@@ -54,7 +63,13 @@ internal fun CliSessionAgentsSection(
             )
         }
 
-        AgentsTable(subagents = subagents, language = language, nowMillis = nowMillis)
+        AgentsTable(
+            subagents = subagents,
+            language = language,
+            nowMillis = nowMillis,
+            sort = sort,
+            onSortChange = onSortChange
+        )
 
         val risk = subagentRiskOf(subagents, mainMaxContextTokens, language)
         if (risk != null) {
@@ -84,21 +99,20 @@ private fun AgentsCard(title: String, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun AgentsTable(subagents: CliSessionSubagents, language: AppLanguage, nowMillis: Long) {
+private fun AgentsTable(
+    subagents: CliSessionSubagents,
+    language: AppLanguage,
+    nowMillis: Long,
+    sort: CliSubagentSort?,
+    onSortChange: (CliSubagentSort?) -> Unit
+) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
         Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-            AgentsCell(text = localized(language, "Agente", "Agent"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Tipo", "Type"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Modelo", "Model"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Início–fim", "Start–end"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Tempo", "Time"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Turnos", "Turns"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Tokens", "Tokens"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Custo", "Cost"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Contexto máx.", "Max context"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Estado", "State"), modifier = Modifier.weight(1f), header = true)
+            CliSubagentSortColumn.entries.forEach { column ->
+                AgentsHeaderCell(column = column, language = language, sort = sort, onSortChange = onSortChange)
+            }
         }
-        subagents.agents.forEach { agent ->
+        sortCliSubagents(subagents.agents, sort).forEach { agent ->
             AgentsTableRow(agent = agent, language = language, nowMillis = nowMillis)
         }
     }
@@ -106,7 +120,10 @@ private fun AgentsTable(subagents: CliSessionSubagents, language: AppLanguage, n
 
 @Composable
 private fun AgentsTableRow(agent: SubagentSummary, language: AppLanguage, nowMillis: Long) {
-    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+    Row(
+        modifier = Modifier.testTag(cliSubagentRowTag(agent.agentId)),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
+    ) {
         AgentsCell(
             text = agent.description ?: agent.agentType ?: agent.agentId,
             modifier = Modifier.weight(1f)
@@ -126,6 +143,24 @@ private fun AgentsTableRow(agent: SubagentSummary, language: AppLanguage, nowMil
             )
         }
     }
+}
+
+/** Cabeçalho ordenável: clique cicla maior primeiro, menor primeiro e sem ordem (regra em `nextCliSubagentSort`). */
+@Composable
+private fun RowScope.AgentsHeaderCell(
+    column: CliSubagentSortColumn,
+    language: AppLanguage,
+    sort: CliSubagentSort?,
+    onSortChange: (CliSubagentSort?) -> Unit
+) {
+    AppSortableColumnHeaderLabel(
+        label = CliSubagentLabels.columnLabel(column, language),
+        sortDescending = sort?.takeIf { it.column == column }?.descending,
+        onClick = { onSortChange(nextCliSubagentSort(sort, column)) },
+        descendingStateDescription = CliSessionsLabels.sortDescendingState(language),
+        ascendingStateDescription = CliSessionsLabels.sortAscendingState(language),
+        modifier = Modifier.weight(1f)
+    )
 }
 
 @Composable
