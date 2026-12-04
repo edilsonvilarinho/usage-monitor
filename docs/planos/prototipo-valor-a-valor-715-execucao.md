@@ -44,6 +44,7 @@ o teste vermelho e a aprovação, para que a tela em Compose não divirja do pro
 | ID | Comando | Resultado |
 |---|---|---|
 | A01 | `gh issue view 715` | plano da issue copiado; fatos medidos com os comandos acima |
+| A02 | sem harness (texto de skill); `sed -n 146,155p .claude/skills/usage-monitor-workflow/SKILL.md` | passo 4 do gate: especificação com valor e `file:line` no briefing; caso medido: #714 (`ajustes-subagentes-714-execucao.md:29-32`) |
 
 ## Problemas em aberto e riscos
 

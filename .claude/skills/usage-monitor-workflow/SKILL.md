@@ -148,6 +148,9 @@ waiting on a shell, nor one left from an earlier task (measured: `backend-dev` o
 1. Generate the prototypes in `prototipos/<entrega>/`, one agent per prototype, with genuinely different directions.
 2. Open each `prototipos/<entrega>/index.html` in a real browser and validate it there. Give the user those paths.
 3. Stop and ask the user to choose. No final version before the choice.
+4. After the choice, extract the chosen prototype's measurable spec into the briefing: every size, color, order, text
+   and state the screen shows, each with its value and `file:line` in the prototype. The briefing carries values, never
+   the direction alone ("moons in orbit" let #710 ship a 34.5 dp orbit for the prototype's 38).
 
 Visual options follow the `usage-monitor-visual-options` skill; the design system is the source for tokens and components.
 
