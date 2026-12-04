@@ -1992,6 +1992,30 @@ própria tabela e não trazem a linha; o alerta na bandeja continua cobrindo as 
       </table>
     </div></div>
 
+    <div class="k" style="margin:var(--s4) 0 var(--s2)">Agentes da sessão (dado do print)</div>
+    <div class="g4" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <div class="metric"><span class="k">Principal</span><span class="v big">32min</span></div>
+      <div class="metric"><span class="k">Agentes (6)</span><span class="v big">2h56</span></div>
+      <div class="metric"><span class="k">Parede 09:12–10:04</span><span class="v big">52min</span></div>
+      <div class="metric"><span class="k">Agora</span><span class="v big">3 executando</span></div>
+    </div>
+    <table class="dt" style="margin-top:var(--s2);table-layout:fixed">
+      <colgroup><col style="width:17%"><col style="width:11%"><col style="width:13%"><col style="width:10%"><col style="width:7%"><col style="width:6%"><col style="width:7%"><col style="width:9%"><col style="width:8%"><col style="width:12%"></colgroup>
+      <thead>
+        <tr><th>Agente</th><th>Tipo</th><th>Modelo</th><th>Início–fim</th><th class="num">Tempo</th><th class="num">Turnos</th><th class="num">Tokens</th><th class="num">Custo</th><th class="num">Contexto máx.</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="v sm">Orquestradora</span> <span class="k">(principal)</span></td><td class="dim">—</td><td>claude-opus-5-5</td><td>09:12–agora</td><td class="num">32min</td><td class="num">113</td><td class="num">24,1 M</td><td class="num">US$ 18,40</td><td class="num">328k</td><td class="dim">—</td></tr>
+        <tr><td>Dev trilha C interface</td><td>frontend-dev</td><td>claude-opus-5-5</td><td>09:18–agora</td><td class="num">43min</td><td class="num">252</td><td class="num">12,7 M</td><td class="num">US$ 9,70</td><td class="num">67k</td><td style="white-space:normal"><span class="st ok">executando</span></td></tr>
+        <tr><td>Dev trilha A casos de uso</td><td>backend-dev</td><td>claude-opus-5-5</td><td>09:15–agora</td><td class="num">45min</td><td class="num">181</td><td class="num">9,5 M</td><td class="num">US$ 7,25</td><td class="num">67k</td><td style="white-space:normal"><span class="st ok">executando</span></td></tr>
+        <tr><td>Dev trilha D design system</td><td>prototype-dev</td><td>claude-opus-5-5</td><td>09:21–agora</td><td class="num">38min</td><td class="num">185</td><td class="num">8,8 M</td><td class="num">US$ 6,70</td><td class="num">67k</td><td style="white-space:normal"><span class="st ok">executando</span></td></tr>
+        <tr><td>Dev I00 protótipo</td><td>prototype-dev</td><td>claude-opus-5-5</td><td>09:13–09:36</td><td class="num">20min</td><td class="num">75</td><td class="num">3,4 M</td><td class="num">US$ 2,60</td><td class="num">67k</td><td style="white-space:normal"><span class="st off">concluído</span></td></tr>
+        <tr><td>Dev trilha B dados</td><td>backend-dev</td><td>claude-opus-5-5</td><td>09:30–09:55</td><td class="num">13min</td><td class="num">72</td><td class="num">3,3 M</td><td class="num">US$ 2,50</td><td class="num">66k</td><td style="white-space:normal"><span class="st warn">parado · sem escrita há 9 min</span></td></tr>
+        <tr><td>Dev bloco de domínio</td><td>backend-dev</td><td>claude-opus-5-5</td><td>09:14–09:34</td><td class="num">17min</td><td class="num">64</td><td class="num">3,0 M</td><td class="num">US$ 2,30</td><td class="num">67k</td><td style="white-space:normal"><span class="st off">concluído</span></td></tr>
+      </tbody>
+    </table>
+    <p class="note"><b>Risco:</b> orquestradora com contexto de 328k sem compactação; todos os subagentes em claude-opus-5-5, o modelo mais caro.</p>
+
     <div class="g2">
       <div class="chart"><div class="hstack" style="margin-bottom:var(--s2)"><span class="k">Contexto por turno</span><span class="sp"></span><span class="legend"><span><i style="background:var(--cread)"></i>Contexto</span><span style="color:var(--crit)">▼ compactação</span></span></div>
         <svg class="spark" viewBox="0 0 340 96" role="img" aria-label="Contexto por turno"><path d="M0,92 L60,80 L120,64 L180,46 L240,30 L300,16 L340,8 L340,96 L0,96 Z" fill="var(--cread)" opacity=".14"/><path d="M0,92 L60,80 L120,64 L180,46 L240,30 L300,16 L340,8" fill="none" stroke="var(--cread)" stroke-width="2"/></svg></div>
@@ -2453,9 +2477,9 @@ embaixo, com o máximo dela. "pp" virou "%".</p>
     <div class="panel"><div class="pbody flush"><div class="scroller"><table class="dt">
       <thead><tr><th>Estado</th><th>Integrante</th><th>Máquina</th><th class="num">Sessões ativas</th><th>Último sinal</th><th>Último turno</th><th>Status</th><th></th></tr></thead>
       <tbody>
-        <tr><td><span class="st ok">Trabalhando agora</span></td><td>dev-01 <span class="dim">· esta máquina</span><!-- sem recuo: no modal de uma conta não há faixa acima da linha --></td><td>DESKTOP-A1</td><td class="num">2</td><td>12/08 10:58 BRT</td><td>12/08 10:58 BRT</td><td><span class="st crit">Saturada</span></td><td><button class="btn icon" type="button" disabled aria-label="Remover integrante">×</button></td></tr>
-        <tr><td><span class="st info" style="color:var(--info)">Conectado</span></td><td>dev-02</td><td>NOTE-B2</td><td class="num">0</td><td>12/08 10:49 BRT</td><td>12/08 10:49 BRT</td><td><span class="st warn">Atenção</span></td><td><button class="btn icon danger" type="button" aria-label="Remover integrante">×</button></td></tr>
-        <tr><td><span class="st off">Desconectado</span></td><td>dev-03</td><td>NOTE-C3</td><td class="num">0</td><td>12/08 02:00 BRT</td><td class="dim">—</td><td></td><td><button class="btn icon danger" type="button" aria-label="Remover integrante">×</button></td></tr>
+        <tr><td style="white-space:normal"><span class="st ok">Trabalhando agora</span></td><td>dev-01 <span class="dim">· esta máquina</span><!-- sem recuo: no modal de uma conta não há faixa acima da linha --></td><td>DESKTOP-A1</td><td class="num">2</td><td>12/08 10:58 BRT</td><td>12/08 10:58 BRT</td><td style="white-space:normal"><span class="stcrit">Saturada</span></td><td><button class="btn icon" type="button" disabled aria-label="Remover integrante">×</button></td></tr>
+        <tr><td style="white-space:normal"><span class="stinfo" style="color:var(--info)">Conectado</span></td><td>dev-02</td><td>NOTE-B2</td><td class="num">0</td><td>12/08 10:49 BRT</td><td>12/08 10:49 BRT</td><td style="white-space:normal"><span class="st warn">Atenção</span></td><td><button class="btn icon danger" type="button" aria-label="Remover integrante">×</button></td></tr>
+        <tr><td style="white-space:normal"><span class="st off">Desconectado</span></td><td>dev-03</td><td>NOTE-C3</td><td class="num">0</td><td>12/08 02:00 BRT</td><td class="dim">—</td><td></td><td><button class="btn icon danger" type="button" aria-label="Remover integrante">×</button></td></tr>
       </tbody>
     </table></div></div></div>
     <p class="note" style="margin:0"><b>Duas camadas, não uma escala.</b> <i>Conectado</i> é heartbeat dentro de 90s; <i>trabalhando agora</i> é turno dentro de 5min. Colapsá-las esconderia exatamente o caso que a tela existe para mostrar: quem está com o app aberto e parado. As três combinações que existem — trabalhar implica estar online — cabem numa coluna só, e ela é <b>ponto e palavra</b>. O ponto <b>não pisca</b>: animação infinita numa lista trava o teste de componente. A própria máquina não tem botão de remover.</p>

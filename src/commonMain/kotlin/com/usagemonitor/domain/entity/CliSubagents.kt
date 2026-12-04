@@ -34,6 +34,7 @@ data class SubagentSummary(
     val activeMillis: Long,
     val startMillis: Long,
     val endMillis: Long,
+    val lastWriteMillis: Long,
     val state: SubagentState
 )
 
@@ -143,6 +144,7 @@ private fun subagentSummaryOf(
         activeMillis = activeTimeMillisOf(agentTurns),
         startMillis = startMillis,
         endMillis = endMillis,
+        lastWriteMillis = signals?.lastWriteMillis ?: endMillis,
         state = state
     )
 }

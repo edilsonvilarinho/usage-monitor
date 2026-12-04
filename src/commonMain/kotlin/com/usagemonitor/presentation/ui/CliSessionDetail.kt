@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.CliSessionAnalytics
 import com.usagemonitor.domain.entity.CliSessionDetail
+import com.usagemonitor.domain.entity.CliSessionSubagents
 import com.usagemonitor.domain.entity.CliSessionSummary
 import com.usagemonitor.domain.entity.sessionModelMixOf
 import com.usagemonitor.presentation.ui.components.AppBanner
@@ -88,6 +89,7 @@ internal fun CliSessionDetailPane(
             is CliSessionDetailUiState.Success -> CliSessionDetailBody(
                 detail = detail.result.detail,
                 analytics = detail.result.analytics,
+                subagents = detail.subagents,
                 language = language,
                 advancedExpanded = advancedExpanded,
                 glossaryExpanded = glossaryExpanded,
@@ -106,7 +108,8 @@ private fun CliSessionDetailBody(
     advancedExpanded: Boolean,
     glossaryExpanded: Boolean,
     onToggleAdvanced: () -> Unit,
-    onToggleGlossary: () -> Unit
+    onToggleGlossary: () -> Unit,
+    subagents: CliSessionSubagents? = null
 ) {
     val scrollState = rememberScrollState()
 
@@ -126,7 +129,8 @@ private fun CliSessionDetailBody(
                 advancedExpanded = advancedExpanded,
                 glossaryExpanded = glossaryExpanded,
                 onToggleAdvanced = onToggleAdvanced,
-                onToggleGlossary = onToggleGlossary
+                onToggleGlossary = onToggleGlossary,
+                subagents = subagents
             )
         }
 
@@ -168,13 +172,23 @@ internal fun CliSessionDetailSections(
      * um gráfico vazio se leria como sessão sem atividade, e a distribuição de
      * custo estimada a partir do modelo predominante seria número inventado.
      */
-    missingTurnsNotice: String? = null
+    missingTurnsNotice: String? = null,
+    /** Subagentes da sessão; preenchido, troca o aviso de cadeia lateral pela seção Agentes. */
+    subagents: CliSessionSubagents? = null
 ) {
     val summary = detail.summary
 
     SessionHealthBanner(analytics = analytics, language = language)
 
     SessionMetadataCard(summary = summary, language = language)
+
+    if (subagents != null) {
+        CliSessionAgentsSection(
+            subagents = subagents,
+            mainMaxContextTokens = analytics.contextPerTurn.maxOrNull(),
+            language = language
+        )
+    }
 
     if (missingTurnsNotice != null) {
         NoticeText(missingTurnsNotice, MaterialTheme.colorScheme.error)
@@ -191,7 +205,7 @@ internal fun CliSessionDetailSections(
             MaterialTheme.colorScheme.error
         )
     }
-    if (analytics.sidechainTurnCount > 0) {
+    if (subagents == null && analytics.sidechainTurnCount > 0) {
         NoticeText(
             CliSessionsLabels.sidechainNotice(analytics.sidechainTurnCount, language),
             MaterialTheme.colorScheme.onSurfaceVariant

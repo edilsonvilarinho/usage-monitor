@@ -21,6 +21,7 @@ import com.usagemonitor.presentation.ui.components.AppDataRow
 import com.usagemonitor.presentation.ui.components.AppStatusIndicator
 import com.usagemonitor.presentation.ui.components.AppTone
 import com.usagemonitor.presentation.ui.theme.AppSpacing
+import kotlin.time.Clock
 
 /** Prefixo da âncora de cada linha de subagente. */
 const val CLI_SUBAGENT_ROW_TAG_PREFIX = "cliSubagentRow:"
@@ -34,17 +35,19 @@ fun cliSubagentRowTag(agentId: String): String = "$CLI_SUBAGENT_ROW_TAG_PREFIX$a
 @Composable
 internal fun CliSubagentRows(
     subagents: CliSessionSubagents,
-    language: AppLanguage
+    language: AppLanguage,
+    nowMillis: Long = Clock.System.now().toEpochMilliseconds()
 ) {
     subagents.agents.forEach { agent ->
-        CliSubagentRow(agent = agent, language = language)
+        CliSubagentRow(agent = agent, language = language, nowMillis = nowMillis)
     }
 }
 
 @Composable
 private fun CliSubagentRow(
     agent: SubagentSummary,
-    language: AppLanguage
+    language: AppLanguage,
+    nowMillis: Long
 ) {
     AppDataRow(
         modifier = Modifier.testTag(cliSubagentRowTag(agent.agentId)),
@@ -67,7 +70,7 @@ private fun CliSubagentRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 AppStatusIndicator(
-                    label = CliSessionsLabels.subagentState(agent.state, language),
+                    label = subagentStateLabel(agent, language, nowMillis),
                     tone = subagentTone(agent.state)
                 )
             }
@@ -117,8 +120,19 @@ private fun subagentTitle(agent: SubagentSummary): String {
     return "$description · $agentType"
 }
 
+/** Parado diz há quanto tempo não há escrita; os outros estados ficam na palavra. */
+private fun subagentStateLabel(agent: SubagentSummary, language: AppLanguage, nowMillis: Long): String {
+    if (agent.state != SubagentState.STOPPED) {
+        return CliSessionsLabels.subagentState(agent.state, language)
+    }
+    val idleMillis = (nowMillis - agent.lastWriteMillis).coerceAtLeast(0L)
+    return CliSessionsLabels.subagentStopped(idleMinutes = idleMillis / MILLIS_PER_MINUTE, language = language)
+}
+
+private const val MILLIS_PER_MINUTE = 60_000L
+
 /** Concluído e executando são o bom estado; parado é o que pede olhar. */
-private fun subagentTone(state: SubagentState): AppTone {
+internal fun subagentTone(state: SubagentState): AppTone {
     return when (state) {
         SubagentState.RUNNING -> AppTone.OK
         SubagentState.FINISHED -> AppTone.OK

@@ -75,7 +75,7 @@ internal fun activeSpanLabel(window: QuotaWindowSummary, language: AppLanguage):
     return "${formatClock(from)} → ${formatClock(until)} · ${formatElapsed(from, until)}"
 }
 
-private fun formatClock(instant: Instant): String {
+internal fun formatClock(instant: Instant): String {
     val local = instant.toLocalDateTime(TimeZone.of("America/Sao_Paulo"))
     return "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}"
 }

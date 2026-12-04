@@ -92,6 +92,16 @@ internal object CliSessionsLabels {
         }
     }
 
+    /** Estado parado com o tempo sem escrita em minutos inteiros: "parado · sem escrita há 9 min". */
+    fun subagentStopped(idleMinutes: Long, language: AppLanguage): String {
+        val stopped = subagentState(SubagentState.STOPPED, language)
+        return localized(
+            language,
+            "$stopped · sem escrita há $idleMinutes min",
+            "$stopped · no write for $idleMinutes min"
+        )
+    }
+
     fun agentsCount(running: Int, total: Int, language: AppLanguage): String {
         if (running <= 0) {
             return total.toString()

@@ -261,4 +261,21 @@ class CliSubagentsTest {
         assertEquals(3, result.agents.size)
         assertEquals(1, result.runningCount)
     }
+
+    /** `lastWriteMillis` vem do mtime do arquivo; sem arquivo cai no fim do último turno. */
+    @Test
+    fun `lastWriteMillis usa o mtime do arquivo e cai no fim do ultimo turno`() {
+        val result = cliSessionSubagentsOf(Fixture.allTurns, Fixture.metadata, NOW_MILLIS)
+
+        // a1 sem arquivo: fim do último turno (70 s).
+        assertEquals(
+            BASE_MILLIS + 70_000L,
+            result.agents.first { agent -> agent.agentId == "a1" }.lastWriteMillis
+        )
+        // a2 com arquivo: mtime em 90 s, não o fim do último turno (30 s).
+        assertEquals(
+            BASE_MILLIS + 90_000L,
+            result.agents.first { agent -> agent.agentId == "a2" }.lastWriteMillis
+        )
+    }
 }
