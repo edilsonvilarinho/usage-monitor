@@ -85,8 +85,8 @@ mixagem; `scripts/make.mjs`, `preview` com `estimateDuration`).
 |---|---|---|
 | A01 | Plano | docs |
 | A02 | Demos HUD com agentes (1–3) | desktopTest |
-| A03 | Demo da janela de sessões CLI (4) | desktopTest |
-| A04 | Demo do modo terminal (5) | desktopTest |
+| A03 | Demos da janela de sessões CLI (4) e do modo terminal (5), no mesmo commit (registro compartilhado) | desktopTest |
+| A04 | Conserto da lista do buraco negro, achado na gravação: issue #718, PR #719 | desktopMain |
 | A05 | Skill de release: abertura do #686, trilha de sonda −14 LUFS, prévia sem API | skill |
 | A06 | Roteiro, `social.json`, prévia aprovada | docs |
 | A07 | Voz, render PT/EN e `roteiro.md` | docs |
@@ -97,6 +97,8 @@ mixagem; `scripts/make.mjs`, `preview` com `estimateDuration`).
 |---|---|---|
 | A01 | `gh issue create` (#717); `collect-changes.mjs v42.4.1` | 6 issues (#704, #706, #708, #709, #710, #714) |
 | A02 | vermelho: `desktopTest --tests "*VideoDemos*"` | 4 falhas de asserção ("video-hud-agents: a demo tem de estar no registro de vídeo"); verde: `--tests "*VideoDemos*" --tests "*ArchitectureRulesTest*"` 85 testes, 0 falhas (test-runner); `generateVideoMedia pt`: video-hud-agents 21,2 s (luas 1→2→3, balão 3→2), video-hud-agents-minimized 24,6 s (lista com a conta após #718, balão com 2 agentes), video-hud-agents-floating 20,3 s (repouso → coluna → anel → balão inteiro), conferidos por quadro |
+| A03 | vermelho: `desktopTest --tests "*VideoDemos*"` | "o registro de video lista as demos de hud" e "a demo da aba de sessoes do modo terminal grava frames json e pngs" falham na asserção; verde: 86 testes, 0 falhas (test-runner); `generateVideoMedia pt`: video-cli-subagents 29,1 s (árvore com 12 agentes, detalhe, Tokens ↓, 50 por página → 12 linhas), video-tui-subagents 10,5 s; alvos de clique medidos nos quadros a 4× (a passada de semântica errava 19–50 dp) |
+| A04 | `git log -L` de `hudBlackHoleBalloonBodyHeight`; PR #719 | lista sem padding desde `6d1285cd`; merge `7458405`, CI verde |
 | A05 | vermelho: `node --test …/scripts/test/*.test.mjs` com hole/mix/estimate/music novos | falhas de asserção (`expected /function holdSize\(|corner/`); verde: 116/116; `SKILL.md` sem "espiral" (grep vazio) |
 
 ## Problemas em aberto e riscos

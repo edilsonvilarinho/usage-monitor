@@ -28,10 +28,27 @@ class VideoDemosTest {
             setOf(
                 "video-hud-minimize", "video-hud-floating", "video-hud-reorder",
                 "video-codex-sessions", "video-analysis-all",
-                "video-hud-agents", "video-hud-agents-minimized", "video-hud-agents-floating"
+                "video-hud-agents", "video-hud-agents-minimized", "video-hud-agents-floating",
+                "video-cli-subagents", "video-tui-subagents"
             ),
             VideoDemos.ids
         )
+    }
+
+    @Test
+    fun `a demo da aba de sessoes do modo terminal grava frames json e pngs`() {
+        val id = "video-tui-subagents"
+        assertTrue(id in VideoDemos.recorders, "o registro de video tem de listar $id")
+        val dir = Files.createTempDirectory("video-tui-demo").toFile()
+        try {
+            val options = HelpMediaOptions(dir, AppLanguage.PT, HelpMediaFormat.FRAMES, setOf(id))
+            VideoDemos.recorders.getValue(id)(options)
+            val framesDir = options.framesDir(id)
+            assertTrue(File(framesDir, "frames.json").isFile, "a demo tem de gravar frames.json")
+            assertTrue(File(framesDir, "000.png").isFile, "a demo tem de gravar o primeiro quadro PNG")
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test

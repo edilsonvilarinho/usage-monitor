@@ -665,7 +665,7 @@ internal fun recordMedia(
 
 // --- Estados sintéticos ------------------------------------------------------
 
-private fun sessionsState(
+internal fun sessionsState(
     view: CliSessionsView = CliSessionsView.SESSIONS,
     breakdown: CliUsageBreakdown? = null,
     budget: MonthlyBudgetStatus? = null,

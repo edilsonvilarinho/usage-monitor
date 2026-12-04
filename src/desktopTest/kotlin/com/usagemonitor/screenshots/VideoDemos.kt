@@ -14,7 +14,9 @@ internal object VideoDemos {
         "video-analysis-all" to ::recordAnalysisAll,
         "video-hud-agents" to ::recordHudAgents,
         "video-hud-agents-minimized" to ::recordHudAgentsMinimized,
-        "video-hud-agents-floating" to ::recordHudAgentsFloating
+        "video-hud-agents-floating" to ::recordHudAgentsFloating,
+        "video-cli-subagents" to ::recordCliSubagents,
+        "video-tui-subagents" to ::recordTuiSubagents
     )
 
     val ids: Set<String> get() = recorders.keys
