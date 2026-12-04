@@ -19,11 +19,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -96,6 +97,9 @@ class SessionPulseViewModel(
     private val viewModelScope = CoroutineScope(SupervisorJob() + dispatcher)
     private var loopJob: Job? = null
 
+    /** `CONFLATED`: vários pedidos seguidos ficam em um só, e o laço atende uma passada extra. */
+    private val refreshRequests = Channel<Unit>(Channel.CONFLATED)
+
     private val _cliPulses = MutableStateFlow<Map<UsageTargetKey, SessionPulse>>(emptyMap())
 
     /** Sessões desta máquina, por card. Chave ausente significa botão normal. */
@@ -150,14 +154,19 @@ class SessionPulseViewModel(
         }
         loopJob = viewModelScope.launch {
             while (true) {
+                // Pedido já pendente é atendido por esta passada: não vira outra.
+                refreshRequests.tryReceive()
                 refreshOnce(includeTeam = isAppVisible.value)
-                delay(
+                // Espera o intervalo, ou acorda antes se [requestRefresh] pedir uma passada.
+                withTimeoutOrNull(
                     sessionPulseDelayMillis(
                         hasActiveSession = _activeTargets.value.isNotEmpty(),
                         idleMillis = intervalMillis,
                         activeMillis = activeIntervalMillis
                     )
-                )
+                ) {
+                    refreshRequests.receive()
+                }
             }
         }
     }
@@ -166,6 +175,17 @@ class SessionPulseViewModel(
         loopJob?.cancel()
         loopJob = null
         viewModelScope.cancel()
+    }
+
+    /**
+     * Pede uma passada já, sem esperar o `delay`. Seguro de qualquer thread; com o
+     * laço parado não faz nada. Pedidos durante uma passada viram uma passada extra só.
+     */
+    fun requestRefresh() {
+        if (loopJob?.isActive != true) {
+            return
+        }
+        refreshRequests.trySend(Unit)
     }
 
     /**
