@@ -50,6 +50,7 @@ Cada linha é escrita no commit da atividade que descreve, com o comando executa
 | Atividade | Alteração | Comando e resultado |
 |---|---|---|
 | A01 | Plano criado. | Sem harness de teste; fatos por leitura do código em `e4d84c11` (pontos acima). |
+| A02 | `DashboardViewModel.discardReadingAndRefresh` (descarte sob `stateMutex`, retrato gravado mesmo vazio, coleta da fonte), `SourceReadingGenerations` em `DashboardReadingState.kt` barra coleta em voo; `LocalDashboardCacheDataSource.save` grava retrato vazio; `integrations.md` com o 4º caso. Testes `DashboardViewModelReadingDiscardTest` (4) e `LocalDashboardCacheDataSourceTest` (+1). Casos (a) e (d) passaram a `assertIs<UiState.Error>` depois do vermelho: com a única fonte descartada o estado publicado é `Error`; contra o stub (só `refresh`) o estado seria `Success` com a leitura antiga. | Vermelho: `gradlew.bat desktopTest --tests "com.usagemonitor.presentation.DashboardViewModel*"` → `4 tests completed, 3 failed`: `a leitura da chave anterior sobreviveu ao descarte`, `o retrato salvo após o descarte ainda contém a leitura da chave anterior`, `a coleta anterior à troca reinseriu a leitura da chave antiga`; `--tests "*LocalDashboardCacheDataSourceTest*"` → `o descarte não chegou ao disco: load() ainda devolve a leitura anterior expected:<[]> but was:<[ApiUsageStats(source=OPENCODE…`. Verde: `gradlew.bat desktopTest --tests "*LocalDashboardCacheDataSourceTest*" --tests "com.usagemonitor.presentation.DashboardViewModel*" --tests "*ArchitectureRulesTest*"` → 185 testes, 0 falhas. |
 
 ## Fora
 

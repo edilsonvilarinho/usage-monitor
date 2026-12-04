@@ -30,10 +30,6 @@ internal class LocalDashboardCacheDataSource(
     private val mutex = Mutex()
 
     override suspend fun save(stats: List<ApiUsageStats>, capturedAt: Instant) {
-        if (stats.isEmpty()) {
-            return
-        }
-
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 val dto = DashboardCacheDto(
