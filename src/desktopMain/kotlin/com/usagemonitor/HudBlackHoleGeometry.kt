@@ -26,6 +26,12 @@ internal val HUD_BLACK_HOLE_CELL_SIZE: Dp = (HUD_BLACK_HOLE_ORBIT_RADIUS + HUD_B
 internal fun hudBlackHoleListHeight(count: Int): Dp = HUD_BLACK_HOLE_LIST_HEADER + HUD_BLACK_HOLE_LIST_ROW * count
 
 /**
+ * Altura do balão com a lista de [count] contas: o conteúdo mais o padding que `HudBalloon` põe dos dois lados (#718).
+ * A altura do corpo do balão sempre inclui o padding, como `hudBalloonHeight` já faz para a conta.
+ */
+internal fun hudBlackHoleListBalloonHeight(count: Int): Dp = hudBlackHoleListHeight(count) + HUD_BALLOON_PADDING * 2
+
+/**
  * Altura do balão de uma conta aberta a partir do buraco (#600, A05): o conteúdo, a faixa de volta e, na
  * auto-minimizada, a nota de altura fixa. Sem a nota, ela ficava fora da altura medida.
  */
@@ -50,6 +56,6 @@ internal fun hudBlackHoleBalloonBodyHeight(
     maxBodyHeight: Dp
 ): Dp {
     val account = hudBlackHoleShownAccount(accounts, selected)
-        ?: return hudBlackHoleListHeight(members.mapNotNull { index -> accounts.getOrNull(index) }.size)
+        ?: return hudBlackHoleListBalloonHeight(members.mapNotNull { index -> accounts.getOrNull(index) }.size)
     return hudBlackHoleAccountBalloonHeight(account, maxBodyHeight)
 }

@@ -33,6 +33,7 @@ A lista do buraco negro volta a mostrar a linha de cada conta minimizada, como n
 | ID | Comando | Resultado |
 |---|---|---|
 | A01 | `gh issue create` (#718) | issue aberta |
+| A02 | vermelho: `gradlew.bat desktopTest --tests "*HudBlackHole*"` | `AssertionError: altura=248.0.dp` (esperado ≥ 296 dp, `HudBlackHoleGeometryTest.kt:207` e `:216`); verde: `--tests "*HudBlackHole*" --tests "*HudNotch*" --tests "*ArchitectureRulesTest*"` 341 testes, 0 falhas; `generateVideoMedia -PhelpMediaTopic=video-hud-minimize` 061.png com a linha "Anthropic — Padrão 5h 68%" e 101.png com o balão da conta |
 
 ## Problemas em aberto e riscos
 
