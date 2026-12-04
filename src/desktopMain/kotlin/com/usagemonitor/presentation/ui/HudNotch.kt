@@ -70,6 +70,7 @@ import com.usagemonitor.HudEdge
 import com.usagemonitor.HudNotchSizes
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.hudBalloonHeight
+import com.usagemonitor.hudBlackHoleBalloonBodyHeight
 import com.usagemonitor.hudColumnArrangement
 import com.usagemonitor.presentation.ui.components.AppTone
 import com.usagemonitor.presentation.ui.components.appDepth
@@ -491,7 +492,7 @@ private fun HudBalloonVisibility(
             HudBalloon(
                 edge = edge,
                 bodyHeight = when {
-                    inHole -> sizes.balloon.height
+                    inHole -> hudBlackHoleBalloonBodyHeight(accounts, holeMembers, holeSelection, sizes.balloon.height)
                     app == null && account != null -> hudBalloonHeight(account, sizes.balloon.height)
                     else -> appBalloonHeight
                 },

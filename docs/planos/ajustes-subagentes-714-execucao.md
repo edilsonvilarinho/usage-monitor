@@ -59,6 +59,14 @@ no anel da HUD ficaram coladas ao anel e menores que o protótipo AZ1 aprovado.
 - A04c (dono, 2026-12-04, segunda validação): só a lua minimizada cresce: raio 6,5 dp, número 10 sp, órbita pela mesma
   fórmula (19,5 dp no glifo de 22; 22,5 no anel de raio 14 do protótipo).
 
+- A08 (dono, 2026-12-04): o balão da lista do buraco usa `sizes.balloon.height` (`HudNotch.kt:494`), a altura do maior
+  balão, que inclui o balão de cada membro do buraco (`HudNotchGeometry.kt:180`); com a caixa de agentes da A06 a lista
+  ficou com vazio grande. Lista mede `hudBlackHoleListHeight(n)`; conta aberta do buraco mede
+  `hudBlackHoleAccountBalloonHeight`.
+- A09 (dono, 2026-12-04): luas aparecem com atraso: laço fixo de 30 s (`SESSION_PULSE_INTERVAL_MILLIS`,
+  `CollectorEngine.kt:439`; `SessionPulseViewModel.kt:149-173` reindexa e lê), sem observador de arquivo. Varredura medida:
+  `find` em ~2.700 transcripts, 0,23 s. Decisão: 10 s com sessão CLI ativa, 30 s sem.
+
 ## Atividades
 
 | ID | Atividade | Camada |
@@ -70,12 +78,15 @@ no anel da HUD ficaram coladas ao anel e menores que o protótipo AZ1 aprovado.
 | A04b | `minimizedAgentMoonSpec`: raio 5 dp, número 8 sp, órbita = raio do glifo + raio da lua + 2 dp (18 dp); `hud-notch.md`, `AppGargantuaRing.prompt.md`, `az-minimizada.html` | vermelho: `GargantuaAgentMoonsTest.kt:80` `expected:<18.0> but was:<16.0>` e `:86` `expected:<5.0> but was:<3.6>`; verde (frontend-dev): `gradlew.bat desktopTest --tests "*GargantuaAgentMoonsTest*" --tests "*HudBlackHole*" --tests "*ArchitectureRulesTest*"` 178 testes, 0 falhas |
 | A04c | `minimizedAgentMoonSpec`: raio 6,5 dp, número 10 sp, órbita 19,5 dp; `hud-notch.md`, `AppGargantuaRing.prompt.md`, `az-minimizada.html` (órbita 22,5 no anel de raio 14, ajuste do orquestrador) | vermelho: `GargantuaAgentMoonsTest` `expected:<19.5> but was:<18.0>` e `expected:<6.5> but was:<5.0>`; verde (frontend-dev): `gradlew.bat desktopTest --tests "*GargantuaAgentMoonsTest*" --tests "*HudBlackHole*" --tests "*ArchitectureRulesTest*"` 180 testes, 0 falhas |
 | A07 | `agentMoonClearance` (órbita + halo + traço/2 − tamanho/2, arredondado para cima = 12 dp no anel de 64) como `HUD_AGENT_MOON_CLEARANCE`: na vertical é a folga anel → texto; na horizontal `max(HUD_RING_TEXT_GAP, folga)`; o notch vazio também reserva (geometria estática); medida e desenho (`HudRingStrip.kt` `stackedFrame`/`besideFrame`) usam a mesma constante; `hud-notch.md` e `.nitem` do protótipo com 12 px | vermelho: `HudNotchGeometryTest.kt:714` e `:725` (folga ausente) e `GargantuaAgentMoonsTest.kt:73`, `:78` `AssertionError`; verde (frontend-dev): `gradlew.bat desktopTest --tests "*GargantuaAgentMoonsTest*" --tests "*Hud*" --tests "*ArchitectureRulesTest*"` 796 testes, 0 falhas |
+| A08 | `hudBlackHoleShownAccount` (escolha única de lista × conta, usada pelo conteúdo do balão) e `hudBlackHoleBalloonBodyHeight`: lista mede `hudBlackHoleListHeight(membros)`, conta mede `hudBlackHoleAccountBalloonHeight`; `HudNotch.kt` deixa de usar `sizes.balloon.height` no buraco; `hud-notch.md` | vermelho: `HudBlackHoleGeometryTest` `a lista mede cabecalho mais uma linha por membro expected:<248.0.dp> but was:<400.0.dp>` (4 de 14 com stub); verde (frontend-dev): `gradlew.bat desktopTest --tests "*HudBlackHole*" --tests "*HudNotch*" --tests "*ArchitectureRulesTest*"` 339 testes, 0 falhas |
 | A05 | Primitiva stateless `AppPager` (`components/AppPager.kt`, tamanho `null` = "Tudo") extraída do resumo, que a adota com as mesmas opções e tags; tabela de agentes ordena e depois pagina (5, 10, 50, 100, Tudo; padrão 10; paginador só acima de 5; ordem ou tamanho volta à página 1); contrato `AppPager.prompt.md`, protótipo com o paginador e `th .sortable` no CSS | vermelho: `CliUsageBreakdownPageAllTest.kt:44` `AssertionError` (Tudo) e `CliSessionsScreenTest.kt:2047` `expected:<[agent-01, …, agent-05]> but was:<[agent-01, …, agent-07]>`; verde (frontend-dev): `gradlew.bat desktopTest --tests "com.usagemonitor.ui.CliSessionsScreenTest" --tests "*CliUsageBreakdown*" --tests "*ArchitectureRulesTest*"` 192 testes, 0 falhas (66 + 49 + 77) |
 | A06 | Balão: uma caixa "Sessões CLI" (`HudBalloonAgents.kt`, `appSurfaceBlock`) com sinais e, abaixo, os agentes em execução; função pura devolve título/estado/subtítulo por agente (`HudRunningAgents.kt`); cabeçalho e título em `bodySmall` com linha de 17 dp (`HUD_BALLOON_BODY_LINE`), estado em `INFO`, subtítulo mono 14 dp, filete `outline`; altura `17 + 31·n (+14 com "+N")` somada no balão e na geometria observada; `HudBalloon.kt` 689 → 650 linhas; teto `INLINE_LANGUAGE_CHECKS_CEILING` 691 → 690; `hud-notch.md` e protótipo | vermelho: `HudRunningAgentsTest` 7 de 11 (`expected:<[HudRunningAgentRow(title=Dev…)]> but was:<[]>`), `HudNotchGeometryAgentsTest` `expected:<72.0.dp> but was:<44.0.dp>` e depois `:90` (17 + 31·n), `HudNotchTest.kt:2202` (sem caixa só com agentes); verde (frontend-dev): `gradlew.bat desktopTest --tests "*HudRunningAgentsTest*" --tests "*HudNotchGeometry*" --tests "*HudNotchTest*" --tests "*HudBlackHole*" --tests "*ArchitectureRulesTest*"` 338 testes, 0 falhas |
 | A04 | Luas de agente iguais ao AZ1 + docs da HUD | presentation + docs |
 | A05 | Tabela de agentes paginada (5/10/50/100/Tudo) com primitiva de paginador | presentation + docs |
 | A04b | Lua minimizada maior (raio 5, número 8 sp, órbita sem tocar o arco) | presentation + docs |
 | A07 | Espaço fixo entre anel e texto para a órbita das luas | presentation + docs |
+| A08 | Balão da lista do buraco com a altura da lista | presentation + docs |
+| A09 | Laço de pulso a 10 s com sessão ativa (30 s sem) | presentation + docs |
 | A06 | Agentes do balão dentro da caixa "Sessões CLI", uma linha por agente com estado e tipo (AZ1) | presentation + docs |
 
 ## Ponto de situação

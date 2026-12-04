@@ -32,3 +32,24 @@ internal fun hudBlackHoleListHeight(count: Int): Dp = HUD_BLACK_HOLE_LIST_HEADER
 internal fun hudBlackHoleAccountBalloonHeight(account: HudAccount, maxBodyHeight: Dp = Dp.Infinity): Dp =
     hudBalloonHeight(account, maxBodyHeight) + HUD_BLACK_HOLE_BACK_STRIP +
         if (account.autoMinimized) HUD_BLACK_HOLE_AUTO_NOTE else 0.dp
+
+/**
+ * Conta do buraco que o balão mostra, ou null quando mostra a lista (A08). Única escolha: o conteúdo e a altura usam esta função.
+ */
+internal fun hudBlackHoleShownAccount(accounts: List<HudAccount>, selected: Int?): HudAccount? =
+    selected?.let { index -> accounts.getOrNull(index) }
+
+/**
+ * Altura do corpo do balão do buraco (A08): a lista mede o cabeçalho mais uma linha por membro exibido; a conta
+ * escolhida mede a própria altura com a faixa de volta. [maxBodyHeight] é o teto da altura do balão.
+ */
+internal fun hudBlackHoleBalloonBodyHeight(
+    accounts: List<HudAccount>,
+    members: List<Int>,
+    selected: Int?,
+    maxBodyHeight: Dp
+): Dp {
+    val account = hudBlackHoleShownAccount(accounts, selected)
+        ?: return hudBlackHoleListHeight(members.mapNotNull { index -> accounts.getOrNull(index) }.size)
+    return hudBlackHoleAccountBalloonHeight(account, maxBodyHeight)
+}
