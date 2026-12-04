@@ -176,7 +176,7 @@ internal fun hudNotchSizes(
     val arrangement = hudColumnArrangement(accounts)
     val holeHeight = if (arrangement.hasHole) {
         maxOf(
-            hudBlackHoleListHeight(arrangement.holeMembers.size),
+            hudBlackHoleListBalloonHeight(arrangement.holeMembers.size),
             (arrangement.holeMembers.maxOfOrNull { index -> hudBlackHoleAccountBalloonHeight(accounts[index], availableBalloonHeight) } ?: 0.dp)
         )
     } else {

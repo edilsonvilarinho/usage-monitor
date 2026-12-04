@@ -138,7 +138,7 @@ class HudBlackHoleGeometryTest {
         val alta = conta("Alta", 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, minimizada = true)
         val minimizadas = listOf(alta) + (1..7).map { indice -> conta("M$indice", 0.2f, minimizada = true) }
         val maiorConta = minimizadas.maxOf { cartao -> hudBalloonHeight(cartao) }
-        val esperado = maxOf(hudBlackHoleListHeight(8), maiorConta + HUD_BLACK_HOLE_BACK_STRIP, hudAppBalloonHeight(false, false))
+        val esperado = maxOf(hudBlackHoleListBalloonHeight(8), maiorConta + HUD_BLACK_HOLE_BACK_STRIP, hudAppBalloonHeight(false, false))
 
         val altura = hudNotchSizes(minimizadas, HudEdge.LEFT, fallback, hasUpdateIndicator = false).balloon.height
 
@@ -150,7 +150,7 @@ class HudBlackHoleGeometryTest {
         val auto = conta("Auto", 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.1f, minimizada = true).copy(autoMinimized = true)
         val minimizadas = listOf(auto) + (1..7).map { indice -> conta("M$indice", 0.2f, minimizada = true) }
         val esperado = maxOf(
-            hudBlackHoleListHeight(8),
+            hudBlackHoleListBalloonHeight(8),
             hudBalloonHeight(auto) + HUD_BLACK_HOLE_BACK_STRIP + HUD_BLACK_HOLE_AUTO_NOTE,
             hudAppBalloonHeight(false, false)
         )
@@ -166,7 +166,7 @@ class HudBlackHoleGeometryTest {
 
         val altura = hudBlackHoleBalloonBodyHeight(membros, membros.indices.toList(), selected = null, maxBodyHeight = 400.dp)
 
-        assertEquals(hudBlackHoleListHeight(8), altura, "a lista mede cabecalho mais uma linha por membro")
+        assertEquals(hudBlackHoleListBalloonHeight(8), altura, "a lista mede cabecalho mais uma linha por membro, com o padding do balao")
     }
 
     @Test
@@ -194,6 +194,25 @@ class HudBlackHoleGeometryTest {
 
         val altura = hudBlackHoleBalloonBodyHeight(membros, membros.indices.toList(), selected = 99, maxBodyHeight = 400.dp)
 
-        assertEquals(hudBlackHoleListHeight(3), altura)
+        assertEquals(hudBlackHoleListBalloonHeight(3), altura)
+    }
+
+    @Test
+    fun `corpo do balao do buraco na lista cabe o cabecalho e uma linha por membro depois do padding`() {
+        val membros = (1..8).map { indice -> conta("M$indice", 0.2f, minimizada = true) }
+
+        val altura = hudBlackHoleBalloonBodyHeight(membros, membros.indices.toList(), selected = null, maxBodyHeight = 400.dp)
+
+        // O HudBalloon aplica HUD_BALLOON_PADDING dos dois lados antes do conteúdo: o corpo tem de cobrir o padding.
+        assertTrue(altura >= HUD_BALLOON_PADDING * 2 + HUD_BLACK_HOLE_LIST_HEADER + HUD_BLACK_HOLE_LIST_ROW * 8, "altura=$altura")
+    }
+
+    @Test
+    fun `janela do notch cobre a lista do buraco mais o padding do balao`() {
+        val minimizadas = (1..8).map { indice -> conta("M$indice", 0.2f, minimizada = true) }
+
+        val altura = hudNotchSizes(minimizadas, HudEdge.LEFT, fallback, hasUpdateIndicator = false).balloon.height
+
+        assertTrue(altura >= HUD_BALLOON_PADDING * 2 + HUD_BLACK_HOLE_LIST_HEADER + HUD_BLACK_HOLE_LIST_ROW * 8, "altura=$altura")
     }
 }
