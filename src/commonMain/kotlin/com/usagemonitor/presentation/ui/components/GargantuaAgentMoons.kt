@@ -73,12 +73,12 @@ fun agentMoonGeometry(sizePx: Float): AgentMoonGeometry {
 /** Cor da contagem sobre a lua: `core` no escuro, `surface` no claro (AZ1 minimizada:179). */
 fun agentCountTextColor(dark: Boolean, core: Color, surface: Color): Color = if (dark) core else surface
 
-/** Lua da célula minimizada (AZ1-m4): órbita = raio do glifo + raio da lua + 2 dp, raio 5 dp, contagem em 8 sp. */
+/** Lua da célula minimizada (AZ1-m4): órbita = raio do glifo + raio da lua + 2 dp, raio 6,5 dp, contagem em 10 sp. */
 data class MinimizedAgentMoonSpec(val orbitDp: Float, val moonRadiusDp: Float, val countSp: Float)
 
 fun minimizedAgentMoonSpec(glyphDp: Float): MinimizedAgentMoonSpec {
-    val moonRadiusDp = 5f
-    return MinimizedAgentMoonSpec(orbitDp = glyphDp / 2f + moonRadiusDp + 2f, moonRadiusDp = moonRadiusDp, countSp = 8f)
+    val moonRadiusDp = 6.5f
+    return MinimizedAgentMoonSpec(orbitDp = glyphDp / 2f + moonRadiusDp + 2f, moonRadiusDp = moonRadiusDp, countSp = 10f)
 }
 
 /** Lua minimizada: dust no claro, hot no escuro (AZ1-m4). */

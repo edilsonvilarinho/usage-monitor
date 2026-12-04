@@ -87,15 +87,15 @@ class GargantuaAgentMoonsTest {
     }
 
     @Test
-    fun `lua minimizada orbita a 18 dp com glifo de 22 dp`() {
-        assertEquals(18f, minimizedAgentMoonSpec(22f).orbitDp)
+    fun `lua minimizada orbita a 19,5 dp com glifo de 22 dp`() {
+        assertEquals(19.5f, minimizedAgentMoonSpec(22f).orbitDp)
     }
 
     @Test
-    fun `lua minimizada tem raio 5 dp e contagem em 8 sp`() {
+    fun `lua minimizada tem raio 6,5 dp e contagem em 10 sp`() {
         val spec = minimizedAgentMoonSpec(22f)
-        assertEquals(5f, spec.moonRadiusDp)
-        assertEquals(8f, spec.countSp)
+        assertEquals(6.5f, spec.moonRadiusDp)
+        assertEquals(10f, spec.countSp)
     }
 
     @Test
