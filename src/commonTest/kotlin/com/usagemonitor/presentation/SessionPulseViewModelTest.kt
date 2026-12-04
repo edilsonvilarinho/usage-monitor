@@ -21,6 +21,7 @@ import com.usagemonitor.domain.repository.CliSessionRepository
 import com.usagemonitor.domain.repository.TeamUsageRepository
 import com.usagemonitor.domain.repository.TeamUsageTrendData
 import com.usagemonitor.domain.usecase.GetActiveCliSessionPulsesUseCase
+import com.usagemonitor.domain.usecase.GetCliSessionSubagentsUseCase
 import com.usagemonitor.domain.usecase.GetActiveTeamSessionPulseUseCase
 import com.usagemonitor.domain.usecase.GetStalledCliSessionsUseCase
 import com.usagemonitor.domain.usecase.SyncCliSessionIndexUseCase
@@ -429,6 +430,47 @@ class SessionPulseViewModelTest {
         assertNull(repository.lastTailSessionIds)
     }
 
+    @Test
+    fun `running agents are published per account and a failed read keeps the previous ones`() = kotlinx.coroutines.test.runTest {
+        val repository = FakePulseCliRepository(listOf(session("a").copy(subagentCount = 1)))
+        repository.details = mapOf("a" to agentDetail("a"))
+        val viewModel = buildViewModel(repository, subagents = subagentsOf(repository))
+        val key = com.usagemonitor.domain.entity.UsageTargetKey(com.usagemonitor.domain.entity.ApiSource.ANTHROPIC, "conta2")
+
+        viewModel.refreshOnce()
+
+        assertEquals(listOf("agente-1"), viewModel.runningAgents.value.getValue(key).map { agent -> agent.agentId })
+
+        repository.sessionsFailure = IllegalStateException("indice indisponivel")
+        viewModel.refreshOnce()
+
+        assertEquals(listOf("agente-1"), viewModel.runningAgents.value.getValue(key).map { agent -> agent.agentId })
+    }
+
+    /** Uma sessão com um subagente de turno único, escrito no instante `NOW`. */
+    private fun agentDetail(sessionId: String): com.usagemonitor.domain.entity.CliSessionDetail =
+        com.usagemonitor.domain.entity.CliSessionDetail(
+            summary = session(sessionId),
+            turns = listOf(
+                com.usagemonitor.domain.entity.CliSessionTurn(
+                    sessionId = sessionId,
+                    seq = 1,
+                    messageId = "msg-1",
+                    ts = NOW,
+                    model = "claude-opus-5",
+                    isSidechain = true,
+                    agentId = "agente-1"
+                )
+            )
+        )
+
+    private fun subagentsOf(repository: FakePulseCliRepository): com.usagemonitor.domain.usecase.GetCliSessionSubagentsUseCase =
+        com.usagemonitor.domain.usecase.GetCliSessionSubagentsUseCase(
+            repository,
+            FakePulseSubagentMetadata(NOW.toEpochMilliseconds()),
+            MutableTestClock(NOW)
+        )
+
     private fun buildViewModel(
         repository: FakePulseCliRepository,
         teamRepository: FakePulseTeamRepository = FakePulseTeamRepository(),
@@ -441,10 +483,11 @@ class SessionPulseViewModelTest {
             com.usagemonitor.domain.repository.NoOpBreadcrumbRecorder,
         detectStalled: Boolean = false,
         stallThresholdMillis: Long = 2L * 60 * 60 * 1_000,
-        codexActivity: (suspend (Long) -> Result<Boolean>)? = null
+        codexActivity: (suspend (Long) -> Result<Boolean>)? = null,
+        subagents: GetCliSessionSubagentsUseCase? = null
     ): SessionPulseViewModel {
         return SessionPulseViewModel(
-            getCliPulses = GetActiveCliSessionPulsesUseCase(repository, clock),
+            getCliPulses = GetActiveCliSessionPulsesUseCase(repository, clock, subagents),
             getTeamPulse = GetActiveTeamSessionPulseUseCase(teamRepository, clock),
             syncCliSessionIndex = SyncCliSessionIndexUseCase(repository),
             getStalledSessions = if (detectStalled) GetStalledCliSessionsUseCase(repository, clock) else null,
@@ -478,6 +521,14 @@ class SessionPulseViewModelTest {
             liveContextModel = "claude-opus-5"
         )
     }
+}
+
+/** Um subagente `agente-1` com escrita em `lastWriteMillis` e sem interrupção. */
+private class FakePulseSubagentMetadata(private val lastWriteMillis: Long) : com.usagemonitor.domain.repository.SubagentMetadataSource {
+    override suspend fun read(
+        sessionId: String
+    ): Map<String, Pair<com.usagemonitor.domain.entity.SubagentMeta?, com.usagemonitor.domain.entity.SubagentFileSignals?>> =
+        mapOf("agente-1" to (null to com.usagemonitor.domain.entity.SubagentFileSignals(lastWriteMillis, false)))
 }
 
 private class MutableTestClock(var current: Instant) : Clock {
@@ -514,8 +565,11 @@ private class FakePulseCliRepository(
             ?: Result.success(sessions)
     }
 
+    /** Detalhe por sessão, lido pela leitura de subagentes do semáforo. */
+    var details: Map<String, CliSessionDetail> = emptyMap()
+
     override suspend fun getSessionDetail(sessionId: String): Result<CliSessionDetail?> {
-        return Result.success(null)
+        return Result.success(details[sessionId])
     }
 
     override suspend fun getUsageBreakdown(

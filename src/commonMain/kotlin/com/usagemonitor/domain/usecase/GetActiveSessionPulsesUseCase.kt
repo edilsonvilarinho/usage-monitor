@@ -1,8 +1,11 @@
 package com.usagemonitor.domain.usecase
 
 import com.usagemonitor.domain.entity.ACTIVE_SESSION_WINDOW_MILLIS
+import com.usagemonitor.domain.entity.CliSessionSummary
 import com.usagemonitor.domain.entity.DEFAULT_ANTHROPIC_PROFILE_ID
 import com.usagemonitor.domain.entity.SessionPulse
+import com.usagemonitor.domain.entity.SubagentState
+import com.usagemonitor.domain.entity.SubagentSummary
 import com.usagemonitor.domain.entity.mergeSessionPulses
 import com.usagemonitor.domain.entity.toSessionPulse
 import com.usagemonitor.domain.repository.CliSessionRepository
@@ -22,7 +25,8 @@ import kotlin.time.Clock
  */
 class GetActiveCliSessionPulsesUseCase(
     private val repository: CliSessionRepository,
-    private val clock: Clock = Clock.System
+    private val clock: Clock = Clock.System,
+    private val getCliSessionSubagents: GetCliSessionSubagentsUseCase? = null
 ) {
     suspend operator fun invoke(): Result<Map<String, SessionPulse>> {
         return activity().map { active -> active.pulses }
@@ -44,8 +48,26 @@ class GetActiveCliSessionPulsesUseCase(
                 pulses = byProfile
                     .mapValues { (_, profileSessions) -> profileSessions.toSessionPulse(now) }
                     .filterValues { pulse -> pulse.isPulsing },
-                activeProfileIds = byProfile.keys
+                activeProfileIds = byProfile.keys,
+                runningAgents = runningAgentsOf(sessions)
             )
+        }
+    }
+
+    /** Subagentes em execução por conta; falha de uma sessão a deixa de fora. Ordem: conta, início, id. */
+    private suspend fun runningAgentsOf(sessions: List<CliSessionSummary>): Map<String, List<SubagentSummary>> {
+        val reader = getCliSessionSubagents ?: return emptyMap()
+        val byProfile = sortedMapOf<String, MutableList<SubagentSummary>>()
+        for (session in sessions) {
+            if (session.subagentCount <= 0) continue
+            val agents = reader(session.sessionId).getOrNull()?.agents ?: continue
+            val running = agents.filter { agent -> agent.state == SubagentState.RUNNING }
+            if (running.isEmpty()) continue
+            val profileId = session.profileId ?: DEFAULT_ANTHROPIC_PROFILE_ID
+            byProfile.getOrPut(profileId) { mutableListOf() }.addAll(running)
+        }
+        return byProfile.mapValues { (_, profileAgents) ->
+            profileAgents.sortedWith(compareBy({ agent -> agent.startMillis }, { agent -> agent.agentId }))
         }
     }
 }
@@ -53,7 +75,8 @@ class GetActiveCliSessionPulsesUseCase(
 /** As contas com turno nos últimos 5 min e, entre elas, as que merecem o pisca. */
 data class ActiveCliActivity(
     val pulses: Map<String, SessionPulse>,
-    val activeProfileIds: Set<String>
+    val activeProfileIds: Set<String>,
+    val runningAgents: Map<String, List<SubagentSummary>> = emptyMap()
 )
 
 /**

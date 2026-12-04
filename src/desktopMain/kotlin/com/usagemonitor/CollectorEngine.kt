@@ -174,7 +174,7 @@ internal class CollectorEngine(
     // as que participam do time, o servidor. Reusa o mesmo `syncCliSessionIndex`
     // das outras telas — o índice é um só.
     val sessionPulse = SessionPulseViewModel(
-        getCliPulses = GetActiveCliSessionPulsesUseCase(graph.cliSessionRepository),
+        getCliPulses = GetActiveCliSessionPulsesUseCase(graph.cliSessionRepository, getCliSessionSubagents = graph.getCliSessionSubagents),
         getTeamPulse = GetActiveTeamSessionPulseUseCase(graph.teamUsageRepository),
         syncCliSessionIndex = graph.syncCliSessionIndex,
         // Detecção de sessão sem resposta: mora aqui porque a passada local
