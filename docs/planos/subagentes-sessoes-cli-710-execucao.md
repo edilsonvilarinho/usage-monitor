@@ -64,6 +64,7 @@ Cada linha é escrita no commit da atividade que descreve, com o comando executa
 |---|---|---|
 | A01 | Plano e cópia dos protótipos AY1/AZ1 | sem harness de teste; protótipos abertos no Chrome headless a 1400 px (`chrome --headless=new --screenshot`), console sem erro |
 | A02 | `agentId` no DTO, `cli_turns.agent_id` (insert com `COALESCE` no conflito), `INDEX_SCHEMA_VERSION` 5 relendo os arquivos (`current < 5` reseta `cli_session_files`) | vermelho: `LocalCliSessionDataSourceTest:385` `expected:<agent-abc> but was:<null>`; vermelho da migração: `expected:<agent-abc> but was:<null>` (índice na versão 4); verde: `gradlew.bat desktopTest --tests "com.usagemonitor.data.LocalCliSessionDataSourceTest" --tests "*ArchitectureRulesTest*"` 147 testes, 0 falhas |
+| A04 | Domain `CliSubagents.kt`: `subagentStateOf` (concluído > interrompido/sem escrita além de 5 min > executando), `cliSessionSubagentsOf` (turnos, tokens, custo com `unpricedTurnCount`, contexto máx. = maior `cacheReadTokens`, tempo ativo, início/fim, ordem início → `agentId`), parede = 1º ao último turno da sessão inteira; porta `SubagentMetadataSource` | vermelho: `CliSubagentsTest.kt:90` `expected:<FINISHED> but was:<RUNNING>` (12 de 13); vermelho da parede: `expected:<120000> but was:<60000>`; verde: `gradlew.bat desktopTest --tests "com.usagemonitor.domain.CliSubagentsTest" --tests "*ArchitectureRulesTest*"` 14 + 77 testes, 0 falhas |
 
 ## Problemas em aberto e riscos
 
