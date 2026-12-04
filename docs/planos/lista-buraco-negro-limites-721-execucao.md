@@ -43,6 +43,7 @@ Vermelho: `git show 0784031f -- src/desktopMain | git apply -R`, rodar, guardar 
 | ID | Comando | Resultado |
 |---|---|---|
 | A01 | `gh issue create` (#721) | issue aberta |
+| A02 | vermelho: `0784031f` revertido em `src/desktopMain` e `HudBlackHoleGeometryTest.kt`, `gradlew.bat desktopTest --tests "*HudBlackHoleBalloonTest*"` | 26 testes, 2 falhas: `AssertionError: linha estourou em cima do corpo do balão (#721, A02): 'Anthropic — Alfa': texto top=0.0 bottom=0.0; corpo top=358.0 bottom=410.0 padding=12.0 px` (a linha fica com altura 0); verde: `--tests "*HudBlackHoleBalloonTest*" --tests "*ArchitectureRulesTest*"` 26 + 41 + 13 + 23 testes, 0 falhas; sem linha de produção alterada, cobertura do diff não se aplica |
 
 ## Problemas em aberto e riscos
 
