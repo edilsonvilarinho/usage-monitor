@@ -43,6 +43,10 @@ com o app executando o cenário (captura de referência: balão "Sessões CLI ·
   a espiral entre cenas (regra do #686); trilha "Pulso de sonda" do `audio.py` em −14 LUFS, sem som de transição nem
   de abertura (#684), no lugar do drone de 55/82 Hz em −16 LUFS; prévia **sem API** (duração estimada, folha de
   contato e prévia jogável) e parada para o ok do dono antes de gastar voz.
+- Dono, 2026-12-04, ao ver a prévia ("as animações estão travadas"): demos de vídeo gravadas **sempre a 60 fps**, regra
+  registrada na skill. Medido antes: `frames.json` das 5 demos com quadros de 100 ms (10 fps) e cada `hold` como um
+  único quadro de 900–3000 ms, que congela órbita e disco (`SceneRecorder.FRAME_MILLIS = 100`, `hold` = 3 quadros + 1 longo).
+  A ajuda em GIF (`HelpMediaFormat.GIF`) não muda.
 
 ## Briefing das demos
 
@@ -79,6 +83,21 @@ mixagem; `scripts/make.mjs`, `preview` com `estimateDuration`).
    estimadas por caracteres (~13,5/s, medida do #633), `preview.html` jogável e folha de contato `sheet.jpg` dos quadros.
 4. `SKILL.md`: tabela de regras e passo a passo atualizados (prévia estimada → ok do dono → voz → render).
 
+## Briefing de 60 fps (A08, A09)
+
+**A08 — gravador (`src/desktopTest/.../screenshots/`).** Só no formato `FRAMES` (vídeo); o GIF da ajuda segue igual.
+1. Cadência de 60 fps: o relógio da cena avança 1/60 s exato por quadro; o `delayMillis` de cada quadro é a diferença
+   dos milissegundos arredondados acumulados (17, 17, 16…), para a soma bater com o tempo real da demo.
+2. `hold` grava quadros contínuos de 1/60 s pela duração inteira (a animação segue viva), e cada `hold` registra o
+   instante de início como passo: `steps.json` = `[{"atMillis": n}]` ao lado do `frames.json` (substitui "quadro longo ≥ 0,8 s").
+3. Quadros não ficam na memória: cada PNG vai para o disco quando é gerado, com codificação em paralelo numa fila
+   limitada (memória máxima independente da duração). Nomes `%04d.png`; `frames.json` mantém `[{file, delayMillis}]`.
+4. `recorder.frames` em memória continua para quem o usa (testes de primeiro quadro, GIF).
+
+**A09 — renderizador (`.claude/skills/usage-monitor-release-video/`).** `video.html` deixa de criar um `<img>` por quadro
+no setup: mantém só o quadro da vez e alguns adiante; `renderFrame(t)` espera a imagem decodificar antes de devolver
+(o `page.evaluate` do `render.mjs` aguarda a promessa); `frames.mjs` e o `%03d` da skill passam a `%04d`.
+
 ## Atividades
 
 | ID | Atividade | Camada |
@@ -90,6 +109,9 @@ mixagem; `scripts/make.mjs`, `preview` com `estimateDuration`).
 | A05 | Skill de release: abertura do #686, trilha de sonda −14 LUFS, prévia sem API | skill |
 | A06 | Roteiro, `social.json`, prévia aprovada | docs |
 | A07 | Voz, render PT/EN e `roteiro.md` | docs |
+| A08 | Gravador das demos de vídeo a 60 fps, contínuo, em fluxo para o disco | desktopTest |
+| A09 | Renderizador com carga sob demanda dos quadros | skill |
+| A10 | Regra "60 fps sempre" na skill e regravação das 5 demos | skill |
 
 ## Ponto de situação
 
