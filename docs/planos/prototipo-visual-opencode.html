@@ -506,13 +506,13 @@ table.dt td.num, table.dt th.num { text-align: right; }
 
 /* Legenda ordenável (#537): clica para ordenar a lista, sem caixa alta. A seta fica fora do fluxo, no vão à
    direita do rótulo, para ativar a coluna não mudar a largura. Só a coluna ativa mostra seta; no hover, uma fraca. */
-.colhead .sortable { position: relative; display: inline-flex; align-items: center; padding: 0; margin: 0;
+.colhead .sortable, th .sortable { position: relative; display: inline-flex; align-items: center; padding: 0; margin: 0;
   background: none; border: 0; font: inherit; letter-spacing: inherit; text-transform: none; white-space: nowrap;
   color: var(--muted); cursor: pointer; }
-.colhead .sortable .sa { position: absolute; left: 100%; margin-left: var(--s1); opacity: 0; font-style: normal; }
-.colhead .sortable:hover .sa { opacity: .4; }
-.colhead .sortable.active { color: var(--fg); }
-.colhead .sortable.active .sa { opacity: 1; }
+.colhead .sortable .sa, th .sortable .sa { position: absolute; left: 100%; margin-left: var(--s1); opacity: 0; font-style: normal; }
+.colhead .sortable:hover .sa, th .sortable:hover .sa { opacity: .4; }
+.colhead .sortable.active, th .sortable.active { color: var(--fg); }
+.colhead .sortable.active .sa, th .sortable.active .sa { opacity: 1; }
 
 /* Grades utilitárias */
 .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
@@ -2016,6 +2016,14 @@ própria tabela e não trazem a linha; o alerta na bandeja continua cobrindo as 
         <tr><td>Dev bloco de domínio</td><td>backend-dev</td><td>claude-opus-5-5</td><td>09:14–09:34</td><td class="num">17min</td><td class="num">64</td><td class="num">3,0 M</td><td class="num">US$ 2,30</td><td class="num">67k</td><td style="white-space:normal"><span class="st off">concluído</span></td></tr>
       </tbody>
     </table>
+    <div class="hstack wrap" style="margin-top:var(--s2)">
+      <span class="k">1–6 de 6</span>
+      <button class="btn ghost" type="button" disabled>Anterior</button>
+      <button class="btn ghost" type="button">Próxima</button>
+      <span class="sp" style="flex:1"></span>
+      <span class="k">Por página</span>
+      <div class="seg"><button type="button">5</button><button class="on" type="button" aria-pressed="true">10</button><button type="button">50</button><button type="button">100</button><button type="button">Tudo</button></div>
+    </div>
     <p class="note"><b>Risco:</b> orquestradora com contexto de 328k sem compactação; todos os subagentes em claude-opus-5-5, o modelo mais caro.</p>
 
     <div class="g2">

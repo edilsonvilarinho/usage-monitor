@@ -39,8 +39,8 @@ import com.usagemonitor.presentation.ui.components.AppLoadingState
 import com.usagemonitor.presentation.ui.components.AppModalRevealScope
 import com.usagemonitor.presentation.ui.components.AppErrorState
 import com.usagemonitor.presentation.ui.components.AppEmptyState
-import com.usagemonitor.presentation.ui.components.AppButton
-import com.usagemonitor.presentation.ui.components.AppButtonTone
+import com.usagemonitor.presentation.ui.components.AppPager
+import com.usagemonitor.presentation.ui.components.AppPagerTags
 import com.usagemonitor.presentation.ui.components.AppIconButton
 import com.usagemonitor.presentation.ui.components.AppMetricBlock
 import com.usagemonitor.presentation.ui.components.AppSegment
@@ -449,44 +449,24 @@ private fun BreakdownControls(
         // Botão de texto e não de ícone, como no protótipo: uma seta sozinha
         // entre um campo de filtro e um segmentado de ordem não diz de que ela é
         // a seta. O `‹` e o `›` ficam no rótulo, que é onde já cabem.
-        AppButton(
-            label = "‹ ${BreakdownLabels.previousPage(language)}",
-            onClick = { onPageChange(page.pageIndex - 1) },
-            enabled = page.hasPrevious,
-            tone = AppButtonTone.GHOST,
-            modifier = Modifier.testTag(BREAKDOWN_PREVIOUS_PAGE_TAG)
-        )
-
-        Text(
-            text = BreakdownLabels.pageSummary(page, language),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.testTag(BREAKDOWN_PAGE_SUMMARY_TAG)
-        )
-
-        AppButton(
-            label = "${BreakdownLabels.nextPage(language)} ›",
-            onClick = { onPageChange(page.pageIndex + 1) },
-            enabled = page.hasNext,
-            tone = AppButtonTone.GHOST,
-            modifier = Modifier.testTag(BREAKDOWN_NEXT_PAGE_TAG)
-        )
-
-        Text(
-            text = BreakdownLabels.pageSizeLabel(language),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        AppSegmentedControl(
-            options = BREAKDOWN_PAGE_SIZES.map { size ->
-                AppSegment(
-                    label = size.toString(),
-                    testTag = "$BREAKDOWN_PAGE_SIZE_TAG_PREFIX$size"
-                )
-            },
-            selectedIndex = BREAKDOWN_PAGE_SIZES.indexOf(pageSize).coerceAtLeast(0),
-            onSelect = { index -> onPageSizeChange(BREAKDOWN_PAGE_SIZES[index]) }
+        AppPager(
+            summary = BreakdownLabels.pageSummary(page, language),
+            canPrevious = page.hasPrevious,
+            canNext = page.hasNext,
+            previousLabel = "‹ ${BreakdownLabels.previousPage(language)}",
+            nextLabel = "${BreakdownLabels.nextPage(language)} ›",
+            onPrevious = { onPageChange(page.pageIndex - 1) },
+            onNext = { onPageChange(page.pageIndex + 1) },
+            pageSizeLabel = BreakdownLabels.pageSizeLabel(language),
+            pageSizes = BREAKDOWN_PAGE_SIZES,
+            pageSize = pageSize,
+            onPageSizeChange = { size -> if (size != null) onPageSizeChange(size) },
+            tags = AppPagerTags(
+                summary = BREAKDOWN_PAGE_SUMMARY_TAG,
+                previous = BREAKDOWN_PREVIOUS_PAGE_TAG,
+                next = BREAKDOWN_NEXT_PAGE_TAG,
+                pageSizePrefix = BREAKDOWN_PAGE_SIZE_TAG_PREFIX
+            )
         )
     }
 }

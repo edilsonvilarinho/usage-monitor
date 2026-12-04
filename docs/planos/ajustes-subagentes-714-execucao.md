@@ -53,6 +53,7 @@ no anel da HUD ficaram coladas ao anel e menores que o protótipo AZ1 aprovado.
 | A01 | Plano | docs |
 | A02 | Lista publica o índice existente antes de sincronizar | domain + presentation |
 | A03 | Tabela de agentes ordenável por coluna | presentation |
+| A05 | Primitiva stateless `AppPager` (`components/AppPager.kt`, tamanho `null` = "Tudo") extraída do resumo, que a adota com as mesmas opções e tags; tabela de agentes ordena e depois pagina (5, 10, 50, 100, Tudo; padrão 10; paginador só acima de 5; ordem ou tamanho volta à página 1); contrato `AppPager.prompt.md`, protótipo com o paginador e `th .sortable` no CSS | vermelho: `CliUsageBreakdownPageAllTest.kt:44` `AssertionError` (Tudo) e `CliSessionsScreenTest.kt:2047` `expected:<[agent-01, …, agent-05]> but was:<[agent-01, …, agent-07]>`; verde (frontend-dev): `gradlew.bat desktopTest --tests "com.usagemonitor.ui.CliSessionsScreenTest" --tests "*CliUsageBreakdown*" --tests "*ArchitectureRulesTest*"` 192 testes, 0 falhas (66 + 49 + 77) |
 | A04 | Luas de agente iguais ao AZ1 + docs da HUD | presentation + docs |
 | A05 | Tabela de agentes paginada (5/10/50/100/Tudo) com primitiva de paginador | presentation + docs |
 | A06 | Agentes do balão dentro da caixa "Sessões CLI", uma linha por agente com estado e tipo (AZ1) | presentation + docs |

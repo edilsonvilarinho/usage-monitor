@@ -125,7 +125,7 @@ fun pageOfBuckets(
     sort: BreakdownSort,
     descending: Boolean,
     pageIndex: Int,
-    pageSize: Int,
+    pageSize: Int?,
     unknownLabel: String
 ): BreakdownPage<CliUsageBucket> {
     val filtered = buckets.filter { bucket ->
@@ -145,7 +145,7 @@ fun pageOfTools(
     sort: BreakdownSort,
     descending: Boolean,
     pageIndex: Int,
-    pageSize: Int
+    pageSize: Int?
 ): BreakdownPage<CliToolUsage> {
     val filtered = tools.filter { tool -> matchesQuery(tool.toolName, query) }
 
@@ -189,9 +189,10 @@ private fun <T> paginate(
     sorted: List<T>,
     totalCount: Int,
     pageIndex: Int,
-    pageSize: Int
+    pageSize: Int?
 ): BreakdownPage<T> {
-    val safeSize = pageSize.coerceAtLeast(1)
+    // `null` é Tudo: uma página com a lista inteira, sem corte.
+    val safeSize = pageSize?.coerceAtLeast(1) ?: sorted.size.coerceAtLeast(1)
     val pageCount = if (sorted.isEmpty()) 1 else (sorted.size + safeSize - 1) / safeSize
     val safeIndex = pageIndex.coerceIn(0, pageCount - 1)
     val from = safeIndex * safeSize

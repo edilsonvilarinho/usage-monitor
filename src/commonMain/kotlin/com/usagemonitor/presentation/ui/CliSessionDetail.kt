@@ -181,6 +181,8 @@ internal fun CliSessionDetailSections(
 ) {
     val summary = detail.summary
     val agentSort = remember(summary.sessionId) { mutableStateOf<CliSubagentSort?>(null) }
+    val agentPage = remember(summary.sessionId) { mutableStateOf(0) }
+    val agentPageSize = remember(summary.sessionId) { mutableStateOf<Int?>(CLI_SUBAGENT_DEFAULT_PAGE_SIZE) }
 
     SessionHealthBanner(analytics = analytics, language = language)
 
@@ -192,7 +194,17 @@ internal fun CliSessionDetailSections(
             mainMaxContextTokens = analytics.contextPerTurn.maxOrNull(),
             language = language,
             sort = agentSort.value,
-            onSortChange = { next -> agentSort.value = next }
+            onSortChange = { next ->
+                agentSort.value = next
+                agentPage.value = 0
+            },
+            pageIndex = agentPage.value,
+            pageSize = agentPageSize.value,
+            onPageChange = { next -> agentPage.value = next },
+            onPageSizeChange = { size ->
+                agentPageSize.value = size
+                agentPage.value = 0
+            }
         )
     }
 

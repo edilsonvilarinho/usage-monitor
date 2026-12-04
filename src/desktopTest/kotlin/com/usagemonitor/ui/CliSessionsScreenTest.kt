@@ -39,6 +39,8 @@ import com.usagemonitor.domain.entity.CliSessionTurn
 import com.usagemonitor.domain.entity.SubagentState
 import com.usagemonitor.domain.entity.SubagentSummary
 import com.usagemonitor.presentation.ui.CliSessionAgentsSection
+import com.usagemonitor.presentation.ui.CLI_SUBAGENTS_NEXT_PAGE_TAG
+import com.usagemonitor.presentation.ui.CLI_SUBAGENTS_PAGE_SIZE_TAG_PREFIX
 import com.usagemonitor.presentation.CliSubagentSort
 import com.usagemonitor.presentation.ui.cliSubagentRowTag
 import androidx.compose.runtime.remember
@@ -2038,6 +2040,65 @@ class CliSessionsScreenTest {
         assertEquals(listOf("agent-quiet", "agent-heavy"), rowOrder())
         onNodeWithText("Tokens").performClick()
         assertEquals(listOf("agent-heavy", "agent-quiet"), rowOrder())
+    }
+
+    /** Detalhe: a tabela pagina de 5 em 5; "Próxima" mostra o 6º e "Tudo" mostra os 7 (A05 passo 2). */
+    @Test
+    fun `the agents table pages five rows and Tudo shows them all`() = runDesktopComposeUiTest {
+        val agents = (1..7).map { index -> agentFixture(id = "agent-0$index", tokens = index * 100L, startMillis = index * 1_000L) }
+
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                var pageIndex by remember { mutableStateOf(0) }
+                var pageSize by remember { mutableStateOf<Int?>(5) }
+                Box(modifier = Modifier.width(1200.dp).height(900.dp)) {
+                    CliSessionAgentsSection(
+                        subagents = CliSessionSubagents(agents = agents, wallMillis = 1_800_000L),
+                        mainMaxContextTokens = null,
+                        language = AppLanguage.PT,
+                        nowMillis = 1_785_579_000_000L,
+                        pageIndex = pageIndex,
+                        pageSize = pageSize,
+                        onPageChange = { next -> pageIndex = next },
+                        onPageSizeChange = { size -> pageSize = size }
+                    )
+                }
+            }
+        }
+
+        assertEquals(listOf("agent-01", "agent-02", "agent-03", "agent-04", "agent-05"), shownAgentIds())
+        onNodeWithTag(CLI_SUBAGENTS_NEXT_PAGE_TAG).performClick()
+        assertEquals(listOf("agent-06", "agent-07"), shownAgentIds())
+        onNodeWithTag("${CLI_SUBAGENTS_PAGE_SIZE_TAG_PREFIX}all").performClick()
+        assertEquals((1..7).map { index -> "agent-0$index" }, shownAgentIds())
+    }
+
+    /** Detalhe: com até cinco agentes não há paginador. */
+    @Test
+    fun `five agents or fewer show no agents pager`() = runDesktopComposeUiTest {
+        val agents = (1..5).map { index -> agentFixture(id = "agent-0$index", tokens = index * 100L, startMillis = index * 1_000L) }
+
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                Box(modifier = Modifier.width(1200.dp).height(700.dp)) {
+                    CliSessionAgentsSection(
+                        subagents = CliSessionSubagents(agents = agents, wallMillis = 1_800_000L),
+                        mainMaxContextTokens = null,
+                        language = AppLanguage.PT,
+                        nowMillis = 1_785_579_000_000L
+                    )
+                }
+            }
+        }
+
+        onNodeWithTag(CLI_SUBAGENTS_NEXT_PAGE_TAG).assertDoesNotExist()
+    }
+
+    /** Ids dos agentes com linha na tela; a tabela não é lazy, então a ausência se checa por nó. */
+    private fun ComposeUiTest.shownAgentIds(): List<String> {
+        return (1..7).map { index -> "agent-0$index" }.filter { agentId ->
+            onAllNodesWithTag(cliSubagentRowTag(agentId)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
     }
 
     /** Ordem vertical das linhas de agente na tela, pela posição do nó no root. */
