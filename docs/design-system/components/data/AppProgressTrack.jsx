@@ -24,7 +24,7 @@ export function AppProgressTrack({ percent = 0, level = 'neutral', color, label,
     >
       <span style={{ display: 'block', height: '100%', width: p + '%', background: color || LEVELS[level] || LEVELS.neutral, transition: 'width var(--spring-gentle), background var(--dur-select) var(--ease)' }} />
       {m != null && (
-        <span aria-hidden="true" style={{ position: 'absolute', top: -1, bottom: -1, left: `calc(${m}% - 1px)`, width: 2, background: 'var(--fg)' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', top: -1, bottom: -1, left: `calc(${m}% - 1px)`, width: 2, background: m < p ? 'var(--bg)' : 'var(--fg)' }} />
       )}
     </div>
   );

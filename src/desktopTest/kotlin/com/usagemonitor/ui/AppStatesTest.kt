@@ -13,6 +13,7 @@ import com.usagemonitor.presentation.ui.components.AppStateCrossfade
 import com.usagemonitor.presentation.ui.theme.AppMotion
 import com.usagemonitor.presentation.ui.components.AppExpandable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -34,6 +35,7 @@ import com.usagemonitor.presentation.ui.components.AppStatusIndicator
 import com.usagemonitor.presentation.ui.components.AppTone
 import com.usagemonitor.presentation.ui.theme.AppMotionPolicy
 import com.usagemonitor.presentation.ui.theme.AppTheme
+import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -204,6 +206,40 @@ class AppStatesTest {
         assertTrue(columns.isNotEmpty(), "A marca não pintou nada")
         assertTrue(columns.all { x -> x in (expected - 2)..(expected + 2) }, "Colunas pintadas: $columns")
         assertEquals(TRACK_HEIGHT_PX, rows.size, "Linhas pintadas: $rows")
+    }
+
+    /**
+     * A marca dentro do preenchimento (#708) tem de se ver sobre ele: o pixel da
+     * marca contrasta no mínimo 3:1 com o pixel do preenchimento logo ao lado.
+     * A marca de 2dp em `0.4` ocupa as colunas 119 e 120; a coluna 117 é fill puro.
+     */
+    @Test
+    fun `a marca de ritmo dentro do preenchimento contrasta 3 para 1 com ele`() {
+        val pixels = renderTrack(uiScalePercent = 100, fraction = 0.8f, marker = 0.4f)
+        val markerX = (TRACK_WIDTH_DP * 0.4f).toInt()
+        val fillX = markerX - 3
+        val y = TRACK_HEIGHT_PX / 2
+
+        val ratio = contrastRatio(pixels[markerX, y], pixels[fillX, y])
+
+        assertTrue(ratio >= 3.0, "Marca com razão $ratio sobre o preenchimento (mínimo 3.0)")
+    }
+
+    private fun contrastRatio(a: Color, b: Color): Double {
+        val first = relativeLuminance(a)
+        val second = relativeLuminance(b)
+        val lighter = maxOf(first, second)
+        val darker = minOf(first, second)
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    private fun relativeLuminance(color: Color): Double {
+        fun linearize(channel: Double): Double {
+            return if (channel <= 0.03928) channel / 12.92 else ((channel + 0.055) / 1.055).pow(2.4)
+        }
+        return 0.2126 * linearize(color.red.toDouble()) +
+            0.7152 * linearize(color.green.toDouble()) +
+            0.0722 * linearize(color.blue.toDouble())
     }
 
     /**

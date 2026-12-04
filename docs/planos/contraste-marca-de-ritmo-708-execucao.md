@@ -43,6 +43,7 @@ Cada linha é escrita no commit da atividade que descreve, com o comando executa
 | Atividade | Alteração | Comando e resultado |
 |---|---|---|
 | A01 | Plano criado. | Sem harness de teste; validado pela medição `node contrast.mjs` → `26 presets; worst 4.65`. |
+| A02 | `paceMarkerColor` (maior contraste WCAG entre `onSurface` e `background`), marca em dois trechos, `PaceMarkerContrastTest` (26 presets × 5 tons + trilho + anel), teste de pixel em `AppStatesTest`; contrato `AppProgressTrack.prompt.md`/`.jsx` e protótipo com `.track > b.on-fill`. | Vermelho (stub devolve `light`): `gradlew.bat desktopTest --tests "*PaceMarkerContrastTest*" --tests "*AppStatesTest*"` → `Marca de ritmo com razão 1.80 sobre tom NEUTRAL no preset OBSIDIANA_DARK (mínimo 3.0)`; `Marca com razão 2.70 sobre o preenchimento (mínimo 3.0)`. Verde: mesmo comando + `*ArchitectureRulesTest*` → 2/2, 14/14, 41/41, 0 falhas. |
 
 ## Problemas em aberto e riscos
 

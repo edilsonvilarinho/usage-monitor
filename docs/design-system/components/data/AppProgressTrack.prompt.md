@@ -9,7 +9,8 @@ the quota window already elapsed — where the fill would sit if the quota were 
 until the reset. Fill past the marker means ahead of pace. It is painted over the fill, never animated
 (it is the clock), and it is omitted when the source does not report the window start or has no reset
 (prepaid balance). The marker is position only: the row states it in text through the quota tooltip
-("Janela decorrida: 42%") and the track's accessible state description.
+("Janela decorrida: 42%") and the track's accessible state description. Its colour is per segment: the more contrasting (≥ 3:1) of
+foreground and background against what lies beneath it, so `background` over the fill and `foreground` over the track (#708).
 
 ```jsx
 <AppProgressTrack percent={68} level="warn" marker={42} label="Sessão 5h" />

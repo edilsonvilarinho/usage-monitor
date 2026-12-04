@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -176,7 +177,9 @@ fun AppStatusIndicator(
  * **[marker] é a marca de ritmo** (issue #327): um traço de [MARKER_WIDTH] na
  * altura inteira do trilho, na fração da janela já decorrida. É pintado por
  * `drawWithContent` antes do padding, então ocupa os 4dp e não os 2dp internos,
- * e fica por cima do preenchimento. Não anda por mola: é o relógio, e ele não
+ * e fica por cima do preenchimento. A cor sai de [paceMarkerColor] por trecho:
+ * contra o preenchimento à esquerda da borda dele, contra o trilho vazio à direita.
+ * Não anda por mola: é o relógio, e ele não
  * salta. Quem passa a marca é responsável por dizer em texto o que ela é.
  */
 @Composable
@@ -196,7 +199,9 @@ fun AppProgressTrack(
         animationSpec = appTween(AppMotion.normal),
         label = "appProgressTone"
     )
-    val markerColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val pageColor = MaterialTheme.colorScheme.background
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -210,7 +215,20 @@ fun AppProgressTrack(
                 if (marker != null) {
                     val width = MARKER_WIDTH.toPx()
                     val x = (size.width * marker.coerceIn(0f, 1f) - width / 2f).coerceIn(0f, size.width - width)
-                    drawRect(color = markerColor, topLeft = Offset(x, 0f), size = Size(width, size.height))
+                    // A borda do preenchimento fica dentro do padding; o trecho à esquerda dela sai do preenchimento.
+                    val border = AppBorderWidth.toPx()
+                    val edge = border + safe * (size.width - 2f * border)
+                    val onFill = (edge - x).coerceIn(0f, width)
+                    drawRect(
+                        color = paceMarkerColor(fill, onSurfaceColor, pageColor),
+                        topLeft = Offset(x, 0f),
+                        size = Size(onFill, size.height)
+                    )
+                    drawRect(
+                        color = paceMarkerColor(trackColor, onSurfaceColor, pageColor),
+                        topLeft = Offset(x + onFill, 0f),
+                        size = Size(width - onFill, size.height)
+                    )
                 }
             }
             .padding(AppBorderWidth)
@@ -237,6 +255,20 @@ private const val PROGRESS_VISIBILITY_THRESHOLD = 0.001f
 
 /** Largura da marca de ritmo: com 1dp ela sumia ao lado do limite do preenchimento. */
 private val MARKER_WIDTH = 2.dp
+
+/**
+ * Cor da marca de ritmo sobre [under]: entre os dois candidatos, o de maior
+ * contraste WCAG, para a marca ficar legível sobre o preenchimento ou o trilho.
+ */
+internal fun paceMarkerColor(under: Color, light: Color, dark: Color): Color =
+    if (contrastAgainst(light, under) >= contrastAgainst(dark, under)) light else dark
+
+/** Razão de contraste WCAG entre [color] e [under], sempre igual ou maior que 1. */
+private fun contrastAgainst(color: Color, under: Color): Float {
+    val first = color.luminance()
+    val second = under.luminance()
+    return (maxOf(first, second) + 0.05f) / (minOf(first, second) + 0.05f)
+}
 
 /**
  * Aviso: barra de severidade, título, descrição e ação.
