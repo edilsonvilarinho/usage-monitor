@@ -5,6 +5,9 @@ import com.usagemonitor.CURRENT_APP_VERSION
 import com.usagemonitor.AppShellActions
 import com.usagemonitor.HudAccountActions
 import com.usagemonitor.domain.entity.SessionPulse
+import com.usagemonitor.domain.entity.SubagentState
+import com.usagemonitor.domain.entity.SubagentSummary
+import androidx.compose.ui.test.hasText
 import com.usagemonitor.HUD_EMOJI_BADGE_OVERSHOOT
 import com.usagemonitor.presentation.ui.HUD_ACCOUNT_EMOJI_TEST_TAG
 import com.usagemonitor.presentation.ui.HUD_REORDER_HOLD_MILLIS
@@ -17,6 +20,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.performSemanticsAction
@@ -2188,6 +2192,36 @@ class HudNotchTest {
         shown = accounts.first().copy(sessionSignals = emptyList())
         waitForIdle()
         onNodeWithTag(HUD_BALLOON_SESSION_SIGNALS_TAG).assertDoesNotExist()
+    }
+
+    /**
+     * Agentes em execução ficam dentro da caixa "Sessões CLI" (protótipo AZ1), mesmo sem
+     * sinal de sessão: "executando" e o tipo são textos próprios, filhos da caixa.
+     */
+    @Test
+    fun `o balao põe os agentes em execucao dentro da caixa Sessões CLI`() = runDesktopComposeUiTest {
+        val agent = SubagentSummary(
+            agentId = "agent-1", description = null, agentType = "frontend-dev", model = null,
+            turnCount = 3, totalTokens = 1_000L, costMicros = 0L, unpricedTurnCount = 0,
+            maxContextTokens = 100L, activeMillis = 43 * 60_000L, startMillis = 0L, endMillis = 0L,
+            lastWriteMillis = 0L, state = SubagentState.RUNNING
+        )
+        setContent {
+            AppTheme(isDark = true) {
+                Box(modifier = Modifier.width(HUD_BALLOON_WIDTH - HUD_BALLOON_PADDING * 2)) {
+                    HudAccountBalloonContent(
+                        account = accounts.first().copy(sessionSignals = emptyList(), runningAgents = listOf(agent)),
+                        language = AppLanguage.PT
+                    )
+                }
+            }
+        }
+        onNodeWithText("Sessões CLI").assertIsDisplayed()
+        onNodeWithTag(HUD_BALLOON_SESSION_SIGNALS_TAG).assert(hasAnyDescendant(hasText("executando")))
+            .assertIsDisplayed()
+        onNodeWithTag(HUD_BALLOON_SESSION_SIGNALS_TAG).assert(hasAnyDescendant(hasText("frontend-dev")))
+        onNodeWithTag(HUD_BALLOON_SESSION_SIGNALS_TAG).assert(hasAnyDescendant(hasText("43min ativo")))
+            .assertIsDisplayed()
     }
 
     /**

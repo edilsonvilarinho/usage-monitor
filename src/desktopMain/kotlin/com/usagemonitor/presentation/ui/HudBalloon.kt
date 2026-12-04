@@ -56,9 +56,7 @@ import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.isObservedActivitySource
 import com.usagemonitor.HUD_WORD_LINE
 import com.usagemonitor.hudBalloonHeight
-import com.usagemonitor.hudRunningAgentsBlockHeight
 import com.usagemonitor.hudQuotaRuns
-import com.usagemonitor.hudSessionBannerHeight
 import com.usagemonitor.presentation.ui.components.AppBanner
 import com.usagemonitor.presentation.ui.components.AppButton
 import com.usagemonitor.presentation.ui.components.AppProgressTrack
@@ -373,26 +371,10 @@ internal fun HudAccountBalloonContent(
                 )
             }
         }
-        // Sinais de sessão CLI (issue #265), depois das cotas: são da conta, mas
-        // não são cota, e a palavra do cabeçalho continua sendo só do risco dela.
-        if (account.sessionSignals.isNotEmpty()) {
+        // Caixa "Sessões CLI": sinais de sessão e, abaixo, os agentes em execução. Depois das cotas: é da conta, não é cota.
+        if (account.sessionSignals.isNotEmpty() || account.runningAgents.isNotEmpty()) {
             Spacer(Modifier.height(HUD_BALLOON_SECTION_GAP))
-            // F10: um aviso, como o da atualização no balão da engrenagem. O tom
-            // do pior sinal fica só na barra de 2dp; a frase de cada sinal diz o
-            // que ele é, uma por linha.
-            AppBanner(
-                title = if (language == AppLanguage.PT) "Sessões CLI" else "CLI sessions",
-                description = account.sessionSignals.joinToString("\n") { signal -> signal.text },
-                tone = hudSessionSignalsTone(account.sessionSignals),
-                modifier = Modifier
-                    .height(hudSessionBannerHeight(account.sessionSignals.size))
-                    .testTag(HUD_BALLOON_SESSION_SIGNALS_TAG)
-            )
-        }
-        // Agentes em execução da conta: cabeçalho, até três agentes e o "+N", depois da sessão.
-        hudRunningAgentLines(account.runningAgents, language)?.let { lines ->
-            Spacer(Modifier.height(HUD_BALLOON_SECTION_GAP))
-            HudRunningAgentsBlock(lines, hudRunningAgentsBlockHeight(account.runningAgents.size))
+            HudBalloonSessionBox(signals = account.sessionSignals, runningAgents = account.runningAgents, language = language)
         }
         account.detailLine?.let { detail ->
             Spacer(Modifier.height(HUD_BALLOON_SECTION_GAP))
@@ -666,24 +648,3 @@ private fun bankedResetsLabel(count: Int, language: AppLanguage): String = when 
     else -> localized(language, "$count disponíveis", "$count available")
 }
 
-/** Linhas dos agentes em execução: altura fixa, uma linha de [HUD_WORD_LINE] por linha visível. */
-@Composable
-private fun HudRunningAgentsBlock(lines: HudRunningAgentLines, height: Dp) {
-    Column(Modifier.height(height).testTag(HUD_BALLOON_RUNNING_AGENTS_TAG)) {
-        HudRunningAgentText(lines.header)
-        lines.rows.forEach { row -> HudRunningAgentText(row) }
-        lines.moreLine?.let { more -> HudRunningAgentText(more) }
-    }
-}
-
-@Composable
-private fun HudRunningAgentText(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.height(HUD_WORD_LINE)
-    )
-}

@@ -44,7 +44,11 @@ no anel da HUD ficaram coladas ao anel e menores que o protótipo AZ1 aprovado.
 - A06 (pedido do dono, 2026-12-04): o balão diverge do AZ1 (`az.html:393-413`, CSS `:89-92`): hoje o bloco fica fora
   da caixa "Sessões CLI" e cada agente é uma linha mono achatada e truncada (`HudBalloon.kt:392-395,671-690`). Alvo: dentro
   da caixa, cabeçalho sans, linha por agente com filete, estado no tom info e subtítulo mono "tipo · N min ativo".
-- A04: valores do AZ1 em dp, proporcionais ao tamanho do anel (minimizado escala junto).
+- A04: valores do AZ1 em dp, proporcionais ao tamanho do anel (minimizado escala junto). Conta minimizada (pedido do
+  dono, 2026-12-04): o glifo de 22 dp (`HudBlackHoleOrbit.kt:13`) desenha a lua na borda (órbita = 11 dp), raio 3 dp e
+  número em `labelSmall` 10 sp `hot` sobre lua `hot` (`HudBlackHoleOrbitGlyphs.kt:77,203,241`); o AZ1-m4
+  (`az-minimizada.html:165,280-282`) põe a lua 5 dp fora do anel (órbita 19 para anel de raio 14), raio 3,6, número
+  mono 600 6,5 px em `core` (`surface` no claro) e lua `dust` no claro.
 
 ## Atividades
 
@@ -54,6 +58,7 @@ no anel da HUD ficaram coladas ao anel e menores que o protótipo AZ1 aprovado.
 | A02 | Lista publica o índice existente antes de sincronizar | domain + presentation |
 | A03 | Tabela de agentes ordenável por coluna | presentation |
 | A05 | Primitiva stateless `AppPager` (`components/AppPager.kt`, tamanho `null` = "Tudo") extraída do resumo, que a adota com as mesmas opções e tags; tabela de agentes ordena e depois pagina (5, 10, 50, 100, Tudo; padrão 10; paginador só acima de 5; ordem ou tamanho volta à página 1); contrato `AppPager.prompt.md`, protótipo com o paginador e `th .sortable` no CSS | vermelho: `CliUsageBreakdownPageAllTest.kt:44` `AssertionError` (Tudo) e `CliSessionsScreenTest.kt:2047` `expected:<[agent-01, …, agent-05]> but was:<[agent-01, …, agent-07]>`; verde (frontend-dev): `gradlew.bat desktopTest --tests "com.usagemonitor.ui.CliSessionsScreenTest" --tests "*CliUsageBreakdown*" --tests "*ArchitectureRulesTest*"` 192 testes, 0 falhas (66 + 49 + 77) |
+| A06 | Balão: uma caixa "Sessões CLI" (`HudBalloonAgents.kt`, `appSurfaceBlock`) com sinais e, abaixo, os agentes em execução; função pura devolve título/estado/subtítulo por agente (`HudRunningAgents.kt`); cabeçalho e título em `bodySmall` com linha de 17 dp (`HUD_BALLOON_BODY_LINE`), estado em `INFO`, subtítulo mono 14 dp, filete `outline`; altura `17 + 31·n (+14 com "+N")` somada no balão e na geometria observada; `HudBalloon.kt` 689 → 650 linhas; teto `INLINE_LANGUAGE_CHECKS_CEILING` 691 → 690; `hud-notch.md` e protótipo | vermelho: `HudRunningAgentsTest` 7 de 11 (`expected:<[HudRunningAgentRow(title=Dev…)]> but was:<[]>`), `HudNotchGeometryAgentsTest` `expected:<72.0.dp> but was:<44.0.dp>` e depois `:90` (17 + 31·n), `HudNotchTest.kt:2202` (sem caixa só com agentes); verde (frontend-dev): `gradlew.bat desktopTest --tests "*HudRunningAgentsTest*" --tests "*HudNotchGeometry*" --tests "*HudNotchTest*" --tests "*HudBlackHole*" --tests "*ArchitectureRulesTest*"` 338 testes, 0 falhas |
 | A04 | Luas de agente iguais ao AZ1 + docs da HUD | presentation + docs |
 | A05 | Tabela de agentes paginada (5/10/50/100/Tudo) com primitiva de paginador | presentation + docs |
 | A06 | Agentes do balão dentro da caixa "Sessões CLI", uma linha por agente com estado e tipo (AZ1) | presentation + docs |

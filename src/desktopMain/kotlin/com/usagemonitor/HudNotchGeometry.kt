@@ -245,6 +245,9 @@ internal val HUD_BALLOON_TAIL_BASE = 26.dp
 internal val HUD_BALLOON_HEADER = 24.dp
 internal val HUD_BALLOON_SECTION_GAP = 10.dp
 internal val HUD_BALLOON_QUOTA_TITLE = 16.dp
+
+/** Linha de corpo (bodySmall, lineHeight 17 sp): cabeçalho do bloco de agentes e título + estado de cada agente. */
+internal val HUD_BALLOON_BODY_LINE = 17.dp
 internal val HUD_BALLOON_BAR_ROW = 12.dp
 internal val HUD_BALLOON_QUOTA_DETAIL = 14.dp
 internal val HUD_BALLOON_GROUP_HEADER = 16.dp
@@ -270,12 +273,10 @@ internal fun hudBalloonHeight(account: HudAccount, maxHeight: Dp = Dp.Infinity):
                 HUD_BALLOON_QUOTA_BLOCK * run.quotas.size + HUD_BALLOON_SECTION_GAP * (run.quotas.size - 1)
         }
     }
-    // Os sinais de sessão (issue #265), num aviso desde o F10.
-    if (account.sessionSignals.isNotEmpty()) {
-        height += HUD_BALLOON_SECTION_GAP + hudSessionBannerHeight(account.sessionSignals.size)
-    }
-    if (account.runningAgents.isNotEmpty()) {
-        height += HUD_BALLOON_SECTION_GAP + hudRunningAgentsBlockHeight(account.runningAgents.size)
+    // A caixa "Sessões CLI" (sinais e agentes) é uma só: a mesma função que o balão usa para desenhá-la.
+    val sessionBox = hudSessionBoxHeight(account.sessionSignals.size, account.runningAgents.size)
+    if (sessionBox > 0.dp) {
+        height += HUD_BALLOON_SECTION_GAP + sessionBox
     }
     if (account.detailLine != null) {
         height += HUD_BALLOON_SECTION_GAP + HUD_BALLOON_FOOTER
@@ -293,13 +294,34 @@ internal fun hudBalloonHeight(account: HudAccount, maxHeight: Dp = Dp.Infinity):
  * O aviso dos sinais de sessão no balão da conta (F10): o mesmo `AppBanner` do
  * aviso de atualização, título numa linha e um sinal por linha de detalhe.
  */
-internal fun hudSessionBannerHeight(signals: Int): Dp = 8.dp * 2 + 16.dp + 17.dp * signals
 
-/** Bloco de agentes em execução no balão: título mais uma linha por agente visível e uma linha de "+N". */
+/** Padding interno da caixa "Sessões CLI" e altura de cada linha de sinal. */
+internal val HUD_SESSION_BOX_PADDING = 8.dp
+internal val HUD_SESSION_SIGNAL_LINE = 17.dp
+
+internal fun hudSessionBannerHeight(signals: Int): Dp = HUD_SESSION_BOX_PADDING * 2 + HUD_BALLOON_QUOTA_TITLE + HUD_SESSION_SIGNAL_LINE * signals
+
+/**
+ * Altura da caixa "Sessões CLI": título, os sinais (se houver) e, abaixo, o bloco de agentes (se houver).
+ * Única fonte: o balão e `hudObservedFixedHeight` somam esta função.
+ */
+internal fun hudSessionBoxHeight(signalCount: Int, agentCount: Int): Dp {
+    if (signalCount <= 0 && agentCount <= 0) return 0.dp
+    val head = if (signalCount > 0) hudSessionBannerHeight(signalCount) else HUD_SESSION_BOX_PADDING * 2 + HUD_BALLOON_QUOTA_TITLE
+    if (agentCount <= 0) return head
+    val inner = if (signalCount > 0) AppSpacing.sm else 0.dp
+    return head + inner + hudRunningAgentsBlockHeight(agentCount)
+}
+
+/**
+ * Bloco de agentes em execução no balão: cabeçalho, duas linhas por agente visível (título e
+ * estado; subtítulo) e a linha de "+N" quando há agente oculto. Única fonte de altura do bloco.
+ */
 internal fun hudRunningAgentsBlockHeight(agentCount: Int): Dp {
     if (agentCount <= 0) return 0.dp
-    val rows = minOf(agentCount, HUD_RUNNING_AGENT_ROWS) + if (agentCount > HUD_RUNNING_AGENT_ROWS) 1 else 0
-    return HUD_BALLOON_QUOTA_TITLE + HUD_WORD_LINE * rows
+    val visible = minOf(agentCount, HUD_RUNNING_AGENT_ROWS)
+    val moreLine = if (agentCount > HUD_RUNNING_AGENT_ROWS) HUD_WORD_LINE else 0.dp
+    return HUD_BALLOON_BODY_LINE + (HUD_BALLOON_BODY_LINE + HUD_WORD_LINE) * visible + moreLine
 }
 
 /** As linhas do balão da engrenagem. */

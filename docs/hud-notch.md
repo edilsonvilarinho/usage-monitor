@@ -472,7 +472,7 @@ linhas que ele substituiu. `HudEdge` é enum novo.
   `SINGLE_COUNT` (AZ1-m4 · lua única com número): uma lua só, com a contagem da conta, em trânsito e
   em cada membro que orbita o buraco negro; o anel central de 40dp não mostra nada e não soma as
   contas. A faixa recolhida de 10dp não tem indicador. A descrição do glifo ganha "· N agentes em
-  execução", e o balão da sessão lista "N agentes em paralelo" e até três agentes. Protótipos:
+  execução", e a caixa "Sessões CLI" lista "N agentes em paralelo" e até três agentes, em linhas (AZ1): cabeçalho em corpo (`HUD_BALLOON_BODY_LINE`, 17 dp); por agente, um filete de 2 dp na cor `outline`, título e estado em corpo (17 dp, estado em `INFO`) e subtítulo em mono (14 dp, `onSurfaceVariant`); "+N" em mono (14 dp). Altura do bloco: `hudRunningAgentsBlockHeight(n)` = 17 + 31 por agente visível (+ 14 com "+N"). Cores e alturas são as do protótipo AZ1 (`docs/planos/issue-710-visual/az.html`). Protótipos:
   `docs/planos/prototipo-visual-opencode.html` (faixa e balão) e
   `docs/planos/issue-710-visual/az-minimizada.html` (minimizada).
 - **Sessão ativa e atenção são movimento contínuo, atrás da política**: o arco fino que gira **em

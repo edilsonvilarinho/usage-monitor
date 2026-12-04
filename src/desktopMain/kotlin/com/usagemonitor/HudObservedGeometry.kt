@@ -18,8 +18,8 @@ private fun hudObservedFixedHeight(account: HudAccount): Dp {
         HUD_BALLOON_SECTION_GAP * 3 + HUD_OBSERVED_NOTE_HEIGHT + HUD_BALLOON_ACTIONS +
         HUD_OBSERVED_UNIT_HEIGHT + AppSpacing.sm + HUD_OBSERVED_TABLE_HEADER_HEIGHT
     if (account.detailLine != null) height += HUD_BALLOON_SECTION_GAP + HUD_BALLOON_FOOTER
-    if (account.sessionSignals.isNotEmpty()) height += HUD_BALLOON_SECTION_GAP + hudSessionBannerHeight(account.sessionSignals.size)
-    if (account.runningAgents.isNotEmpty()) height += HUD_BALLOON_SECTION_GAP + hudRunningAgentsBlockHeight(account.runningAgents.size)
+    val sessionBox = hudSessionBoxHeight(account.sessionSignals.size, account.runningAgents.size)
+    if (sessionBox > 0.dp) height += HUD_BALLOON_SECTION_GAP + sessionBox
     return height
 }
 
