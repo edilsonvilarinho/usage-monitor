@@ -20,6 +20,8 @@ import kotlin.time.Clock
  */
 internal class ConfigHooks(
     val refreshSource: (ApiSource) -> Unit = {},
+    /** Chave trocada: descarta a leitura da fonte e a coleta de novo. */
+    val discardReadingAndRefresh: (ApiSource) -> Unit = {},
     /** O time mudou: o envio sai na hora, para o apelido e o vínculo chegarem logo. */
     val teamChanged: () -> Unit = {},
     /** Um ajuste de [ConfigKeys] mudou: quem guarda o valor em memória o relê. */
@@ -82,10 +84,11 @@ internal class ConfigApplier(
     private fun setApiKey(change: ConfigChange.SetApiKey): ConfigOutcome {
         val source = keySourceOf(change.source) ?: return ConfigOutcome.Refused(ConfigRefusals.UNKNOWN_SOURCE, change.source)
         val apiKey = change.apiKey.trim()
+        val previous = store.apiKeySettings.value.forSource(source)
         store.apiKeyDataSource.save(source, apiKey)
         store.apiKeySettings.update { current -> current.withKey(source, apiKey) }
         persistEnabledApis(store, store.enabledApis.value + source)
-        hooks.refreshSource(source)
+        if (apiKey != previous) hooks.discardReadingAndRefresh(source) else hooks.refreshSource(source)
         return ConfigOutcome.Applied()
     }
 

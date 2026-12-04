@@ -46,7 +46,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -221,6 +220,7 @@ class DashboardViewModel(
     private val cachedErrorsByTarget = mutableMapOf<UsageTargetKey, UiApiError>()
     private val cachedRiskByTarget = mutableMapOf<UsageTargetKey, Map<QuotaSeriesKey, QuotaRiskSummary>>()
     private val cachedSpikeByTarget = mutableMapOf<UsageTargetKey, List<UsageSpike>>()
+    private val sourceGenerations = SourceReadingGenerations()
     private val sourceFetchSemaphore = Semaphore(config.maxConcurrentSourceFetches.coerceAtLeast(1))
     private val pollWakeUpSignal = Channel<Unit>(capacity = Channel.CONFLATED)
     private val initialFetchCancelled = AtomicBoolean(false)
@@ -469,6 +469,7 @@ class DashboardViewModel(
             coroutineScope {
                 effectiveTargets.map { target ->
                     async {
+                        val generation = stateMutex.withLock { sourceGenerations.of(target.source) }
                         // Contas Anthropic devidas juntas saem espaçadas: rajada nos
                         // endpoints de uso e de token é o que o ai-usagebar viu virar 429.
                         val order = anthropicOrder[target] ?: 0
@@ -482,7 +483,7 @@ class DashboardViewModel(
                         }
                         // Cada fonte entra na tela quando chega (issue #269): antes a
                         // mais lenta segurava todas até o `awaitAll`.
-                        applyFetchResult(target, result, snapshotCapturedAt)
+                        applyFetchResult(target, result, snapshotCapturedAt, generation)
                     }
                 }.awaitAll()
             }
@@ -499,7 +500,7 @@ class DashboardViewModel(
     }
 
     /** O resultado de um alvo, aplicado e publicado sozinho. */
-    private suspend fun applyFetchResult(target: UsageTargetKey, result: Result<ApiUsageStats>, capturedAt: Instant) {
+    private suspend fun applyFetchResult(target: UsageTargetKey, result: Result<ApiUsageStats>, capturedAt: Instant, generation: Long) {
         var stats: ApiUsageStats? = null
         var error: UiApiError? = null
         result
@@ -512,7 +513,7 @@ class DashboardViewModel(
                     historyMutex.withLock {
                         // Falha do histórico não pode degradar a coleta principal.
                         recordUsageSnapshot(fetched, capturedAt)
-                        refreshHistoryDerivedState(target, fetched, capturedAt)
+                        refreshHistoryDerivedState(target, fetched, capturedAt, generation = generation)
                     }
                 } else {
                     error = failures.handle(target, IllegalStateException("A resposta do Codex não trouxe nenhuma janela utilizável."))
@@ -523,7 +524,7 @@ class DashboardViewModel(
         stateMutex.withLock {
             val latestEnabledTargets = enabledTargets()
             pruneDisabledTargets(latestEnabledTargets)
-            if (target in latestEnabledTargets) {
+            if (target in latestEnabledTargets && sourceGenerations.of(target.source) == generation) {
                 applyTargetOutcome(target, stats, error, capturedAt)
             }
             publishUiState(latestEnabledTargets)
@@ -557,6 +558,19 @@ class DashboardViewModel(
         viewModelScope.launch {
             requestFetch(targets = enabledTargets())
             updates.checkForUpdate()
+        }
+    }
+
+    /** Troca de chave de API: a leitura da fonte sai do cache e a coleta dela roda de novo. */
+    fun discardReadingAndRefresh(source: ApiSource) {
+        viewModelScope.launch {
+            stateMutex.withLock {
+                sourceGenerations.bump(source)
+                pruneDisabledTargets(enabledTargets().filterNotTo(linkedSetOf()) { target -> target.source == source })
+                publishUiState(enabledTargets())
+            }
+            persistDashboardCache(allowEmpty = true)
+            requestFetch(enabledTargets().filterTo(linkedSetOf()) { target -> target.source == source }, preserveDataOnFailure = true)
         }
     }
 
@@ -657,26 +671,19 @@ class DashboardViewModel(
     }
 
     private fun markRefreshing(targets: Set<UsageTargetKey>, refreshing: Boolean) {
-        _refreshingTargets.update { current ->
-            if (refreshing) {
-                current + targets
-            } else {
-                current - targets
-            }
-        }
-        _refreshingSources.value = _refreshingTargets.value.mapTo(linkedSetOf()) { target -> target.source }
+        markRefreshingTargets(_refreshingTargets, _refreshingSources, targets, refreshing)
     }
 
     private fun enabledTargets(): Set<UsageTargetKey> = targetFetcher.enabledTargets(enabledApis.value)
 
-    private suspend fun persistDashboardCache() {
+    private suspend fun persistDashboardCache(allowEmpty: Boolean = false) {
         val cacheUseCase = saveDashboardCache ?: return
         val snapshot = stateMutex.withLock {
             cachedStatsByTarget.values
                 .filter { stats -> isPersistableDashboardStats(stats) }
                 .map { stats -> stats.copy(fetchedAt = stats.fetchedAt ?: scheduler.lastSuccessAt(stats.targetKey)) }
         }
-        if (snapshot.isEmpty()) {
+        if (snapshot.isEmpty() && !allowEmpty) {
             return
         }
         cacheUseCase(snapshot, clock.now())
@@ -691,7 +698,8 @@ class DashboardViewModel(
         target: UsageTargetKey,
         stats: ApiUsageStats,
         capturedAt: Instant,
-        overwriteExisting: Boolean = true
+        overwriteExisting: Boolean = true,
+        generation: Long? = null
     ) {
         val historyUseCase = getUsageHistory ?: return
         val series = lastWeekSeriesOf(historyUseCase, stats, capturedAt) ?: return
@@ -705,7 +713,7 @@ class DashboardViewModel(
         // Sob o mutex porque o restore do cache e a coleta escrevem no mesmo
         // mapa: `mutableMapOf` não aguenta dois escritores.
         stateMutex.withLock {
-            if (overwriteExisting || target !in cachedRiskByTarget) {
+            if ((generation == null || sourceGenerations.of(target.source) == generation) && (overwriteExisting || target !in cachedRiskByTarget)) {
                 cachedRiskByTarget[target] = risks
                 cachedSpikeByTarget[target] = spikes
             }

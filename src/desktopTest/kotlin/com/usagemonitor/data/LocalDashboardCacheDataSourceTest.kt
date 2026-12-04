@@ -36,4 +36,27 @@ class LocalDashboardCacheDataSourceTest {
         Files.deleteIfExists(cacheFile.toPath())
         Files.deleteIfExists(tempDir)
     }
+
+    @Test
+    fun `save of an empty list after a non-empty one makes load return empty`() = runTest {
+        val tempDir = createTempDirectory()
+        val cacheFile = tempDir.resolve("dashboard-cache.json").toFile()
+        val dataSource = LocalDashboardCacheDataSource(cacheFile)
+        val capturedAt = kotlin.time.Instant.parse("2026-05-07T15:00:00Z")
+        val stats = listOf(
+            ApiUsageStats(
+                source = ApiSource.OPENCODE,
+                apiName = "OpenCode Zen Free",
+                quotas = emptyList()
+            )
+        )
+
+        dataSource.save(stats, capturedAt)
+        dataSource.save(emptyList(), capturedAt)
+
+        assertEquals(emptyList<ApiUsageStats>(), dataSource.load(), "o descarte não chegou ao disco: load() ainda devolve a leitura anterior")
+
+        Files.deleteIfExists(cacheFile.toPath())
+        Files.deleteIfExists(tempDir)
+    }
 }

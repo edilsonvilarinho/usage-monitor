@@ -42,10 +42,17 @@ class SettingsActionsTest {
     private val harness = SettingsTestHarness { home -> SettingsTestHarness.writeDefaultAccount(home) }
     private val autoStartHome = File(harness.dir, "autostart-home")
     private var autoStartExecutable: String? = "/opt/usage-monitor/bin/usage-monitor"
+    /** Registra o descarte da leitura (#709); o resto segue para o harness. */
+    private val discarded = mutableListOf<ApiSource>()
+    private val recordingTargets = object : SettingsActionTargets by harness.targets {
+        override fun discardReadingAndRefresh(api: ApiSource) {
+            discarded += api
+        }
+    }
     private val actions = SettingsActions(
         store = harness.store,
         breadcrumbs = harness.breadcrumbs,
-        targets = harness.targets,
+        targets = recordingTargets,
         shell = harness.shell,
         modal = harness.modal,
         feedback = harness.feedback,
@@ -208,6 +215,34 @@ class SettingsActionsTest {
         assertTrue(harness.breadcrumbs.messages.any { message -> message.contains("salvar chave de API") })
         assertTrue(harness.breadcrumbs.messages.any { message -> message.contains("remover chave de API") })
         assertFalse(harness.breadcrumbs.messages.any { message -> message.contains("sk-1") }, "a chave nunca vai para a trilha")
+    }
+
+    @Test
+    fun `a changed api key discards the reading kept for its source`() {
+        assertTrue(actions.saveApiKey(ApiSource.DEEPSEEK, "sk-1"))
+        assertEquals(listOf(ApiSource.DEEPSEEK), discarded)
+
+        assertTrue(actions.saveApiKey(ApiSource.DEEPSEEK, "sk-2"))
+        assertEquals(listOf(ApiSource.DEEPSEEK, ApiSource.DEEPSEEK), discarded)
+    }
+
+    @Test
+    fun `saving the same api key again after trimming keeps the reading`() {
+        assertTrue(actions.saveApiKey(ApiSource.DEEPSEEK, "sk-1"))
+        discarded.clear()
+
+        assertTrue(actions.saveApiKey(ApiSource.DEEPSEEK, "  sk-1  "))
+
+        assertTrue(discarded.isEmpty(), "mesma chave depois do trim não descarta a leitura")
+    }
+
+    @Test
+    fun `an api key that cannot be written does not discard the reading`() {
+        blockWrites("api-keys.json")
+
+        assertFalse(actions.saveApiKey(ApiSource.DEEPSEEK, "sk-1"))
+
+        assertTrue(discarded.isEmpty(), "gravação recusada não descarta a leitura")
     }
 
     @Test

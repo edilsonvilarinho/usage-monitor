@@ -41,6 +41,8 @@ import androidx.compose.runtime.setValue
 internal interface SettingsActionTargets {
     /** Recoleta a fonte agora: ligar, desligar ou trocar a chave não espera o próximo tique. */
     fun refreshSource(api: ApiSource)
+    /** Chave trocada: a leitura guardada da fonte sai antes da coleta. Padrão: só recoleta. */
+    fun discardReadingAndRefresh(api: ApiSource) = refreshSource(api)
     fun requestTeamSync()
     fun openTeamKeys()
 }
@@ -161,12 +163,14 @@ internal class SettingsActions(
     }
 
     fun saveApiKey(api: ApiSource, apiKey: String): Boolean {
+        val previous = store.apiKeySettings.value.forSource(api)
         return runCatching {
             store.apiKeyDataSource.save(api, apiKey)
             store.apiKeySettings.value = store.apiKeySettings.value.withKey(api, apiKey.trim())
         }.fold(
             onSuccess = {
                 feedback.showToast(SettingsToast.Saved(SettingsField.API_KEY))
+                if (apiKey.trim() != previous) targets.discardReadingAndRefresh(api)
                 true
             },
             onFailure = { error ->
