@@ -79,6 +79,8 @@ class SessionPulseViewModel(
     private val teamTargetsProvider: () -> List<TeamPulseTarget> = { emptyList() },
     private val isAppVisible: StateFlow<Boolean> = MutableStateFlow(true),
     private val intervalMillis: Long = DEFAULT_INTERVAL_MILLIS,
+    /** Cadência com sessão CLI ativa: a janela do semáforo pede releitura mais rápida. */
+    private val activeIntervalMillis: Long = DEFAULT_ACTIVE_INTERVAL_MILLIS,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val clock: Clock = Clock.System,
     autoStart: Boolean = true,
@@ -149,7 +151,13 @@ class SessionPulseViewModel(
         loopJob = viewModelScope.launch {
             while (true) {
                 refreshOnce(includeTeam = isAppVisible.value)
-                delay(intervalMillis)
+                delay(
+                    sessionPulseDelayMillis(
+                        hasActiveSession = _activeTargets.value.isNotEmpty(),
+                        idleMillis = intervalMillis,
+                        activeMillis = activeIntervalMillis
+                    )
+                )
             }
         }
     }
@@ -315,8 +323,14 @@ class SessionPulseViewModel(
          * que já roda de 30 em 30 segundos.
          */
         const val DEFAULT_INTERVAL_MILLIS = 30_000L
+
+        /** Cadência enquanto há sessão CLI ativa; sem sessão, vale `DEFAULT_INTERVAL_MILLIS`. */
+        const val DEFAULT_ACTIVE_INTERVAL_MILLIS = 10_000L
     }
 }
+
+/** Espera até a próxima passada: a cadência ativa quando a última passada viu sessão CLI. */
+internal fun sessionPulseDelayMillis(hasActiveSession: Boolean, idleMillis: Long, activeMillis: Long): Long = if (hasActiveSession) activeMillis else idleMillis
 
 /** Envelhece cada pulso e descarta os que ficaram vazios. */
 private fun Map<UsageTargetKey, SessionPulse>.prunedAt(now: Instant): Map<UsageTargetKey, SessionPulse> {

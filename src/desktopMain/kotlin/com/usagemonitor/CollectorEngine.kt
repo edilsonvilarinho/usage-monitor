@@ -193,6 +193,7 @@ internal class CollectorEngine(
             buildSessionPulseTargets(registry = graph.profileRegistry, settings = graph.teamSettingsFlow.value)
         },
         intervalMillis = SESSION_PULSE_INTERVAL_MILLIS,
+        activeIntervalMillis = SESSION_PULSE_ACTIVE_INTERVAL_MILLIS,
         breadcrumbs = breadcrumbs
     )
 
@@ -437,3 +438,6 @@ internal const val CLI_SESSION_LIVE_INTERVAL_MILLIS = 5_000L
  * de 30 em 30 segundos.
  */
 internal const val SESSION_PULSE_INTERVAL_MILLIS = 30_000L
+
+/** Cadência do semáforo com sessão CLI ativa. */
+internal const val SESSION_PULSE_ACTIVE_INTERVAL_MILLIS = 10_000L
