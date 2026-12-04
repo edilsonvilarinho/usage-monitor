@@ -36,7 +36,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 private const val UNKNOWN_ERROR_MESSAGE = "erro desconhecido"
 
@@ -94,6 +93,7 @@ class CliSessionsViewModel(
     private var breakdownJob: Job? = null
     private var subagentsJob: Job? = null
     private val subagentsLoader = CliSessionSubagentsLoader(getCliSessionSubagents)
+    private val listStateBuilder = CliSessionsListStateBuilder(getCliSessions, clock, subagentsLoader)
     private var exportJob: Job? = null
     private var budgetJob: Job? = null
 
@@ -572,9 +572,12 @@ class CliSessionsViewModel(
     }
 
     private suspend fun loadSessions() {
-        val current = _uiState.value as? CliSessionsUiState.Success
+        val initial = _uiState.value as? CliSessionsUiState.Success
 
-        val stalledSessions = loadStalledSessions(current?.stalledSessions.orEmpty())
+        val stalledSessions = loadStalledSessions(initial?.stalledSessions.orEmpty())
+
+        // Primeira carga: o índice já gravado aparece antes da sincronização.
+        val current = if (initial == null) publishStoredSessions(stalledSessions) else initial
 
         getCliSessions(profileId = profileId, range = range, windows = quotaWindows).fold(
             onSuccess = { result ->
@@ -589,50 +592,16 @@ class CliSessionsViewModel(
                         breadcrumbs.recordFailure("indexar sessões CLI", indexError)
                     }
                 }
-                val contentChanged = current == null ||
-                    current.sessions != result.sessions ||
-                    current.indexWarning != result.indexError?.message ||
-                    current.stalledSessions != stalledSessions
-
-                val subagentsBySession = subagentsLoader.load(
-                    sessions = result.sessions,
-                    expanded = current?.expandedSessionIds.orEmpty(),
-                    nowMillis = clock.now().toEpochMilliseconds(),
-                    previous = current?.subagentsBySession.orEmpty()
-                )
-                _uiState.value = CliSessionsUiState.Success(
-                    sessions = result.sessions,
+                _uiState.value = listStateBuilder.build(
                     range = range,
-                    rangeStartsAt = result.window.cutoffMillis?.let(Instant::fromEpochMilliseconds),
-                    rangeEndsAt = result.window.endsAt,
-                    rangeAnchored = result.window.isAnchored,
                     profileLabel = profileLabel,
-                    indexWarning = result.indexError?.message,
-                    // O detalhe é sempre a sessão inteira, então o recorte da lista
-                    // não se aplica a ele: arrancá-lo da tela porque a sessão saiu
-                    // da janela seria arrancar o usuário do que ele está lendo.
-                    detail = current?.detail,
-                    // Carimbo só anda quando o conteúdo muda. Marcar cada tique
-                    // quebraria a igualdade do estado e recomporia a tela à toa.
-                    lastChangedAt = if (contentChanged) clock.now() else current?.lastChangedAt,
-                    // Estado da UI, não do índice: sem carregá-lo daqui os blocos
-                    // recolhíveis se fechariam sozinhos a cada tique do laço ao vivo.
-                    advancedExpanded = current?.advancedExpanded ?: false,
-                    glossaryExpanded = current?.glossaryExpanded ?: false,
-                    // Mesma razão: sem carregar a aba e o resumo daqui, a tela
-                    // voltaria para a lista sozinha a cada tique.
-                    view = current?.view ?: CliSessionsView.SESSIONS,
-                    breakdown = current?.breakdown,
-                    breakdownError = current?.breakdownError,
-                    exportOutcome = current?.exportOutcome,
-                    budget = current?.budget,
-                    accountCredits = current?.accountCredits,
+                    result = result,
+                    current = current,
+                    stalledSessions = stalledSessions,
                     // A lista já chegou, mas o resumo descreve a mesma janela e
                     // pode estar a caminho: o aviso só sai quando os dois chegam.
                     isRefreshing = breakdownReloadPending,
-                    stalledSessions = stalledSessions,
-                    expandedSessionIds = current?.expandedSessionIds.orEmpty(),
-                    subagentsBySession = subagentsBySession
+                    loadSubagents = true
                 )
             },
             onFailure = { error ->
@@ -648,6 +617,24 @@ class CliSessionsViewModel(
                 )
             }
         )
+    }
+
+    /**
+     * Primeira carga: publica o índice já gravado antes da sincronização. Lista vazia ou
+     * falha não publica nada, e a tela segue em `Loading` até a sincronização.
+     */
+    private suspend fun publishStoredSessions(
+        stalledSessions: Map<String, Long>
+    ): CliSessionsUiState.Success? {
+        val state = listStateBuilder.storedState(
+            profileId = profileId,
+            range = range,
+            windows = quotaWindows,
+            profileLabel = profileLabel,
+            stalledSessions = stalledSessions
+        ) ?: return null
+        _uiState.value = state
+        return state
     }
 
     /**

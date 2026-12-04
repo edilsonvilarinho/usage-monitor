@@ -62,6 +62,7 @@ no anel da HUD ficaram coladas ao anel e menores que o protótipo AZ1 aprovado.
 | ID | O que foi feito | Comando e resultado |
 |---|---|---|
 | A01 | Plano | sem harness de teste (docs); fatos medidos pelos comandos citados acima |
+| A02 | Primeira carga publica o índice gravado (`GetCliSessionsUseCase(syncFirst = false)`) com `isRefreshing`, depois sincroniza e republica; lista vazia ou falha segue em `Loading`; montagem do `Success` extraída para `CliSessionsListStateBuilder.kt` (view model 762 → 696 linhas) | vermelho: `CliSessionsViewModelTest.kt:97` `AssertionError` (esperava `Success`, era `Loading`; 56 testes, 1 falha) e `GetCliSessionsUseCaseTest` `expected:<0> but was:<1>` (`syncCalls`); verde (backend-dev): `gradlew.bat desktopTest --tests "com.usagemonitor.presentation.CliSessionsViewModelTest" --tests "*GetCliSessionsUseCaseTest*" --tests "*ArchitectureRulesTest*"` 135 testes, 0 falhas (56 + 2 + 41 + 13 + 23) |
 
 ## Problemas em aberto e riscos
 

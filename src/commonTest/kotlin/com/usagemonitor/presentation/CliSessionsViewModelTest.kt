@@ -39,6 +39,7 @@ import com.usagemonitor.presentation.viewmodel.CliSessionsUiState
 import com.usagemonitor.presentation.viewmodel.CliSessionsView
 import com.usagemonitor.presentation.viewmodel.CliSessionsViewModel
 import com.usagemonitor.presentation.viewmodel.UsageExportWriter
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -85,6 +86,48 @@ class CliSessionsViewModelTest {
         val state = assertIs<CliSessionsUiState.Success>(viewModel.uiState.value)
         assertEquals(listOf("a", "b"), state.sessions.map { session -> session.sessionId })
         assertEquals(1, repository.syncCalls)
+        viewModel.onDestroy()
+    }
+
+    /**
+     * A primeira carga mostra o que já está no índice enquanto a sincronização
+     * ainda roda; sem isso a tela fica no carregamento até o disco ser lido.
+     */
+    @Test
+    fun `first load shows the stored index before the sync completes`() = runTest {
+        val repository = FakeCliSessionRepository(sessions = listOf(summary("a")))
+        val gate = CompletableDeferred<Unit>()
+        repository.syncGate = gate
+        repository.sessionsAfterSync = listOf(summary("a"), summary("b"))
+        val viewModel = buildViewModel(repository)
+
+        val stored = assertIs<CliSessionsUiState.Success>(viewModel.uiState.value)
+        assertEquals(listOf("a"), stored.sessions.map { session -> session.sessionId })
+        assertTrue(stored.isRefreshing)
+
+        gate.complete(Unit)
+        runCurrent()
+
+        val synced = assertIs<CliSessionsUiState.Success>(viewModel.uiState.value)
+        assertEquals(listOf("a", "b"), synced.sessions.map { session -> session.sessionId })
+        assertFalse(synced.isRefreshing)
+        viewModel.onDestroy()
+    }
+
+    /** Lista vazia no índice não publica nada: segue em `Loading` até a sincronização. */
+    @Test
+    fun `first load stays Loading while the stored index is empty`() = runTest {
+        val repository = FakeCliSessionRepository()
+        val gate = CompletableDeferred<Unit>()
+        repository.syncGate = gate
+        val viewModel = buildViewModel(repository)
+
+        assertIs<CliSessionsUiState.Loading>(viewModel.uiState.value)
+
+        gate.complete(Unit)
+        runCurrent()
+
+        assertIs<CliSessionsUiState.Success>(viewModel.uiState.value)
         viewModel.onDestroy()
     }
 
@@ -1195,6 +1238,10 @@ private class FakeCliSessionRepository(
     val turnsBySession = mutableMapOf<String, List<CliSessionTurn>>()
 
     var syncResult: Result<CliSessionIndexReport> = Result.success(CliSessionIndexReport())
+    /** Segura a sincronização até o teste completar; `null` não espera. */
+    var syncGate: CompletableDeferred<Unit>? = null
+    /** Lista que o índice passa a ter depois da sincronização. */
+    var sessionsAfterSync: List<CliSessionSummary>? = null
     var sessionsResult: Result<List<CliSessionSummary>>? = null
     var detailOverride: Result<CliSessionDetail?>? = null
 
@@ -1214,6 +1261,8 @@ private class FakeCliSessionRepository(
 
     override suspend fun syncIndex(): Result<CliSessionIndexReport> {
         syncCalls++
+        syncGate?.await()
+        sessionsAfterSync?.let { after -> sessions = after }
         return syncResult
     }
 
