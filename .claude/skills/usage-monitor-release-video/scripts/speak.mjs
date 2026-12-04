@@ -93,3 +93,19 @@ export async function speakScenes({ project, outDir, synthesize = synthesizeSpee
     writeFileSync(join(outDir, 'durations.json'), JSON.stringify(durations, null, 2))
     return durations
 }
+
+// Estimativa para o preview sem API (--estimate, #717): caracteres da fala / 13,5 por segundo, como o social.
+export const ESTIMATE_CHARS_PER_SECOND = 13.5
+export function estimateDurations(project) {
+    const durations = {}
+    for (const language of LANGUAGES) {
+        durations[language] = {}
+        for (const scene of project.scenes) {
+            for (const [position, beat] of beatsOf(scene, language).entries()) {
+                const seconds = [...spokenText(scene, language, position)].length / ESTIMATE_CHARS_PER_SECOND
+                durations[language][beat.key] = Math.round(seconds * 1000) / 1000
+            }
+        }
+    }
+    return durations
+}

@@ -109,7 +109,7 @@ test('transitionPhases: a cena que sai some antes de a próxima nascer, e o bura
     const end = transitionPhases(1)
     assert.equal(end.pull, 1)
     assert.equal(end.arrive, 1)
-    assert.equal(end.hole, 0)
+    assert.equal(end.hole, 1, 'o buraco não some no fim da transição: fica no canto até o fim do vídeo')
     assert.equal(end.flash, 0)
     let previousPull = -1
     let previousArrive = -1

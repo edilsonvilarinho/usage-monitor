@@ -176,6 +176,16 @@ function focusOpacity(local, focusAt = 0, focusFor = 2.5) {
 // Transição buraco negro (#633): 1,8 s. A cena que sai começa a ser puxada 1,2 s antes da fronteira e a próxima
 // termina de nascer 0,6 s depois dela, quando a fala dela começa. Cabe no respiro: nunca cobre a fala.
 const TRANSITION = { lead: 1.2, duration: 1.8 }
+// Buraco: grande só no título; depois de HOLE_SLIDE.from a HOLE_SLIDE.to (segundos da transição) desliza
+// para o canto superior direito, em HOLE_CORNER.scale, e fica pequeno.
+const HOLE_CORNER = { x: 930, y: 150, scale: 0.2 }
+const HOLE_SLIDE = { from: 0.6, to: 1.8 }
+// Depois do título, o buraco fica no canto até o fim do vídeo, inclusive no closing (decisão do dono). Null antes
+// de titleEnd; depois, o canto e o tempo que anima o giro dos arcos.
+function holeRestAt(t, titleEnd) {
+  if (!(t >= titleEnd)) return null
+  return { x: HOLE_CORNER.x, y: HOLE_CORNER.y, scale: HOLE_CORNER.scale, seconds: t }
+}
 function transitionAt(timeline, t) {
   for (let index = 0; index < timeline.scenes.length - 1; index += 1) {
     const from = timeline.scenes[index].end - TRANSITION.lead
@@ -187,7 +197,7 @@ function transitionAt(timeline, t) {
 }
 // Fases da transição em função do progresso p (0 a 1), todas entre 0 e 1 e sem overshoot:
 //   pull   - a cena que sai é puxada em espiral (0 a 1 em p 0 a 0,5), ease-in-out
-//   hole   - presença do Gargantua: nasce em 0,18, pleno de 0,42 a 0,62, some até 0,86
+//   hole   - presença do Gargantua: nasce em 0,18 e fica pleno de 0,42 em diante (no canto, depois da transição)
 //   size   - tamanho do Gargantua: cresce até 0,55 e dilata ao sumir
 //   flash  - clarão curto do disco quando a próxima cena começa a sair do centro (pico em 0,58)
 //   arrive - a próxima cena nasce do centro (0 até 0,5; 0 a 1 em p 0,55 a 1), ease-out
@@ -196,9 +206,12 @@ function transitionPhases(progress) {
   const p = clamp(progress)
   const span = (from, to) => clamp((p - from) / (to - from))
   const bump = (from, peak, to) => (p <= peak ? easeInOut(span(from, peak)) : 1 - easeInOut(span(peak, to)))
+  // corner: o buraco chegou ao canto (0 no centro, 1 no canto), entre HOLE_SLIDE.from e HOLE_SLIDE.to segundos.
+  const corner = easeInOut(clamp((p * TRANSITION.duration - HOLE_SLIDE.from) / (HOLE_SLIDE.to - HOLE_SLIDE.from)))
   return {
     pull: easeInOut(span(0, 0.5)),
-    hole: easeInOut(span(0.18, 0.42)) * (1 - easeInOut(span(0.62, 0.86))),
+    hole: easeInOut(span(0.18, 0.42)),
+    corner,
     size: ((0.15 + 0.85 * easeOut(span(0.18, 0.55))) * (1 + 0.35 * easeInOut(span(0.62, 0.9)))) / 1.35,
     flash: p <= 0.48 || p >= 0.68 ? 0 : Math.sin(Math.PI * (p - 0.48) / 0.2) ** 2,
     arrive: easeOut(span(0.55, 1)),
@@ -422,24 +435,30 @@ function drawRing(canvas, local) {
 // anel de fotons aceso e um halo de lente dourado, e se desfaz no clarao do disco quando a proxima cena sai do
 // centro. Tudo sai do progresso da transicao.
 const holeCanvas = document.getElementById('hole')
-function drawHole(transition) {
+function drawHole(transition, t, titleEnd) {
   const context = holeCanvas.getContext('2d')
   context.clearRect(0, 0, holeCanvas.width, holeCanvas.height)
-  if (!transition) return
-  const phase = transitionPhases(transition.progress)
+  // Na transição o buraco segue a fase; fora dela, fica no canto depois do título (holeRestAt).
+  const rest = transition ? null : holeRestAt(t, titleEnd)
+  if (!transition && !rest) return
+  const phase = transition ? transitionPhases(transition.progress) : { ...transitionPhases(1), hole: 1, corner: 1, size: 0 }
   const cx = holeCanvas.width / 2
   const cy = holeCanvas.height / 2
-  const seconds = transition.progress * TRANSITION.duration
+  const seconds = transition ? transition.progress * TRANSITION.duration : rest.seconds
   if (phase.hole > 0.002) {
     // Escurece as bordas: o buraco puxa a luz do quadro para o centro.
     const vignette = context.createRadialGradient(cx, cy, 260, cx, cy, 1150)
     vignette.addColorStop(0, 'rgba(3,5,8,0)')
-    vignette.addColorStop(1, `rgba(3,5,8,${0.6 * phase.hole})`)
+    vignette.addColorStop(1, `rgba(3,5,8,${0.6 * phase.hole * (1 - phase.corner)})`)
     context.fillStyle = vignette
     context.fillRect(0, 0, holeCanvas.width, holeCanvas.height)
-    const scale = 1.15 * phase.size
+    // O buraco desliza do centro ao canto (corner) e troca o tamanho do título pelo tamanho do canto.
+    const corner = phase.corner
+    const scale = 1.15 * phase.size * (1 - corner) + HOLE_CORNER.scale * corner
+    const hx = cx + (HOLE_CORNER.x - cx) * corner
+    const hy = cy + (HOLE_CORNER.y - cy) * corner
     context.save()
-    context.translate(cx, cy)
+    context.translate(hx, hy)
     context.scale(scale, scale)
     // Halo de lente dourado, sutil, e dois arcos de Einstein que giram devagar.
     const lens = context.createRadialGradient(0, 0, 230, 0, 0, 470)
@@ -528,21 +547,13 @@ function renderScene(node, index, t, transition) {
   const exit = last ? 1 : 1 - easeIn((t - (end - EXIT)) / EXIT)
   let look = { opacity: Math.min(enter, exit), offset: (1 - enter) * 40 }
   if (leaving) {
-    // Puxada em espiral para o buraco: encolhe, gira ate 25 graus, desfoca, arredonda como lente e some no centro.
-    look = {
-      opacity: 1 - clamp((phase.pull - 0.7) / 0.3),
-      transform: `scale(${1 - 0.96 * phase.pull}) rotate(${25 * phase.pull}deg)`,
-      blur: 22 * phase.pull,
-      radius: 50 * phase.pull,
-    }
+    // Sem espiral: a cena que sai apenas some enquanto o buraco desliza para o canto.
+    look = { opacity: 1 - clamp((phase.pull - 0.7) / 0.3) }
   } else if (arriving) {
-    // Nasce do centro expandindo, com um giro contrario que se desfaz e o desfoque saindo.
-    const open = 1 - phase.arrive
+    // Nasce do centro expandindo, sem giro.
     look = {
       opacity: clamp(phase.arrive * 4),
-      transform: `scale(${0.04 + 0.96 * phase.arrive}) rotate(${-25 * open}deg)`,
-      blur: 16 * open,
-      radius: 50 * open,
+      transform: `scale(${0.04 + 0.96 * phase.arrive})`,
     }
   }
   setStyle(node.element, look)
@@ -607,7 +618,7 @@ function renderFrame(t) {
   nodes.forEach((node, index) => {
     if (renderScene(node, index, t, transition)) current = index
   })
-  drawHole(transition)
+  drawHole(transition, t, video.scenes[0].kind === 'title' ? video.timeline.scenes[0].end : Infinity)
   const kind = video.scenes[current].kind
   const chrome = kind === 'title' || kind === 'closing' ? 0 : 1
   document.getElementById('header').style.opacity = String(chrome)

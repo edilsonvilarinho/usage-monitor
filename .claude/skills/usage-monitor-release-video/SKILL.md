@@ -20,7 +20,8 @@ narradas passo a passo. O padrão foi aprovado pelo dono na v42.3.0 (#633; refer
 | Demo no ritmo de quem assiste | `VideoDemoPace`: 2,5 s antes da 1ª ação, cursor anda 1,4 s (nunca teleporta), 0,9 s parado antes do clique, 2,5 s por resultado, animações ≥ 1,6 s, margem de 48 dp |
 | **Sem moldura de janela** | nenhuma barra "● ● ● usage-monitor". HUD: `"surface": "hud"`, quadros com fundo transparente direto sobre as estrelas, sem caixa, clip nem câmera. Janela do app (Codex, análise): cartão raio 10, sem barra |
 | Zoom contido | câmera só em telas de janela; `maxZoom` padrão 1,35 (tela densa pode declarar mais); chaves a ≥ 1,5 s (`scene-check.mjs` recusa) |
-| Transição | 1,8 s no respiro: a cena é puxada em espiral pelo **Gargantua da abertura** (disco girando, anel de fótons, rastros de estrelas) e a próxima nasce do centro |
+| Transição | Depois do título, o **Gargantua desliza uma vez** para o canto superior direito e fica ali, pequeno e animando, até o fim, inclusive no fechamento; nunca cresce de novo (#686). A troca de cena no respiro de 1,8 s não usa buraco negro |
+| Trilha | `audio.py` da social-video (Pulso de sonda), pelo python do venv (`toolPaths().python`), com o roteiro `<v>.js` de `music.mjs`; **sem sfx** e **sem som de transição ou abertura**; loudnorm **−14 LUFS, TP −1,5 dBTP, LRA 11, em duas passadas** (medir, depois aplicar), como o `render.mjs` da social-video |
 | Legenda | queimada (2 linhas × 26 caracteres) e `.srt`; por beat; entra 150 ms antes da fala, sai 300 ms depois |
 | Todas as mudanças da versão | cada issue de `collect-changes.mjs` tem cena ou item; nada além do que está nos commits (commit só de teste não é novidade) |
 | Tema do app | tokens de `docs/design-system/tokens/`, Plex Mono/Sans do app |
@@ -56,14 +57,16 @@ Todo o trabalho segue o fluxo do `CLAUDE.md` (issue, worktree, PR): roteiro e de
    do conteúdo: `ffmpeg -i <demo>/%03d.png -vf "alphaextract,bbox=min_val=8" -f null -` dá a caixa da HUD; tela de
    janela densa recorta a região de interesse até o texto de 13 dp ficar ≥ 18 px no vídeo. Número escrito na legenda
    (`42.3`) e por extenso no `say`.
-5. **Prévia.** `OPENROUTER_API_KEY=… node .claude/skills/usage-monitor-release-video/scripts/make-video.mjs vX.Y.Z
-   --preview --out prototipos/video-v<M>-<m>/final`. Se o ritmo recusar, corte ou pontue a fala apontada. **Olhe**
-   antes de mostrar: capture `preview.html?t=<s>` no Chrome via puppeteer esperando 4 s (o `--virtual-time-budget`
-   do Edge fotografa antes das imagens carregarem e dá quadro vazio). Confira foco no alvo, legenda, nada cortado.
-   Abra a prévia para o dono e só siga com a aprovação dele.
+5. **Estimativa e aprovação.** `node .claude/skills/usage-monitor-release-video/scripts/make-video.mjs vX.Y.Z
+   --preview --estimate --out <pasta>`, **sem** `OPENROUTER_API_KEY` (não gasta nada): confere duração, ritmo e custo.
+   Se o ritmo recusar, corte ou pontue a fala apontada. Só siga para a voz com o ok do dono no roteiro e na estimativa.
 6. **Descrições.** `social.json` (PT e EN para `x`, `instagram`, `tiktok`): o X leva o link da release; Instagram e
    TikTok dizem "link na bio" / "link in bio"; até 5 hashtags.
-7. **Vídeos.** `make-video.mjs vX.Y.Z` (render a 60 fps; ~5 s de parede por segundo de vídeo por idioma). Saída em
+7. **Voz, prévia e render.** Com o ok do dono: `OPENROUTER_API_KEY=… node .claude/skills/usage-monitor-release-video/scripts/make-video.mjs
+   vX.Y.Z --preview --out prototipos/video-v<M>-<m>/final` gera a voz e a prévia (cache por assinatura). **Olhe** antes de mostrar:
+   capture `preview.html?t=<s>` no Chrome via puppeteer esperando 4 s (o `--virtual-time-budget` do Edge fotografa antes das
+   imagens carregarem e dá quadro vazio). Depois, `make-video.mjs vX.Y.Z` (voz, trilha do audio.py, loudnorm −14 LUFS em duas
+   passadas; render a 60 fps, ~5 s de parede por segundo de vídeo por idioma). Saída em
    `~/Videos/usage-monitor/vX.Y.Z/`: `usage-monitor-<label>-{en,pt}.mp4`, `.srt` e `social.md`. Confira o `ffprobe`
    (1080×1920, 60 fps, h264 + aac) e extraia quadros do MP4 final.
 8. **Roteiro escrito.** `roteiro.md` na mesma pasta: fonte (tags e issues), parâmetros medidos e a tabela de cenas.
@@ -139,9 +142,10 @@ de 1000×420 da ajuda; várias capturas dividem o capítulo. `steps` e `commands
 | `scripts/scene-check.mjs` | validador do roteiro: câmera, `surface`, beats (testado) |
 | `scripts/preview.mjs` | `preview.html` que dirige o `video.html` com a trilha (testado) |
 | `scripts/social.mjs` | limites das redes e `social.md` (testado) |
-| `assets/video.html` | renderizador: `renderFrame(t)` puro — câmera, foco, superfície, transição Gargantua |
+| `assets/video.html` | renderizador: `renderFrame(t)` puro — câmera, foco, superfície, buraco Gargantua (`drawHole`, `holeRestAt`) |
 | `scripts/render.mjs` | Chrome sem tela → ffmpeg; `RELEASE_ENCODE`/`DEFAULT_ENCODE`; `--stills` |
-| `scripts/make-video.mjs` | orquestra: palco, fala, linha do tempo, prévia, render e áudio (`loudnorm` −16 LUFS) |
+| `scripts/make-video.mjs` | orquestra: palco, fala, linha do tempo, prévia, render e áudio |
+| `scripts/music.mjs`, `scripts/mix.mjs` | trilha do `audio.py` da social-video e mixagem loudnorm −14 LUFS em duas passadas (testados) |
 | `src/desktopTest/.../screenshots/VideoDemos.kt`, `Video*Demo*.kt` | demos de vídeo gravadas com as telas reais |
 | `scripts/make-tour.mjs`, `assets/tour.html`, `scripts/soundtrack.py`, `scripts/synthesize.py` | tour 16:9 |
 | `scripts/setup-tools.mjs` | instala as ferramentas fora de `build/` |

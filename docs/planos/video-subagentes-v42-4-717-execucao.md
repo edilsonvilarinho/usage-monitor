@@ -37,7 +37,12 @@ com o app executando o cenário (captura de referência: balão "Sessões CLI ·
   `video-cli-subagents`, `video-tui-subagents`; nenhum valor novo em `HelpTopic`. Código de produção não muda.
 - Dados sintéticos verossímeis e iguais entre as demos: conta Anthropic "Padrão" com 3 subagentes (descrições curtas,
   tipos `explorer`, `backend-dev`, `test-runner`), segunda conta sem agentes.
-- Aprovação do dono pela prévia do próprio renderizador (`--preview`), sem protótipo HTML paralelo.
+- Aprovação do dono pela prévia do próprio renderizador, sem protótipo HTML paralelo.
+- Dono, 2026-12-04, ao comparar com a skill `usage-monitor-social-video` (#540/#684/#686), por `AskUserQuestion`:
+  voz `george` em PT e EN (mantém #633); buraco negro grande **só na abertura**, depois no canto e animando sempre, sem
+  a espiral entre cenas (regra do #686); trilha "Pulso de sonda" do `audio.py` em −14 LUFS, sem som de transição nem
+  de abertura (#684), no lugar do drone de 55/82 Hz em −16 LUFS; prévia **sem API** (duração estimada, folha de
+  contato e prévia jogável) e parada para o ok do dono antes de gastar voz.
 
 ## Briefing das demos
 
@@ -58,6 +63,22 @@ como `recordHudFloating`; PT e EN pelos rótulos do app; registro em `VideoDemos
 5. `video-tui-subagents` (modo terminal): aba de sessões do `TuiScreen` com a árvore de agentes da sessão, quadros PNG no
    formato das demos (`frames.json`), navegação por tecla pelo `TuiReducer`.
 
+## Briefing da skill (A05)
+
+Pasta: `.claude/skills/usage-monitor-release-video/`. Referência: `.claude/skills/usage-monitor-social-video/`
+(`references/visual-explica.md`, seção do buraco negro e "Recusas do dono"; `scripts/audio.py`; `scripts/render.mjs`,
+mixagem; `scripts/make.mjs`, `preview` com `estimateDuration`).
+
+1. Transição: o Gargantua é grande só na cena `title`; ao sair dela desliza uma vez para o canto superior direito e ali
+   fica, pequeno e animando, até o fim, sem cobrir painel de captura, título nem legenda; nunca cresce de novo (nem no
+   `closing`). A troca de cena deixa de usar a espiral; o respiro de 1,8 s vira uma troca sem buraco negro.
+2. Trilha: o drone sai; a música é a do `audio.py` da social-video (reaproveitada, não copiada); **nenhum som de
+   transição nem de abertura** (pedido do dono, como no #684: sem `<v>-sfx.wav` na mixagem, teste cobra); mixagem e
+   alvo de −14 LUFS com pico < −1 dBTP como no `render.mjs` dela, voz por cima.
+3. Prévia sem API: `make-video.mjs vX.Y.Z --preview --estimate` não chama o OpenRouter nem exige a chave; durações
+   estimadas por caracteres (~13,5/s, medida do #633), `preview.html` jogável e folha de contato `sheet.jpg` dos quadros.
+4. `SKILL.md`: tabela de regras e passo a passo atualizados (prévia estimada → ok do dono → voz → render).
+
 ## Atividades
 
 | ID | Atividade | Camada |
@@ -66,14 +87,16 @@ como `recordHudFloating`; PT e EN pelos rótulos do app; registro em `VideoDemos
 | A02 | Demos HUD com agentes (1–3) | desktopTest |
 | A03 | Demo da janela de sessões CLI (4) | desktopTest |
 | A04 | Demo do modo terminal (5) | desktopTest |
-| A05 | Roteiro, `social.json`, prévia aprovada | docs |
-| A06 | Render PT/EN e `roteiro.md` | docs |
+| A05 | Skill de release: abertura do #686, trilha de sonda −14 LUFS, prévia sem API | skill |
+| A06 | Roteiro, `social.json`, prévia aprovada | docs |
+| A07 | Voz, render PT/EN e `roteiro.md` | docs |
 
 ## Ponto de situação
 
 | ID | Comando | Resultado |
 |---|---|---|
 | A01 | `gh issue create` (#717); `collect-changes.mjs v42.4.1` | 6 issues (#704, #706, #708, #709, #710, #714) |
+| A05 | vermelho: `node --test …/scripts/test/*.test.mjs` com hole/mix/estimate/music novos | falhas de asserção (`expected /function holdSize\(|corner/`); verde: 116/116; `SKILL.md` sem "espiral" (grep vazio) |
 
 ## Problemas em aberto e riscos
 
