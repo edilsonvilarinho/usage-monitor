@@ -147,6 +147,7 @@ internal class AppViewModels(
     /** O que as Configurações pedem (`SettingsActions`). */
     val settingsTargets: SettingsActionTargets = object : SettingsActionTargets {
         override fun refreshSource(api: ApiSource) = dashboard.refresh(api)
+        override fun discardReadingAndRefresh(api: ApiSource) = dashboard.discardReadingAndRefresh(api)
         override fun requestTeamSync() {
             teamSync.requestImmediateSync()
         }
