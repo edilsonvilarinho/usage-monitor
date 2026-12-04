@@ -146,6 +146,7 @@ Sem número no pedido, faça **5**. Com menos de 3, faça 3.
 | Cor do céu no claro (#590; galeria `prototipos/issue-590-r4/ax-cores-ceu/`, 6 cores) | nenhuma: recusada, "deixa branco mesmo como tá no original" | 6 cores, claro fica branco |
 | Subagentes nas sessões CLI (#710; galeria `prototipos/issue-710/`, cópia em `docs/planos/issue-710-visual/ay1.html`) | AY1 · árvore de agentes | AY2 trilhas no tempo, AY3 cartões de agente, AY4 evolução mínima |
 | Indicador de agentes em paralelo na HUD (#710; `docs/planos/issue-710-visual/az.html`) | AZ1 · luas em órbita | AZ2 contagem no selo, AZ3 cauda dividida, AZ4 constelação no rótulo, AZ5 anel de fótons segmentado |
+| Indicador de agentes na conta minimizada (#710; `docs/planos/issue-710-visual/az-minimizada.html`) | AZ1-m4 · lua única com número | AZ1-m1 luas próprias, AZ1-m2 luas no cordão, AZ1-m3 anel de acreção |
 
 Próxima rodada usa a próxima letra livre (letras duplas: AA, AB, AC…; U a Z e AA a AZ já usadas). Trilha, fundo ou estado contínuo: as opções
 já nascem animadas (laço atrás da política), nunca só o quadro parado. Ícone de sistema não anima: nessa rodada o

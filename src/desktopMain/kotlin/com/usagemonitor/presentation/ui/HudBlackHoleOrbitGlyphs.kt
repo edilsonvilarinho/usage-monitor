@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.usagemonitor.HUD_BLACK_HOLE_CELL_SIZE
@@ -38,6 +39,8 @@ import com.usagemonitor.presentation.ui.components.HUD_BLACK_HOLE_GLYPH_EXTENT
 import com.usagemonitor.presentation.ui.components.HUD_BLACK_HOLE_GLYPH_SIZE
 import com.usagemonitor.presentation.ui.components.HUD_BLACK_HOLE_ORBIT_RADIUS
 import com.usagemonitor.presentation.ui.components.HUD_BLACK_HOLE_TRAIL_DEG
+import com.usagemonitor.presentation.ui.components.GargantuaAgentStyle
+import com.usagemonitor.presentation.ui.components.drawGargantuaAgents
 import com.usagemonitor.presentation.ui.components.HudBlackHoleOrbitEntry
 import com.usagemonitor.presentation.ui.components.hudBlackHoleFilament
 import com.usagemonitor.presentation.ui.components.color
@@ -66,6 +69,10 @@ private val HUD_BLACK_HOLE_HALO_RING_WIDTH = 1.dp
 private const val HUD_BLACK_HOLE_HALO_ALPHA = 0.35f
 /** Marca real do provedor no centro do disco (#611, P1). */
 private val HUD_BLACK_HOLE_MARK_SIZE = 15.dp
+
+/** Período de uma volta da lua de contagem, em ms; sem movimento contínuo o relógio fica em 0 e a lua para. */
+private const val HUD_BLACK_HOLE_AGENT_PERIOD_MILLIS = 6000L
+private val HUD_BLACK_HOLE_AGENT_MOON_RADIUS = 3.dp
 /** Contorno do disco: raio 10,4 dp (#612, C1) e traço de 1,2 dp (#611, P1). */
 private val HUD_BLACK_HOLE_CONTOUR_RADIUS = 10.4.dp
 private val HUD_BLACK_HOLE_CONTOUR_WIDTH = 1.2.dp
@@ -125,6 +132,7 @@ internal fun HudBlackHoleOrbitGlyphs(
                 members = members,
                 timeMs = timeMs,
                 runningLabel = runningLabel,
+                language = language,
                 lens = lens,
                 onRefresh = { onGlyphRefresh(members[index].targetKey) }
             )
@@ -148,6 +156,23 @@ private fun rememberHudBlackHoleClock(live: Boolean): State<Long> {
     return relogio
 }
 
+/** Contagem de agentes da lua do glifo, no idioma do app; plural em PT e EN. */
+private fun hudBlackHoleAgentsLabel(quantidade: Int, language: AppLanguage): String =
+    if (quantidade == 1) {
+        localized(language, "1 agente em execução", "1 agent running")
+    } else {
+        localized(language, "$quantidade agentes em execução", "$quantidade agents running")
+    }
+
+/** Semântica do glifo: "conta, em execução" e/ou "· N agentes em execução"; nula quando não há o que dizer. */
+private fun hudBlackHoleGlyphDescription(sessionActive: Boolean, label: String, runningLabel: String, agentesLabel: String?): String? {
+    val base = if (sessionActive) "$label, $runningLabel" else null
+    if (agentesLabel == null) {
+        return base
+    }
+    return if (base == null) "$label · $agentesLabel" else "$base · $agentesLabel"
+}
+
 /** Arco de cota de um glifo: fração preenchida e cor do tom da cota (#611, P1). */
 private class HudBlackHoleArc(val fraction: Float, val color: Color)
 
@@ -163,6 +188,7 @@ private fun HudBlackHoleGlyph(
     members: List<HudAccount>,
     timeMs: State<Long>,
     runningLabel: String,
+    language: AppLanguage,
     lens: Color,
     onRefresh: () -> Unit
 ) {
@@ -173,6 +199,9 @@ private fun HudBlackHoleGlyph(
     val tracejado = MaterialTheme.colorScheme.onSurface.copy(
         alpha = if (claro) HUD_BLACK_HOLE_DASH_ALPHA_LIGHT else HUD_BLACK_HOLE_DASH_ALPHA_DARK
     )
+    val medidor = rememberTextMeasurer()
+    val estiloRotulo = MaterialTheme.typography.labelSmall.copy(color = AppGargantuaTokens.hot)
+    val agentesLabel = if (account.runningAgents.isEmpty()) null else hudBlackHoleAgentsLabel(account.runningAgents.size, language)
     val arcos = account.rings.map { quota -> HudBlackHoleArc(quota.fraction, quota.tone.color()) }
     Box(
         modifier = Modifier
@@ -191,9 +220,23 @@ private fun HudBlackHoleGlyph(
                 // Clique próprio do glifo: dispara a coleta da conta dele (#631, A03).
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onRefresh)
                 .drawBehind { drawHudBlackHoleDisco(account.sessionActive, lens, tracejado) }
+                // Lua de contagem: um corpo com o número dos agentes em execução, em volta do disco; sem agentes, não desenha.
+                .drawBehind {
+                    val fase = (timeMs.value % HUD_BLACK_HOLE_AGENT_PERIOD_MILLIS).toFloat() / HUD_BLACK_HOLE_AGENT_PERIOD_MILLIS
+                    drawGargantuaAgents(
+                        style = GargantuaAgentStyle.SINGLE_COUNT,
+                        count = account.runningAgents.size,
+                        phase = fase,
+                        orbitRadius = (HUD_BLACK_HOLE_GLYPH_SIZE / 2).toPx(),
+                        moonRadius = HUD_BLACK_HOLE_AGENT_MOON_RADIUS.toPx(),
+                        measurer = medidor,
+                        labelStyle = estiloRotulo
+                    )
+                }
                 .clearAndSetSemantics {
                     this[SemanticsProperties.TestTag] = HUD_BLACK_HOLE_ORBIT_GLYPH_TEST_TAG
-                    if (account.sessionActive) contentDescription = "${account.label}, $runningLabel"
+                    val descricao = hudBlackHoleGlyphDescription(account.sessionActive, account.label, runningLabel, agentesLabel)
+                    if (descricao != null) contentDescription = descricao
                 }
         )
         AppProviderMark(

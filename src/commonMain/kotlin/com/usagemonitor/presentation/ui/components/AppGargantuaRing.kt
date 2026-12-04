@@ -188,7 +188,7 @@ fun AppGargantuaRing(
 }
 
 /** Luas de agente no anel: órbita em MOONS, uma lua com a contagem em SINGLE_COUNT (A06b). */
-private fun DrawScope.drawGargantuaAgents(
+internal fun DrawScope.drawGargantuaAgents(
     style: GargantuaAgentStyle,
     count: Int,
     phase: Float,

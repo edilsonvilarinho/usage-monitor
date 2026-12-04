@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import com.usagemonitor.HudEdge
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.AppLanguage
+import com.usagemonitor.domain.entity.SubagentState
+import com.usagemonitor.domain.entity.SubagentSummary
 import com.usagemonitor.domain.entity.UsageTargetKey
 import com.usagemonitor.hudNotchSizes
 import com.usagemonitor.presentation.ui.HUD_RING_ITEM_TEST_TAG
@@ -110,6 +112,26 @@ class HudBlackHoleCellTest {
         setStrip(accounts, HudEdge.LEFT)
 
         onAllNodesWithContentDescription("em execução", substring = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `membro com tres agentes em execucao expoe a contagem na semantica do glifo`() = runDesktopComposeUiTest {
+        val accounts = listOf(
+            account("A", minimized = true, runningAgents = agentes(3)),
+            account("B", minimized = true),
+            account("C", minimized = true),
+            account("D", minimized = true)
+        )
+        setStrip(accounts, HudEdge.LEFT)
+
+        onAllNodesWithContentDescription("3 agentes em execução", substring = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `membro sem agentes em execucao nao expoe contagem de agentes na semantica`() = runDesktopComposeUiTest {
+        setStrip(fourMinimized, HudEdge.LEFT)
+
+        onAllNodesWithContentDescription("agentes em execução", substring = true).assertCountEquals(0)
     }
 
     @Test
@@ -240,7 +262,12 @@ class HudBlackHoleCellTest {
         }
     }
 
-    private fun account(label: String, minimized: Boolean, sessionActive: Boolean = false): HudAccount {
+    private fun account(
+        label: String,
+        minimized: Boolean,
+        sessionActive: Boolean = false,
+        runningAgents: List<SubagentSummary> = emptyList(),
+    ): HudAccount {
         val quota = HudQuota("5h", "28%", 0.28f, AppTone.OK, resetText = null, hasForecast = false)
         return HudAccount(
             targetKey = UsageTargetKey(ApiSource.ANTHROPIC, label),
@@ -250,7 +277,27 @@ class HudBlackHoleCellTest {
             quotas = listOf(quota),
             focusIndex = 0,
             sessionActive = sessionActive,
-            minimized = minimized
+            minimized = minimized,
+            runningAgents = runningAgents
+        )
+    }
+
+    private fun agentes(quantidade: Int): List<SubagentSummary> = (1..quantidade).map { indice ->
+        SubagentSummary(
+            agentId = "agent-$indice",
+            description = null,
+            agentType = null,
+            model = null,
+            turnCount = 1,
+            totalTokens = 0L,
+            costMicros = 0L,
+            unpricedTurnCount = 0,
+            maxContextTokens = 0L,
+            activeMillis = 0L,
+            startMillis = 0L,
+            endMillis = 0L,
+            lastWriteMillis = 0L,
+            state = SubagentState.RUNNING
         )
     }
 }

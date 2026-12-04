@@ -29,6 +29,15 @@ legible at three quotas. Quota arcs sit outside the disc. The blue active-sessio
 outside the outer quota and retains its reserved reach in HUD sizing; it must not be clipped by
 the indicator, neighbour, notch or desktop window. The account emoji remains a separate badge.
 
+**Subagents (#710, AZ1).** `agentCount` (default 0) and `agentStyle` (`GargantuaAgentStyle`) show the
+account's running subagents. In the full strip, `MOONS`: one hot moon per running subagent outside
+the ring, at most five, then "+N". Minimized, `SINGLE_COUNT`: one moon carrying the count, in transit
+and in each member glyph orbiting the minimized black hole; the central 40dp ring shows nothing and
+never sums accounts. The orbit moves only with `AppMotionPolicy.continuous && !reduced && agentCount > 0`,
+otherwise it stays still. Glyph semantics add "· N agentes em execução". Running means a subagent
+without `finished`, not interrupted, and written within `ACTIVE_SESSION_WINDOW_MILLIS` (5 min). The
+collapsed 10dp strip shows no indicator.
+
 **Minimized (#576).** A ring for an account minimized in the HUD is drawn at `--gargantua-minimized-size: 28px` (`AppGargantuaTokens.minimizedSize`), with the same stroke, gap and mark proportions, its focus line (e.g. `5h 61%`) beside it and no state pill. Reduced motion cuts the 64px to 28px change (`--dur-gargantua-minimize`, 520ms) instantly. See `docs/hud-notch.md`.
 
 **Scene — quiet on purpose.** The scene must never compete with the quota arcs or the active-session

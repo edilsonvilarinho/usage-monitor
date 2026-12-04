@@ -8,6 +8,7 @@ import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.presentation.ui.HudAccount
 import com.usagemonitor.presentation.ui.HudPresence
 import com.usagemonitor.presentation.ui.HudQuota
+import com.usagemonitor.presentation.ui.HUD_RUNNING_AGENT_ROWS
 import com.usagemonitor.presentation.ui.HudStripLine
 import com.usagemonitor.domain.entity.isObservedActivitySource
 import com.usagemonitor.presentation.ui.components.STATUS_DOT_SIZE
@@ -273,6 +274,9 @@ internal fun hudBalloonHeight(account: HudAccount, maxHeight: Dp = Dp.Infinity):
     if (account.sessionSignals.isNotEmpty()) {
         height += HUD_BALLOON_SECTION_GAP + hudSessionBannerHeight(account.sessionSignals.size)
     }
+    if (account.runningAgents.isNotEmpty()) {
+        height += HUD_BALLOON_SECTION_GAP + hudRunningAgentsBlockHeight(account.runningAgents.size)
+    }
     if (account.detailLine != null) {
         height += HUD_BALLOON_SECTION_GAP + HUD_BALLOON_FOOTER
     }
@@ -290,6 +294,13 @@ internal fun hudBalloonHeight(account: HudAccount, maxHeight: Dp = Dp.Infinity):
  * aviso de atualização, título numa linha e um sinal por linha de detalhe.
  */
 internal fun hudSessionBannerHeight(signals: Int): Dp = 8.dp * 2 + 16.dp + 17.dp * signals
+
+/** Bloco de agentes em execução no balão: título mais uma linha por agente visível e uma linha de "+N". */
+internal fun hudRunningAgentsBlockHeight(agentCount: Int): Dp {
+    if (agentCount <= 0) return 0.dp
+    val rows = minOf(agentCount, HUD_RUNNING_AGENT_ROWS) + if (agentCount > HUD_RUNNING_AGENT_ROWS) 1 else 0
+    return HUD_BALLOON_QUOTA_TITLE + HUD_WORD_LINE * rows
+}
 
 /** As linhas do balão da engrenagem. */
 internal val HUD_APP_BALLOON_ACTIONS = HUD_BALLOON_ACTIONS
