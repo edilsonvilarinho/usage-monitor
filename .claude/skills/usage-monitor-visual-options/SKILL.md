@@ -144,7 +144,9 @@ Sem número no pedido, faça **5**. Com menos de 3, faça 3.
 | Fundo da HUD: supernovas e galáxias nascendo (#590; galeria `prototipos/issue-590-r2/`, 10 opções) | nenhuma: pedido refeito para "só estrelas" | 10 opções |
 | Fundo da HUD: só estrelas, não passando muito rápido, algumas capturadas pelas APIs (#590; galeria `prototipos/issue-590-r3/`, 2 opções) | AW1 · céu noturno claro (o claro ficou branco na rodada AX) | AW2 · calhas de espaço profundo |
 | Cor do céu no claro (#590; galeria `prototipos/issue-590-r4/ax-cores-ceu/`, 6 cores) | nenhuma: recusada, "deixa branco mesmo como tá no original" | 6 cores, claro fica branco |
+| Subagentes nas sessões CLI (#710; galeria `prototipos/issue-710/`, cópia em `docs/planos/issue-710-visual/ay1.html`) | AY1 · árvore de agentes | AY2 trilhas no tempo, AY3 cartões de agente, AY4 evolução mínima |
+| Indicador de agentes em paralelo na HUD (#710; `docs/planos/issue-710-visual/az.html`) | AZ1 · luas em órbita | AZ2 contagem no selo, AZ3 cauda dividida, AZ4 constelação no rótulo, AZ5 anel de fótons segmentado |
 
-Próxima rodada usa a próxima letra livre (letras duplas: AA, AB, AC…; U a Z e AA a AT já usadas). Trilha, fundo ou estado contínuo: as opções
+Próxima rodada usa a próxima letra livre (letras duplas: AA, AB, AC…; U a Z e AA a AZ já usadas). Trilha, fundo ou estado contínuo: as opções
 já nascem animadas (laço atrás da política), nunca só o quadro parado. Ícone de sistema não anima: nessa rodada o
 card mostra os tamanhos reais (lupa ×4 no 16 px) sobre barra clara e escura, e não um laço.

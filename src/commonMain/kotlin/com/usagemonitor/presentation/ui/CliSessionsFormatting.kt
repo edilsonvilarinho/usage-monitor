@@ -10,6 +10,7 @@ import com.usagemonitor.domain.entity.CliSessionHealth
 import com.usagemonitor.domain.entity.CliSessionHealthTally
 import com.usagemonitor.domain.entity.CliSessionRange
 import com.usagemonitor.domain.entity.MICROS_PER_USD
+import com.usagemonitor.domain.entity.SubagentState
 
 /** Formata micros de USD como `$1.2345` — quatro casas, porque turnos custam centavos de centavo. */
 internal fun formatMicrosUsd(micros: Long): String {
@@ -77,6 +78,37 @@ internal fun codexCliSessionsWindowTitle(language: AppLanguage, profileLabel: St
 }
 
 internal object CliSessionsLabels {
+
+    fun columnAgents(language: AppLanguage): String {
+        return localized(language, "Agentes", "Agents")
+    }
+
+    /** Palavra do estado do subagente; o ponto só repete o que a palavra diz. */
+    fun subagentState(state: SubagentState, language: AppLanguage): String {
+        return when (state) {
+            SubagentState.RUNNING -> localized(language, "executando", "running")
+            SubagentState.FINISHED -> localized(language, "concluído", "finished")
+            SubagentState.STOPPED -> localized(language, "parado", "stopped")
+        }
+    }
+
+    fun agentsCount(running: Int, total: Int, language: AppLanguage): String {
+        if (running <= 0) {
+            return total.toString()
+        }
+        return "$running ${subagentState(SubagentState.RUNNING, language)} · $total"
+    }
+
+    fun agentsTime(mainTime: String, agentsTime: String, language: AppLanguage): String {
+        return localized(language, "$mainTime + $agentsTime agentes", "$mainTime + $agentsTime agents")
+    }
+
+    fun expandAgents(expanded: Boolean, language: AppLanguage): String {
+        if (expanded) {
+            return localized(language, "Recolher agentes", "Collapse agents")
+        }
+        return localized(language, "Expandir agentes", "Expand agents")
+    }
 
     fun sessionCount(count: Int, language: AppLanguage): String {
         return if (language == AppLanguage.PT) {

@@ -34,7 +34,10 @@ import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.CliSessionDetail
 import com.usagemonitor.domain.entity.CliSessionRange
 import com.usagemonitor.domain.entity.CliSessionSummary
+import com.usagemonitor.domain.entity.CliSessionSubagents
 import com.usagemonitor.domain.entity.CliSessionTurn
+import com.usagemonitor.domain.entity.SubagentState
+import com.usagemonitor.domain.entity.SubagentSummary
 import com.usagemonitor.domain.entity.CliUsageGroupRow
 import com.usagemonitor.domain.entity.MICROS_PER_USD
 import com.usagemonitor.domain.entity.MonthlyBudgetStatus
@@ -1800,6 +1803,113 @@ class CliSessionsScreenTest {
         return ids.sortedBy { id ->
             onNodeWithTag(cliSessionRowTag(id), useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
         }
+    }
+
+    /** Subagentes (#710): a coluna Agentes, o tempo ativo com agentes e a linha filha expandida. */
+    @Test
+    fun `the agents column shows the running subagents over the total`() = runDesktopComposeUiTest {
+        val summary = summary("session-abcdef01").copy(
+            subagentCount = 6,
+            activeMillis = 1_920_000L,
+            agentsActiveTimeMillis = 10_560_000L
+        )
+
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                Box(modifier = Modifier.width(1_400.dp).height(700.dp)) {
+                    CliSessionsContent(
+                        state = CliSessionsUiState.Success(
+                            sessions = listOf(summary),
+                            subagentsBySession = mapOf(
+                                summary.sessionId to CliSessionSubagents(runningCount = 3, agentsActiveMillis = 10_560_000L)
+                            )
+                        ),
+                        language = AppLanguage.PT,
+                        onSelectRange = {},
+                        onOpenSession = {},
+                        onCloseDetail = {}
+                    )
+                }
+            }
+        }
+
+        onNodeWithText("3 executando · 6").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the active time cell adds the subagents time behind the main thread`() = runDesktopComposeUiTest {
+        val summary = summary("session-abcdef01").copy(
+            subagentCount = 6,
+            activeMillis = 1_920_000L,
+            agentsActiveTimeMillis = 10_560_000L
+        )
+
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                Box(modifier = Modifier.width(1_400.dp).height(700.dp)) {
+                    CliSessionsContent(
+                        state = CliSessionsUiState.Success(sessions = listOf(summary)),
+                        language = AppLanguage.PT,
+                        onSelectRange = {},
+                        onOpenSession = {},
+                        onCloseDetail = {}
+                    )
+                }
+            }
+        }
+
+        onNodeWithText("32min + 2h56 agentes").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an expanded session lists each subagent with its state word`() = runDesktopComposeUiTest {
+        val summary = summary("session-abcdef01").copy(
+            subagentCount = 1,
+            activeMillis = 1_920_000L,
+            agentsActiveTimeMillis = 600_000L
+        )
+        val agent = SubagentSummary(
+            agentId = "agent-a1",
+            description = "Explorar código",
+            agentType = "Explore",
+            model = "claude-haiku-4-5",
+            turnCount = 4,
+            totalTokens = 12_000L,
+            costMicros = 0L,
+            unpricedTurnCount = 0,
+            maxContextTokens = 8_000L,
+            activeMillis = 600_000L,
+            startMillis = 1_785_578_400_000L,
+            endMillis = 1_785_579_000_000L,
+            state = SubagentState.RUNNING
+        )
+
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                Box(modifier = Modifier.width(1_400.dp).height(700.dp)) {
+                    CliSessionsContent(
+                        state = CliSessionsUiState.Success(
+                            sessions = listOf(summary),
+                            expandedSessionIds = setOf(summary.sessionId),
+                            subagentsBySession = mapOf(
+                                summary.sessionId to CliSessionSubagents(
+                                    agents = listOf(agent),
+                                    agentsActiveMillis = 600_000L,
+                                    runningCount = 1
+                                )
+                            )
+                        ),
+                        language = AppLanguage.PT,
+                        onSelectRange = {},
+                        onOpenSession = {},
+                        onCloseDetail = {}
+                    )
+                }
+            }
+        }
+
+        onNodeWithText("Explorar código · Explore").assertIsDisplayed()
+        onNodeWithText("executando").assertIsDisplayed()
     }
 
     private fun summary(

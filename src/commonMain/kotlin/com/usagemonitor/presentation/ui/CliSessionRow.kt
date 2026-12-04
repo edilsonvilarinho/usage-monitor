@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.usagemonitor.domain.entity.AppLanguage
+import com.usagemonitor.domain.entity.CliSessionSubagents
 import com.usagemonitor.domain.entity.CliSessionSummary
 import com.usagemonitor.presentation.CliSessionSort
 import com.usagemonitor.presentation.CliSessionSortColumn
@@ -49,24 +53,26 @@ import com.usagemonitor.presentation.ui.theme.AppSpacing
 // O veredito de saturação **não** é coluna: ele desceu para uma segunda linha da
 // própria linha, com a razão que o gerou ao lado. Como coluna ele media 210dp e
 // era o que estourava o orçamento.
-private val SESSION_COLUMN_ID = 170.dp
+internal val SESSION_COLUMN_ID = 150.dp
 
-private val SESSION_COLUMN_PROJECT = 130.dp
+internal val SESSION_COLUMN_PROJECT = 120.dp
 
-private val SESSION_COLUMN_TOKENS = 136.dp
+internal val SESSION_COLUMN_AGENTS = 96.dp
 
-private val SESSION_COLUMN_CACHE = 90.dp
+internal val SESSION_COLUMN_TOKENS = 96.dp
 
-private val SESSION_COLUMN_COST = 96.dp
+internal val SESSION_COLUMN_CACHE = 84.dp
 
-private val SESSION_COLUMN_ACTIVE_TIME = 84.dp
+internal val SESSION_COLUMN_COST = 96.dp
+
+internal val SESSION_COLUMN_ACTIVE_TIME = 136.dp
 
 // Vazão (#381): "118 tok/s" cabe em 76dp. Com ela as sete colunas somam 854dp,
 // ainda abaixo do que sobra da janela de 960dp (866) — a linha não quebra.
-private val SESSION_COLUMN_THROUGHPUT = 76.dp
+internal val SESSION_COLUMN_THROUGHPUT = 76.dp
 
 /** Mesma pegada do `AppIconButton`, para o cabeçalho reservar a casa certa. */
-private val SESSION_ACTION_SLOT = 26.dp
+internal val SESSION_ACTION_SLOT = 26.dp
 
 /**
  * Sinal de que a tela se atualiza sozinha — o botão de atualizar não existe mais.
@@ -123,6 +129,10 @@ internal fun CliSessionColumnHeader(
         AppColumnHeaderLabel(
             label = CliSessionsLabels.columnProject(language),
             modifier = Modifier.width(SESSION_COLUMN_PROJECT)
+        )
+        AppColumnHeaderLabel(
+            label = CliSessionsLabels.columnAgents(language),
+            modifier = Modifier.width(SESSION_COLUMN_AGENTS)
         )
         SortableSessionHeader(
             column = CliSessionSortColumn.TOKENS,
@@ -190,6 +200,21 @@ private fun SortableSessionHeader(
     )
 }
 
+/** Tempo ativo da principal; com tempo de agentes, "principal + agentes". Sem medida, travessão. */
+private fun activeTimeCell(session: CliSessionSummary, language: AppLanguage): String {
+    val mainText = session.activeMillis?.takeIf { millis -> millis > 0L }?.let { millis -> formatActiveTime(millis) } ?: "—"
+    val agentsMillis = session.agentsActiveTimeMillis?.takeIf { millis -> millis > 0L } ?: return mainText
+    return CliSessionsLabels.agentsTime(mainText, formatActiveTime(agentsMillis), language)
+}
+
+/** Agentes: "3 executando · 6" com trabalho em andamento, "6" sem. Sem agente, travessão. */
+private fun agentsCell(session: CliSessionSummary, subagents: CliSessionSubagents?, language: AppLanguage): String {
+    if (session.subagentCount <= 0) {
+        return "—"
+    }
+    return CliSessionsLabels.agentsCount(subagents?.runningCount ?: 0, session.subagentCount, language)
+}
+
 /**
  * Uma sessão como linha de tabela.
  *
@@ -233,7 +258,12 @@ internal fun CliSessionRow(
      * Sempre `null` na lista do time: a marca sai da cauda do transcript, que só
      * existe na máquina onde a sessão rodou.
      */
-    stalledForMillis: Long? = null
+    stalledForMillis: Long? = null,
+    /** Subagentes medidos da sessão; `null` enquanto não carregados. */
+    subagents: CliSessionSubagents? = null,
+    expanded: Boolean = false,
+    /** Seta de expandir; ausente quando a sessão não tem agentes. */
+    onToggleExpanded: (() -> Unit)? = null
 ) {
     val status = session.contextStatus
     val statusTone = healthTone(status.health)
@@ -256,6 +286,14 @@ internal fun CliSessionRow(
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (onToggleExpanded != null) {
+                        Icon(
+                            imageVector = if (expanded) Icons.Rounded.ExpandMore else Icons.Rounded.ChevronRight,
+                            contentDescription = CliSessionsLabels.expandAgents(expanded, language),
+                            modifier = Modifier.size(16.dp).clickable(onClick = onToggleExpanded),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     // Com peso, o botão de copiar cabe sempre: a coluna cede
                     // espaço em vez de empurrá-lo para fora da largura fixa.
                     Column(modifier = Modifier.weight(1f)) {
@@ -289,6 +327,11 @@ internal fun CliSessionRow(
                 }
 
                 AppCellValue(
+                    value = agentsCell(session, subagents, language),
+                    modifier = Modifier.width(SESSION_COLUMN_AGENTS)
+                )
+
+                AppCellValue(
                     value = formatQuantity(session.totalTokens),
                     modifier = Modifier.width(SESSION_COLUMN_TOKENS)
                 )
@@ -312,10 +355,7 @@ internal fun CliSessionRow(
                 // minutos ficam de fora. Sem medida e sem intervalo sai o
                 // travessão — "0min" seria lido como sessão instantânea.
                 AppCellValue(
-                    value = session.activeMillis
-                        ?.takeIf { millis -> millis > 0L }
-                        ?.let { millis -> formatActiveTime(millis) }
-                        ?: "—",
+                    value = activeTimeCell(session, language),
                     modifier = Modifier.width(SESSION_COLUMN_ACTIVE_TIME)
                 )
 
