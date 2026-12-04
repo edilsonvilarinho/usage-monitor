@@ -25,6 +25,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.semantics.SemanticsActions
 import com.usagemonitor.AppShellActions
+import com.usagemonitor.HUD_BALLOON_GAP
+import com.usagemonitor.HUD_BALLOON_PADDING
 import com.usagemonitor.HudAccountActions
 import com.usagemonitor.HudEdge
 import com.usagemonitor.domain.entity.ApiSource
@@ -32,6 +34,7 @@ import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.SessionPulse
 import com.usagemonitor.domain.entity.UsageTargetKey
 import com.usagemonitor.hudNotchSizes
+import com.usagemonitor.presentation.ui.HUD_BALLOON_TEST_TAG
 import com.usagemonitor.presentation.ui.HudAccount
 import com.usagemonitor.presentation.ui.HudNotch
 import com.usagemonitor.presentation.ui.HudQuota
@@ -358,6 +361,50 @@ class HudBlackHoleBalloonTest {
         )
     }
 
+    /** Cada rótulo da lista cabe no corpo do balão, com o padding dos dois lados, para 1 e 4 membros (#721, A02). */
+    @Test
+    fun `lista com um membro cabe no corpo do balao com o padding`() = runDesktopComposeUiTest {
+        setNotch(listOf(minimized[0]))
+        clickHole()
+
+        assertLabelsInsideBody(listOf(labels[0]))
+    }
+
+    @Test
+    fun `lista com quatro membros cabe no corpo do balao com o padding`() = runDesktopComposeUiTest {
+        setNotch(minimized)
+        clickHole()
+
+        assertLabelsInsideBody(labels)
+    }
+
+    /**
+     * Corpo = balão menos o vão do lado do notch (edge LEFT: o vão é o `start`, horizontal). Cada texto precisa ficar
+     * dentro de [HUD_BALLOON_PADDING] em cima e embaixo, com tolerância de 1 px de arredondamento.
+     */
+    private fun ComposeUiTest.assertLabelsInsideBody(expected: List<String>) {
+        val balloon = onNodeWithTag(HUD_BALLOON_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val gapPx = HUD_BALLOON_GAP.value * density.density
+        val body = balloon.copy(left = balloon.left + gapPx)
+        val paddingPx = HUD_BALLOON_PADDING.value * density.density
+        val bodyInfo = "corpo top=${body.top} bottom=${body.bottom} padding=$paddingPx px"
+
+        expected.forEach { label ->
+            onAllNodesWithText(label, useUnmergedTree = true).assertCountEquals(1)
+            val text = onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+            val measured = "'$label': texto top=${text.top} bottom=${text.bottom}; $bodyInfo"
+
+            assertTrue(
+                text.bottom <= body.bottom - paddingPx + BOUNDS_TOLERANCE_PX,
+                "linha estourou embaixo do corpo do balão (#721, A02): $measured"
+            )
+            assertTrue(
+                text.top >= body.top + paddingPx - BOUNDS_TOLERANCE_PX,
+                "linha estourou em cima do corpo do balão (#721, A02): $measured"
+            )
+        }
+    }
+
     private fun ComposeUiTest.hoverRingOf(label: String) {
         onNodeWithContentDescription(label, substring = true, useUnmergedTree = true).performMouseInput { moveTo(center) }
         waitForIdle()
@@ -463,6 +510,9 @@ class HudBlackHoleBalloonTest {
         const val HOVERED_ROW_TAG = "hudBlackHoleListRowHovered"
         const val HOLE_GLYPH_TAG = "hudBlackHoleOrbitGlyph"
         const val MARGIN_PX = 2f
+
+        /** Tolerância de arredondamento dos limites medidos em pixel (#721, A02). */
+        const val BOUNDS_TOLERANCE_PX = 1f
 
         /** Espera real para o atraso de 160 ms da linha antiga: se ele ainda existisse, a linha abriria o balão. */
         const val HOVER_SETTLE_MS = 400L
