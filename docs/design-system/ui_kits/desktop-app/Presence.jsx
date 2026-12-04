@@ -1,7 +1,7 @@
 const { AppWindowFrame, AppPanel, AppPanelHeader, AppPanelBody, AppDataRow, AppKey, AppValue, AppStatusIndicator, AppSourceMark, AppColumnHeader, AppButton, AppToolbar, AppMetric } = DS;
 
 const PEOPLE = [
-  { apelido: 'ana', conta: 'dev@example.com', maquina: 'MB-ANA', estado: 'working', desde: '09h12', ultimo: 'há 40s', sessao: 'api-gateway · feat/rate-limit', cor: 'var(--anthropic)' },
+  { apelido: 'ana', agentes: 2, conta: 'dev@example.com', maquina: 'MB-ANA', estado: 'working', desde: '09h12', ultimo: 'há 40s', sessao: 'api-gateway · feat/rate-limit', cor: 'var(--anthropic)' },
   { apelido: 'bruno', conta: 'dev@example.com', maquina: 'DESKTOP-B2', estado: 'working', desde: '08h47', ultimo: 'há 2min', sessao: 'billing-svc · main', cor: 'var(--codex)' },
   { apelido: 'dev-01', conta: 'dev@example.com', maquina: 'DESKTOP-A1', estado: 'connected', desde: '07h55', ultimo: 'há 22min', sessao: '—', cor: 'var(--deepseek)' },
   { apelido: 'carla', conta: 'qa@example.com', maquina: 'MB-CARLA', estado: 'connected', desde: '10h03', ultimo: 'há 1h 12min', sessao: '—', cor: 'var(--minimax)' },
@@ -34,7 +34,10 @@ export function Presence() {
             const [lvl, word] = LABEL[p.estado];
             return (
               <AppDataRow key={p.apelido} mark={<AppSourceMark color={p.cor} />} last={i === PEOPLE.length - 1} style={{ gap: 'var(--s2)' }}>
-                <AppValue size="sm" style={{ width: 86, flex: 'none' }}>{p.apelido}</AppValue>
+                <span style={{ width: 86, flex: 'none' }}>
+                  <AppValue size="sm">{p.apelido}</AppValue>
+                  {p.agentes > 0 && <AppValue size="sm" dim>{p.agentes} agentes ativos (5 min)</AppValue>}
+                </span>
                 <AppValue size="sm" dim style={{ width: 152, flex: 'none' }}>{p.conta}</AppValue>
                 <AppValue size="sm" dim style={{ width: 108, flex: 'none' }}>{p.maquina}</AppValue>
                 <AppValue size="sm" style={{ flex: 2, minWidth: 150 }}>{p.sessao}</AppValue>

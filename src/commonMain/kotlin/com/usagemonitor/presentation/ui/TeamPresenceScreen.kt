@@ -77,6 +77,7 @@ internal const val PRESENCE_COLUMN_HEADER_TAG = "teamPresenceColumnHeader"
 internal const val PRESENCE_FILTER_TAG = "teamPresenceFilter"
 internal const val PRESENCE_LAST_SEEN_TAG_PREFIX = "teamPresenceLastSeen:"
 internal const val PRESENCE_LAST_TURN_TAG_PREFIX = "teamPresenceLastTurn:"
+internal const val PRESENCE_AGENTS_TAG_PREFIX = "teamPresenceAgents:"
 
 // Larguras das colunas num lugar só, pelo mesmo motivo da tela de consumo: a
 // faixa do cabeçalho, a da conta e a linha do integrante têm de cair no mesmo x.
@@ -576,6 +577,17 @@ private fun TeamPresenceRow(
                         modifier = Modifier.testTag(
                             "$PRESENCE_LOCAL_BADGE_TAG_PREFIX${entry.memberKey}"
                         )
+                    )
+                }
+                // Agentes ativos só aparecem com contagem medida e maior que zero:
+                // `null` (servidor sem o campo) e zero não geram linha.
+                val activeAgents = entry.member.totalActiveAgents
+                if (activeAgents != null && activeAgents > 0) {
+                    Text(
+                        text = TeamPresenceLabels.activeAgents(activeAgents, language),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("$PRESENCE_AGENTS_TAG_PREFIX${entry.memberKey}")
                     )
                 }
                 }
