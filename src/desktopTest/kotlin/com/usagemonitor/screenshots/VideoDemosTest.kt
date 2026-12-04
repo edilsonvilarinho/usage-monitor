@@ -27,7 +27,8 @@ class VideoDemosTest {
         assertEquals(
             setOf(
                 "video-hud-minimize", "video-hud-floating", "video-hud-reorder",
-                "video-codex-sessions", "video-analysis-all"
+                "video-codex-sessions", "video-analysis-all",
+                "video-hud-agents", "video-hud-agents-minimized", "video-hud-agents-floating"
             ),
             VideoDemos.ids
         )
@@ -53,6 +54,7 @@ class VideoDemosTest {
         val dir = Files.createTempDirectory("video-demo-alpha").toFile()
         try {
             val options = HelpMediaOptions(dir, AppLanguage.PT, HelpMediaFormat.FRAMES, setOf(id))
+            assertTrue(id in VideoDemos.recorders, "$id: a demo tem de estar no registro de vídeo")
             VideoDemos.recorders.getValue(id)(options)
             return ImageIO.read(File(options.framesDir(id), "000.png"))
         } finally {
@@ -114,5 +116,40 @@ class VideoDemosTest {
             }
         }
         assertTrue(opaque > 0, "a HUD flutuante tem de desenhar pixels opacos")
+    }
+
+    private fun agentOptions(id: String) =
+        HelpMediaOptions(File(System.getProperty("java.io.tmpdir")), AppLanguage.PT, HelpMediaFormat.FRAMES, setOf(id))
+
+    private fun assertAgentDemoFrame(id: String, frame: BufferedImage) {
+        assertTransparentCorners(id, frame)
+        var opaque = 0
+        for (y in 0 until frame.height step 4) {
+            for (x in 0 until frame.width step 4) {
+                if (alphaAt(frame, x, y) == 255) opaque++
+            }
+        }
+        assertTrue(opaque > 0, "$id: a HUD tem de desenhar pixels opacos")
+    }
+
+    @Test
+    fun `a demo de agentes no notch tem fundo transparente e pixels opacos`() {
+        assertAgentDemoFrame("video-hud-agents", firstFrameHudAgents(agentOptions("video-hud-agents")))
+    }
+
+    @Test
+    fun `a demo de agentes minimizada tem fundo transparente e pixels opacos`() {
+        assertAgentDemoFrame(
+            "video-hud-agents-minimized",
+            firstFrameHudAgentsMinimized(agentOptions("video-hud-agents-minimized"))
+        )
+    }
+
+    @Test
+    fun `a demo de agentes na hud flutuante tem fundo transparente e pixels opacos`() {
+        assertAgentDemoFrame(
+            "video-hud-agents-floating",
+            firstFrameHudAgentsFloating(agentOptions("video-hud-agents-floating"))
+        )
     }
 }

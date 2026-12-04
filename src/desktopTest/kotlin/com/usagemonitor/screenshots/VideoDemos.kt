@@ -11,7 +11,10 @@ internal object VideoDemos {
         "video-hud-minimize" to ::recordHudMinimize,
         "video-hud-reorder" to ::recordHudReorder,
         "video-codex-sessions" to ::recordCodexSessions,
-        "video-analysis-all" to ::recordAnalysisAll
+        "video-analysis-all" to ::recordAnalysisAll,
+        "video-hud-agents" to ::recordHudAgents,
+        "video-hud-agents-minimized" to ::recordHudAgentsMinimized,
+        "video-hud-agents-floating" to ::recordHudAgentsFloating
     )
 
     val ids: Set<String> get() = recorders.keys

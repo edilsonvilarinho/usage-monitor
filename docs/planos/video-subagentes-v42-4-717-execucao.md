@@ -96,6 +96,7 @@ mixagem; `scripts/make.mjs`, `preview` com `estimateDuration`).
 | ID | Comando | Resultado |
 |---|---|---|
 | A01 | `gh issue create` (#717); `collect-changes.mjs v42.4.1` | 6 issues (#704, #706, #708, #709, #710, #714) |
+| A02 | vermelho: `desktopTest --tests "*VideoDemos*"` | 4 falhas de asserção ("video-hud-agents: a demo tem de estar no registro de vídeo"); verde: `--tests "*VideoDemos*" --tests "*ArchitectureRulesTest*"` 85 testes, 0 falhas (test-runner); `generateVideoMedia pt`: video-hud-agents 21,2 s (luas 1→2→3, balão 3→2), video-hud-agents-minimized 24,6 s (lista com a conta após #718, balão com 2 agentes), video-hud-agents-floating 20,3 s (repouso → coluna → anel → balão inteiro), conferidos por quadro |
 | A05 | vermelho: `node --test …/scripts/test/*.test.mjs` com hole/mix/estimate/music novos | falhas de asserção (`expected /function holdSize\(|corner/`); verde: 116/116; `SKILL.md` sem "espiral" (grep vazio) |
 
 ## Problemas em aberto e riscos
