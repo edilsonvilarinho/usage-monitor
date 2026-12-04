@@ -47,6 +47,8 @@ export const turnSchema = z.object({
   cacheReadTokens: tokenCount,
   cacheWrite5mTokens: tokenCount,
   cacheWrite1hTokens: tokenCount,
+  // Subagente que produziu o turno. Ausente em cliente antigo: vira null (nao medido), nunca 0.
+  agentId: z.string().min(1).max(TEXT_MAX).nullish().default(null),
 });
 
 /**

@@ -25,6 +25,20 @@ export function openDatabase(dataDir: string): Db {
   db.pragma('foreign_keys = ON');
   db.pragma('busy_timeout = 5000');
   db.exec(SCHEMA);
+  // Bancos criados antes da coluna: `CREATE TABLE IF NOT EXISTS` nao altera tabela existente.
+  addColumnIfMissing(db, 'team_turns', 'agent_id', 'TEXT');
 
   return db;
+}
+
+/**
+ * Acrescenta coluna em tabela ja existente. Sem sistema de migracao, o `PRAGMA`
+ * e a unica checagem que torna a reabertura idempotente.
+ */
+function addColumnIfMissing(db: Db, table: string, column: string, type: string): void {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (columns.some((item) => item.name === column)) {
+    return;
+  }
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
 }
