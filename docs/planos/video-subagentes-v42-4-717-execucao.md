@@ -1,0 +1,80 @@
+# Vídeo de lançamento v42.4.1: múltiplos agentes — issue #717
+
+Procedência: Claude Opus 5.5, Claude Code CLI no Windows 11, 2026-12-04, branch `docs/issue-717-release-video-agents`,
+commits com a identidade `claude <claude@anthropic.com>`. Skill `usage-monitor-release-video` (padrão #633).
+
+## Objetivo
+
+Vídeo vertical PT/EN da v42.4.1 com destaque para os subagentes (#710/#714): como aparecem na barra HUD, numa conta
+minimizada no buraco negro, na HUD flutuante, na janela de sessões CLI e no modo terminal. Pedido do dono: detalhado e
+com o app executando o cenário (captura de referência: balão "Sessões CLI · 1 agente em paralelo" e lua no anel).
+
+## Fatos confirmados (2026-12-04, `ff0ceb0f`)
+
+- `v42.4.1` é a última estável e `main` = `v42.4.1` (`git log v42.4.1..main` vazio).
+- `collect-changes.mjs v42.4.1`: #704 (clique atravessa a HUD vazia no Linux), #706 (limite de requisições por IP e
+  correções de segurança no servidor), #708 (contraste da marca de ritmo), #709 (troca de chave descarta a leitura
+  retida), #710 (subagentes: CLI, HUD, terminal, time), #714 (ordenação e paginação da tabela, luas do AZ1, balão,
+  pulso de 10 s e vigia de arquivos).
+- Nenhuma cena de screenshot tem subagentes (`grep runningAgents|SubagentSummary` em `screenshots/`: vazio).
+- Superfícies e tipos (varredura `explorer`):
+  - Lua no anel: `AppGargantuaRing.kt:55` (`agentCount`), chamado em `HudRingStrip.kt:389` com
+    `account.runningAgents.size`; `HudAccount.runningAgents` em `HudModel.kt:115`.
+  - Conta minimizada: `HudBlackHoleOrbitGlyphs.kt:102` (lua com número, rótulo "N agentes" em `:165`, `:218`).
+  - Balão: `HudBalloonAgents.kt:46` (`HudBalloonSessionBox`), `HudRunningAgents.kt:27` (`hudRunningAgentLines`, máx. 3).
+  - Flutuante: Boolean `floating` (`HudWindow.kt:200`), composable `HudFloatingHud.kt:74`; demo existente
+    `recordHudFloating` (`VideoHudDemos.kt:73`).
+  - Janela CLI: árvore `CliSubagentRows.kt:36`, célula AG `CliSessionRow.kt:211`, detalhe
+    `CliSessionAgentsSection.kt:52` (tabela `:128`, paginador `:178`), ordenação `CliSubagentSort.kt`.
+    Estado `CliSessionsUiState.kt:136` (`subagentsBySession`), entidade `CliSubagents.kt:24` (`SubagentSummary`).
+    Precedente de gravação da janela: `HelpMediaGenerator.kt:160` (`recordCliSessions`).
+  - TUI: `TuiSessionsView.kt:14` (árvore `agents()` `:235`), `TuiSessionsModel.kt:50` (`TuiSubagent`); quadros do
+    terminal por `TerminalFrameRenderer` (`TerminalMediaGenerator.kt`).
+
+## Decisões
+
+- Cinco demos novas, ids `video-hud-agents`, `video-hud-agents-minimized`, `video-hud-agents-floating`,
+  `video-cli-subagents`, `video-tui-subagents`; nenhum valor novo em `HelpTopic`. Código de produção não muda.
+- Dados sintéticos verossímeis e iguais entre as demos: conta Anthropic "Padrão" com 3 subagentes (descrições curtas,
+  tipos `explorer`, `backend-dev`, `test-runner`), segunda conta sem agentes.
+- Aprovação do dono pela prévia do próprio renderizador (`--preview`), sem protótipo HTML paralelo.
+
+## Briefing das demos
+
+Comum: ritmo `VideoDemoPace` (cursor nunca teleporta), `AppMotionPolicy.Live`, escala 4×, HUD com fundo transparente
+como `recordHudFloating`; PT e EN pelos rótulos do app; registro em `VideoDemos.kt`; cada demo em arquivo próprio
+(teto 800 linhas). Cada passo fica parado ≥ `STEP_HOLD` para a narração.
+
+1. `video-hud-agents` (barra HUD): anel da conta sem lua; as luas surgem uma a uma (1 → 3) com passos parados; cursor
+   vai à conta e abre o balão com a caixa "Sessões CLI" listando os agentes em execução; por fim um agente termina e o
+   anel e o balão voltam a 2.
+2. `video-hud-agents-minimized`: a conta com agentes é minimizada e voa para o buraco negro; o glifo minimizado mostra
+   a lua com o número; o cursor passa no buraco e a lista mostra "N agentes"; clique abre o balão da conta com a caixa
+   de agentes.
+3. `video-hud-agents-floating`: HUD flutuante em repouso (buraco negro); o cursor aponta, a coluna abre com as luas no
+   anel; o cursor vai à conta e abre o balão com os agentes.
+4. `video-cli-subagents` (janela de sessões CLI): lista com a coluna AG; a sessão se expande na árvore de subagentes;
+   abre o detalhe com a tabela de agentes; clique no cabeçalho de uma coluna ordena; troca o tamanho da página.
+5. `video-tui-subagents` (modo terminal): aba de sessões do `TuiScreen` com a árvore de agentes da sessão, quadros PNG no
+   formato das demos (`frames.json`), navegação por tecla pelo `TuiReducer`.
+
+## Atividades
+
+| ID | Atividade | Camada |
+|---|---|---|
+| A01 | Plano | docs |
+| A02 | Demos HUD com agentes (1–3) | desktopTest |
+| A03 | Demo da janela de sessões CLI (4) | desktopTest |
+| A04 | Demo do modo terminal (5) | desktopTest |
+| A05 | Roteiro, `social.json`, prévia aprovada | docs |
+| A06 | Render PT/EN e `roteiro.md` | docs |
+
+## Ponto de situação
+
+| ID | Comando | Resultado |
+|---|---|---|
+| A01 | `gh issue create` (#717); `collect-changes.mjs v42.4.1` | 6 issues (#704, #706, #708, #709, #710, #714) |
+
+## Problemas em aberto e riscos
+
+- Duração: 5 demos + abertura, "E mais" e fechamento contra o teto de 150 s; se passar, a TUI vira item do "E mais".
