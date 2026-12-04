@@ -124,6 +124,8 @@ data class CliSessionSummary(
      * afirmar "não trabalhou" onde a resposta certa é "não se sabe".
      */
     val activeMillis: Long? = null,
+    /** Agentes distintos ativos na janela; `null` = não medido (servidor anterior ao campo), zero = medido sem agente. */
+    val activeAgents: Int? = null,
     /** Quantidade de subagentes (`agent_id` distintos) com turno na janela lida; zero quando não há nenhum. */
     val subagentCount: Int = 0,
     /**

@@ -111,6 +111,12 @@ data class TeamMemberUsage(
      * `null` quando o servidor não mede — anterior à 0.7.0. Zero e nulo não se
      * confundem: um diz "só sessões de um turno", o outro diz "não se sabe".
      */
+    val totalActiveAgents: Int?
+        get() {
+            val measured = sessions.mapNotNull { session -> session.activeAgents }
+            return if (measured.isEmpty()) null else measured.sum()
+        }
+
     val totalActiveMillis: Long?
         get() {
             val measured = sessions.mapNotNull { session -> session.activeMillis }

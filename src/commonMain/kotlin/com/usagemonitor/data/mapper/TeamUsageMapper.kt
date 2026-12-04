@@ -73,6 +73,7 @@ fun TeamIngestPayload.toDto(): TeamIngestRequestDto {
                 messageId = turn.messageId,
                 ts = turn.ts.toEpochMilliseconds(),
                 model = turn.model,
+                agentId = turn.agentId,
                 isSidechain = turn.isSidechain,
                 inputTokens = turn.inputTokens,
                 outputTokens = turn.outputTokens,
@@ -199,17 +200,22 @@ fun TeamSnapshotDto.toDomain(): TeamUsageSnapshot {
         (entry.deviceId to entry.sessionId) to entry.activeMillis
     }
     val hasActivity = activity.isNotEmpty()
+    // A contagem de agentes segue a mesma regra, pela lista inteira: sem nenhum
+    // `activeAgents` no payload, a contagem fica nula em toda sessão.
+    val activeAgentsByKey = activity.associate { entry ->
+        (entry.deviceId to entry.sessionId) to entry.activeAgents
+    }
+    val hasAgentMeasure = activity.any { entry -> entry.activeAgents != null }
 
     val summariesByDevice = accumulatorsByDevice.mapValues { (deviceId, sessions) ->
         sessions.values
             .map { accumulator ->
                 val summary = accumulator.toSummary()
-                if (!hasActivity) {
-                    return@map summary
-                }
+                val key = deviceId to summary.sessionId
                 // Sessão fora do mapa recebe zero: a medida aconteceu e a ausência
-                // ali significa "nenhum intervalo dentro do corte".
-                summary.copy(activeMillis = activeMillisByKey[deviceId to summary.sessionId] ?: 0L)
+                // ali significa "nenhum intervalo dentro do corte" e "nenhum agente".
+                val withActiveMillis = if (hasActivity) summary.copy(activeMillis = activeMillisByKey[key] ?: 0L) else summary
+                if (hasAgentMeasure) withActiveMillis.copy(activeAgents = activeAgentsByKey[key] ?: 0) else withActiveMillis
             }
             // Mais recente primeiro; o id desempata duas sessões no mesmo carimbo,
             // senão a ordem herdaria a da resposta e a lista mudaria sem dado mudar.

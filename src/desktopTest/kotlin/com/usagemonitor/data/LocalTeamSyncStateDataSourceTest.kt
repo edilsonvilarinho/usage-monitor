@@ -126,6 +126,22 @@ class LocalTeamSyncStateDataSourceTest {
         }
     }
 
+    @Test
+    fun `readPendingBatch devolve o agentId de cada turno`() = runTest {
+        withFixture { root, indexer, syncState ->
+            writeTranscript(
+                root,
+                assistantLine("msg-1", "2026-08-01T10:00:00Z", agentId = "agent-1"),
+                assistantLine("msg-2", "2026-08-01T10:05:00Z")
+            )
+            indexer.syncIndex()
+
+            val batch = syncState.readPendingBatch(LEGACY_TEAM_ID, PROFILE_ID, 100)
+
+            assertEquals(listOf("agent-1", null), batch.turns.map { turn -> turn.agentId })
+        }
+    }
+
     private fun createLegacyState(indexer: LocalCliSessionDataSource, lastSeqSent: Int) {
         indexer.sharedConnectionManager.useConnection { connection ->
             connection.createStatement().use { statement ->
@@ -175,10 +191,12 @@ class LocalTeamSyncStateDataSourceTest {
         File(projectDir, "$SESSION_ID.jsonl").writeText(lines.joinToString(separator = "\n", postfix = "\n"))
     }
 
-    private fun assistantLine(messageId: String, timestamp: String): String {
+    private fun assistantLine(messageId: String, timestamp: String, agentId: String? = null): String {
+        val agentField = if (agentId == null) "" else """"agentId":"$agentId",""" 
         return """{"type":"assistant","uuid":"uuid-$messageId","sessionId":"$SESSION_ID",""" +
             """"timestamp":"$timestamp","cwd":"/workspace/usage-monitor","gitBranch":"main",""" +
             """"version":"2.1.226","isSidechain":false,""" +
+            agentField +
             """"message":{"id":"$messageId","model":"claude-opus-5","stop_reason":"end_turn","usage":{""" +
             """"input_tokens":0,"output_tokens":100,""" +
             """"cache_read_input_tokens":0,""" +
