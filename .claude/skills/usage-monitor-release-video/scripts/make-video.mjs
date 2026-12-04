@@ -82,6 +82,7 @@ if (estimate) log('Estimando as durações (sem API: 13,5 caracteres por segundo
 else log('Sintetizando as falas (OpenRouter, com cache por assinatura)…')
 const durations = estimate ? estimateDurations(project) : await speakScenes({ project, outDir: voiceDir })
 const timeline = buildTimeline(project.scenes, durations, RELEASE_PACING, sequenceHolds(project.scenes, sequences))
+mkdirSync(work, { recursive: true })
 writeFileSync(join(work, 'timeline.json'), JSON.stringify(timeline, null, 2))
 log(`Linha do tempo: ${timeline.total.toFixed(1)} s, ${timeline.scenes.length} cenas`)
 
@@ -121,7 +122,7 @@ if (preview) {
             outputFor: (t) => join(checkDir, `${language}-${String(checkTimes.indexOf(t) + 1).padStart(2, '0')}.png`),
         })
         const cols = 4
-        execFileSync('ffmpeg', ['-v', 'error', '-y', '-pattern_type', 'glob', '-i', join(checkDir, `${language}-*.png`),
+        execFileSync('ffmpeg', ['-v', 'error', '-y', '-start_number', '1', '-i', join(checkDir, `${language}-%02d.png`),
             '-vf', `scale=270:480,tile=${cols}x${Math.ceil(checkTimes.length / cols)}`, '-frames:v', '1', join(previewDir, 'sheet.jpg')], { stdio: 'inherit' })
         log(`Quadros: ${join(previewDir, 'sheet.jpg')}`)
     }

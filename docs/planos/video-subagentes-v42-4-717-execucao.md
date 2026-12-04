@@ -122,6 +122,7 @@ no setup: mantém só o quadro da vez e alguns adiante; `renderFrame(t)` espera 
 | A03 | vermelho: `desktopTest --tests "*VideoDemos*"` | "o registro de video lista as demos de hud" e "a demo da aba de sessoes do modo terminal grava frames json e pngs" falham na asserção; verde: 86 testes, 0 falhas (test-runner); `generateVideoMedia pt`: video-cli-subagents 29,1 s (árvore com 12 agentes, detalhe, Tokens ↓, 50 por página → 12 linhas), video-tui-subagents 10,5 s; alvos de clique medidos nos quadros a 4× (a passada de semântica errava 19–50 dp) |
 | A04 | `git log -L` de `hudBlackHoleBalloonBodyHeight`; PR #719 | lista sem padding desde `6d1285cd`; merge `7458405`, CI verde |
 | A05 | vermelho: `node --test …/scripts/test/*.test.mjs` com hole/mix/estimate/music novos | falhas de asserção (`expected /function holdSize\(|corner/`); verde: 116/116; `SKILL.md` sem "espiral" (grep vazio) |
+| A05 (correção) | `make-video.mjs v42.4.2 --preview --estimate` sem chave | antes: ENOENT em `build/release-video/v42.4.2/timeline.json` e `-pattern_type glob` recusado pelo ffmpeg do Windows; depois: 141,6 s, `sheet.jpg` com 8 quadros (sem teste: execução real) |
 
 ## Problemas em aberto e riscos
 
