@@ -151,6 +151,8 @@ waiting on a shell, nor one left from an earlier task (measured: `backend-dev` o
 4. After the choice, extract the chosen prototype's measurable spec into the briefing: every size, color, order, text
    and state the screen shows, each with its value and `file:line` in the prototype. The briefing carries values, never
    the direction alone ("moons in orbit" let #710 ship a 34.5 dp orbit for the prototype's 38).
+5. The screen's red test (section 4) asserts the briefing's value, never the one the implementation chose: the
+   expected side of the assertion cites the prototype's `file:line` (#714: `expected:<38.0> but was:<34.5>`).
 
 Visual options follow the `usage-monitor-visual-options` skill; the design system is the source for tokens and components.
 
