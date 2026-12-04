@@ -1,5 +1,7 @@
 package com.usagemonitor.presentation.ui.components
 
+import androidx.compose.ui.graphics.Color
+
 /** Como os agentes em execução aparecem no anel: luas em órbita ou um número único (A06b). */
 enum class GargantuaAgentStyle { MOONS, SINGLE_COUNT }
 
@@ -38,3 +40,44 @@ private fun agentAngleDegrees(base: Float, phase: Float): Float {
     val turned = (base + 360f * phase) % 360f
     return if (turned < 0f) turned + 360f else turned
 }
+
+/** Anel de referência do protótipo AZ1: 64 px (= `AppGargantuaTokens.size`). */
+const val AGENT_MOON_REFERENCE_PX = 64f
+
+/**
+ * Medidas em px para um anel de [sizePx], escaladas do AZ1 a 64 px. [overflowEdgeX]/[overflowEdgeY]:
+ * canto superior direito do "+N" na caixa do anel (protótipo `right:-20px; top:-6px`).
+ */
+data class AgentMoonGeometry(
+    val orbitRadius: Float,
+    val moonRadius: Float,
+    val haloRadius: Float,
+    val haloStroke: Float,
+    val overflowEdgeX: Float,
+    val overflowEdgeY: Float
+)
+
+/** Geometria das luas para um anel de [sizePx]; ver [AgentMoonGeometry]. */
+fun agentMoonGeometry(sizePx: Float): AgentMoonGeometry {
+    val scale = sizePx / AGENT_MOON_REFERENCE_PX
+    return AgentMoonGeometry(
+        orbitRadius = 38f * scale,
+        moonRadius = 3f * scale,
+        haloRadius = 4.6f * scale,
+        haloStroke = 1f * scale,
+        overflowEdgeX = sizePx + 20f * scale,
+        overflowEdgeY = -6f * scale
+    )
+}
+
+/** Cor da contagem sobre a lua: `core` no escuro, `surface` no claro (AZ1 minimizada:179). */
+fun agentCountTextColor(dark: Boolean, core: Color, surface: Color): Color = if (dark) core else surface
+
+/** Lua da célula minimizada (AZ1-m4): órbita = raio do glifo + 5 dp, raio 3,6 dp, contagem em 6,5 sp. */
+data class MinimizedAgentMoonSpec(val orbitDp: Float, val moonRadiusDp: Float, val countSp: Float)
+
+fun minimizedAgentMoonSpec(glyphDp: Float): MinimizedAgentMoonSpec =
+    MinimizedAgentMoonSpec(orbitDp = glyphDp / 2f + 5f, moonRadiusDp = 3.6f, countSp = 6.5f)
+
+/** Lua minimizada: dust no claro, hot no escuro (AZ1-m4). */
+fun minimizedAgentMoonColor(dark: Boolean, hot: Color, dust: Color): Color = if (dark) hot else dust

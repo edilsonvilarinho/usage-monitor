@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -87,7 +88,6 @@ fun AppGargantuaRing(
     // Agentes em execução: a órbita só gira com movimento permitido e com lua desenhada.
     val agentOrbit = gargantuaPhase(moving && agentCount > 0, AppGargantuaTokens.orbitMillis)
     val textMeasurer = rememberTextMeasurer()
-    val agentLabelStyle = MaterialTheme.typography.labelSmall.copy(color = AppGargantuaTokens.hot)
     // Coleta concluída: uma onda final, uma vez. Finita, então só "Reduzir" a desliga.
     val completion = remember { Animatable(1f) }
     var wasRefreshing by remember { mutableStateOf(refreshing) }
@@ -118,6 +118,16 @@ fun AppGargantuaRing(
     }
     val activeColor = AppTone.INFO.color()
     val scene = gargantuaScene()
+    // Luas: creme no escuro, poeira no claro (AZ1). Mesmo corte de superfície do `gargantuaScene`.
+    val agentMoonFill = if (scene == GargantuaScene.Dark) AppGargantuaTokens.hot else AppGargantuaTokens.dust
+    val agentLabelStyle = MaterialTheme.typography.labelSmall.copy(
+        color = agentCountTextColor(
+            dark = scene == GargantuaScene.Dark,
+            core = AppGargantuaTokens.core,
+            surface = MaterialTheme.colorScheme.surface
+        )
+    )
+    val agentOverflowStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface)
     Box(modifier.size(size).semantics { contentDescription = description }) {
         val sceneLayer = Modifier.matchParentSize().graphicsLayer {
             scaleX = frame.scale
@@ -167,10 +177,11 @@ fun AppGargantuaRing(
                     style = agentStyle,
                     count = agentCount,
                     phase = agentOrbit.value,
-                    orbitRadius = this.size.minDimension / 2f + gapPx + strokePx * 0.8f / 2f,
-                    moonRadius = strokePx,
+                    geometry = agentMoonGeometry(this.size.minDimension),
+                    moonColor = agentMoonFill,
                     measurer = textMeasurer,
-                    labelStyle = agentLabelStyle
+                    labelStyle = agentLabelStyle,
+                    overflowStyle = agentOverflowStyle
                 )
             }
         }
@@ -187,36 +198,53 @@ fun AppGargantuaRing(
     }
 }
 
-/** Luas de agente no anel: órbita em MOONS, uma lua com a contagem em SINGLE_COUNT (A06b). */
+/** Luas de agente no anel (AZ1): órbita em MOONS, uma lua com a contagem em SINGLE_COUNT (A06b). */
 internal fun DrawScope.drawGargantuaAgents(
     style: GargantuaAgentStyle,
     count: Int,
     phase: Float,
-    orbitRadius: Float,
-    moonRadius: Float,
+    geometry: AgentMoonGeometry,
+    moonColor: Color,
     measurer: TextMeasurer,
-    labelStyle: TextStyle
+    labelStyle: TextStyle,
+    overflowStyle: TextStyle
 ) {
     val centre = Offset(size.width / 2f, size.height / 2f)
     when (style) {
         GargantuaAgentStyle.MOONS -> {
-            val angles = agentMoonAngles(count, phase)
-            angles.forEach { angle ->
-                drawCircle(AppGargantuaTokens.hot, moonRadius, orbitPoint(centre, angle, orbitRadius))
+            agentMoonAngles(count, phase).forEach { angle ->
+                drawAgentMoon(orbitPoint(centre, angle, geometry.orbitRadius), geometry, moonColor)
             }
             val overflow = agentMoonLayout(count).overflow
-            if (overflow > 0 && angles.isNotEmpty()) {
-                val point = orbitPoint(centre, angles.last(), orbitRadius + moonRadius * 3f)
-                drawAgentLabel(measurer, "+$overflow", point, labelStyle)
-            }
+            if (overflow > 0) drawOverflowLabel(measurer, "+$overflow", geometry, overflowStyle)
         }
         GargantuaAgentStyle.SINGLE_COUNT -> {
             val moon = agentSingleMoon(count, phase) ?: return
-            val point = orbitPoint(centre, moon.angle, orbitRadius)
-            drawCircle(AppGargantuaTokens.hot, moonRadius * 1.6f, point)
+            val point = orbitPoint(centre, moon.angle, geometry.orbitRadius)
+            drawAgentMoon(point, geometry, moonColor)
             drawAgentLabel(measurer, moon.label, point, labelStyle)
         }
     }
+}
+
+/** Lua do AZ1: halo dourado a 50% em anel fino (raio zero = sem halo), e o preenchimento por cima. */
+private fun DrawScope.drawAgentMoon(point: Offset, geometry: AgentMoonGeometry, color: Color) {
+    if (geometry.haloRadius > 0f) drawCircle(
+        color = AppGargantuaTokens.gold.copy(alpha = 0.5f),
+        radius = geometry.haloRadius,
+        center = point,
+        style = Stroke(width = geometry.haloStroke)
+    )
+    drawCircle(color, geometry.moonRadius, point)
+}
+
+/** "+N" no canto superior direito da caixa do anel, fora da órbita (protótipo `right:-20px; top:-6px`). */
+private fun DrawScope.drawOverflowLabel(measurer: TextMeasurer, text: String, geometry: AgentMoonGeometry, style: TextStyle) {
+    val layout = measurer.measure(text, style)
+    drawText(
+        textLayoutResult = layout,
+        topLeft = Offset(geometry.overflowEdgeX - layout.size.width, geometry.overflowEdgeY)
+    )
 }
 
 /** Ponto na órbita; ângulo em graus, 0 à direita. */

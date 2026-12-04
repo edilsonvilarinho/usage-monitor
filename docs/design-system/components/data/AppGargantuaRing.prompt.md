@@ -125,3 +125,10 @@ grows. Chosen from 5 HTML prototypes by the user.
 **Accessibility.** The mark and decorative scene are hidden from accessibility. One indicator
 description identifies the account, windows, values, state and refresh action; active-session
 meaning stays in words in that description or balloon. Disabling motion never hides information.
+
+## Luas de agente (AZ1, #714)
+
+- Anel de 64 dp: órbita 38, lua 3, halo 4,6 com traço 1 em `gold` a 50%; "+N" no canto superior direito da caixa, fora da órbita. Escala tamanho / 64 (`agentMoonGeometry`).
+- Raio zero de halo = sem halo (glifo minimizado).
+- Minimizada (AZ1-m4): órbita = raio do glifo + 5 dp, lua 3,6 dp, contagem mono 600 em 6,5 sp; lua `dust` no claro e `hot` no escuro (`minimizedAgentMoonSpec`, `minimizedAgentMoonColor`).
+- Contagem sobre a lua: `core` no escuro, `surface` no claro (`agentCountTextColor`); "+N" em `onSurface`.
