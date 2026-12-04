@@ -1,8 +1,14 @@
 package com.usagemonitor.terminal
 
+import com.usagemonitor.data.datasource.LocalSubagentMetadataSource
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.AppLanguage
+import com.usagemonitor.domain.entity.CliProjectRoot
 import com.usagemonitor.domain.entity.SYNTHETIC_MODEL_ID
+import com.usagemonitor.domain.entity.SubagentFileSignals
+import com.usagemonitor.domain.entity.SubagentMeta
+import com.usagemonitor.domain.entity.SubagentState
+import com.usagemonitor.domain.repository.SubagentMetadataSource
 import com.usagemonitor.presentation.terminal.TuiNotice
 import com.usagemonitor.presentation.terminal.TuiSessionPeriod
 import com.usagemonitor.presentation.terminal.TuiSessionsLabels
@@ -167,6 +173,74 @@ class TuiSessionsReaderTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun `o Claude Code mostra quantos subagentes a sessao teve e lista os da selecionada`() {
+        val dir = Files.createTempDirectory("usage-monitor-tui-subagents").toFile()
+        try {
+            TuiStores(
+                cliIndex = subagentIndexed(dir),
+                codexIndex = File(dir, "sem-codex.db"),
+                history = File(dir, "sem-historico.db"),
+                subagentMetadata = subagentMetadataIn(dir)
+            ).use { stores ->
+                val loaded = TuiSessionsReader(stores, exportDirectory = dir).load(TuiSessionsState(), now)
+
+                val session = loaded.sessions.single()
+                assertEquals(1, session.subagentCount)
+                assertNotNull(session.agentsActiveMillis)
+                assertEquals(listOf("Revisar testes" to SubagentState.FINISHED), loaded.subagents?.map { agent -> agent.description to agent.state })
+                assertEquals(550L, loaded.subagents?.single()?.totalTokens)
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `falha ao ler os subagentes deixa a lista de fora e a aba segue com a sessao`() {
+        val dir = Files.createTempDirectory("usage-monitor-tui-subagents").toFile()
+        try {
+            val broken = object : SubagentMetadataSource {
+                override suspend fun read(sessionId: String): Map<String, Pair<SubagentMeta?, SubagentFileSignals?>> =
+                    throw IllegalStateException("metadado ilegível")
+            }
+            TuiStores(
+                cliIndex = subagentIndexed(dir),
+                codexIndex = File(dir, "sem-codex.db"),
+                history = File(dir, "sem-historico.db"),
+                subagentMetadata = broken
+            ).use { stores ->
+                val loaded = TuiSessionsReader(stores, exportDirectory = dir).load(TuiSessionsState(), now)
+
+                assertNull(loaded.failure)
+                assertEquals(1, loaded.sessions.single().subagentCount)
+                assertNull(loaded.subagents)
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    /** Uma sessão `sess-1` com o subagente `a1`: o transcript fica em `sess-1/subagents/`, como o Claude Code grava. */
+    private fun subagentIndexed(dir: File): File {
+        File(dir, "projects/-workspace-usage-monitor/sess-1/subagents").mkdirs()
+        val subagentLine = ClaudeTranscriptFixture.assistantLine("sess-1", "s-1", "2026-10-21T16:05:00Z", 500, 50)
+            .replace("\"isSidechain\":false", "\"isSidechain\":true,\"agentId\":\"a1\"")
+        val database = ClaudeTranscriptFixture.indexed(
+            dir,
+            mapOf(
+                "sess-1" to listOf(ClaudeTranscriptFixture.assistantLine("sess-1", "m-1", "2026-10-21T16:00:00Z", 1_000, 100)),
+                "sess-1/subagents/agent-a1" to listOf(subagentLine)
+            )
+        )
+        File(dir, "projects/-workspace-usage-monitor/sess-1/subagents/agent-a1.meta.json")
+            .writeText("""{"description":"Revisar testes","agentType":"general-purpose","model":"claude-opus-5","finished":true}""")
+        return database
+    }
+
+    private fun subagentMetadataIn(dir: File): SubagentMetadataSource =
+        LocalSubagentMetadataSource(projectRootsProvider = { listOf(CliProjectRoot("default", File(dir, "projects").absolutePath)) })
 
     @Test
     fun `the month reaches back 30 days and export says when there is nothing or the index is missing`() {

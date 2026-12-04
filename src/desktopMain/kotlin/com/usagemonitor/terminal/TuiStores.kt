@@ -2,6 +2,7 @@ package com.usagemonitor.terminal
 
 import com.usagemonitor.data.datasource.LocalCliSessionDataSource
 import com.usagemonitor.data.datasource.LocalCodexCliSessionDataSource
+import com.usagemonitor.data.datasource.LocalSubagentMetadataSource
 import com.usagemonitor.data.datasource.LocalUsageHistoryDataSource
 import com.usagemonitor.data.repository.CliSessionRepositoryImpl
 import com.usagemonitor.data.repository.CodexCliSessionRepositoryImpl
@@ -9,7 +10,9 @@ import com.usagemonitor.data.repository.UsageHistoryRepositoryImpl
 import com.usagemonitor.domain.entity.CliSessionSummary
 import com.usagemonitor.domain.entity.CodexCliSessionSummary
 import com.usagemonitor.domain.entity.OutputThroughput
+import com.usagemonitor.domain.repository.SubagentMetadataSource
 import com.usagemonitor.domain.usecase.GetCliSessionDetailUseCase
+import com.usagemonitor.domain.usecase.GetCliSessionSubagentsUseCase
 import com.usagemonitor.domain.usecase.GetCliSessionsUseCase
 import com.usagemonitor.domain.usecase.GetCodexCliSessionDetailUseCase
 import com.usagemonitor.domain.usecase.GetCodexCliSessionsUseCase
@@ -29,7 +32,9 @@ internal class TuiStores(
     cliIndex: File = LocalCliSessionDataSource.defaultDatabaseFile(),
     codexIndex: File = LocalCodexCliSessionDataSource.defaultDatabaseFile(),
     // O histórico de uso mora no mesmo `usage-history.db` do índice do Claude Code.
-    history: File = LocalCliSessionDataSource.defaultDatabaseFile()
+    history: File = LocalCliSessionDataSource.defaultDatabaseFile(),
+    // Os `agent-<id>.meta.json` e `.jsonl` ficam sob `projects/`; o teste aponta para uma raiz temporária.
+    subagentMetadata: SubagentMetadataSource = LocalSubagentMetadataSource()
 ) : AutoCloseable {
     private val cliDataSource = LocalCliSessionDataSource(databaseFile = cliIndex, readOnly = true)
     private val codexDataSource = LocalCodexCliSessionDataSource(databaseFile = codexIndex, readOnly = true)
@@ -40,6 +45,7 @@ internal class TuiStores(
 
     val getCliSessions = GetCliSessionsUseCase(cliRepository)
     val getCliSessionDetail = GetCliSessionDetailUseCase(cliRepository)
+    val getCliSessionSubagents = GetCliSessionSubagentsUseCase(cliRepository, subagentMetadata)
     val getCodexSessions = GetCodexCliSessionsUseCase(codexRepository)
     val getCodexSessionDetail = GetCodexCliSessionDetailUseCase(codexRepository)
     val getUsageHistory = GetUsageHistoryUseCase(UsageHistoryRepositoryImpl(historyDataSource))

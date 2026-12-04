@@ -12,6 +12,7 @@ import com.usagemonitor.presentation.terminal.TuiSessionPeriod
 import com.usagemonitor.presentation.terminal.TuiSessions
 import com.usagemonitor.presentation.terminal.TuiSessionsLabels
 import com.usagemonitor.presentation.terminal.TuiSessionsState
+import com.usagemonitor.presentation.terminal.TuiSubagent
 import com.usagemonitor.presentation.terminal.TuiTurn
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
@@ -39,8 +40,18 @@ internal class TuiSessionsReader(
         }
         val sessions = (claude.getOrNull().orEmpty().map(::fromClaude) + codex.getOrNull().orEmpty().map(::fromCodex))
             .sortedWith(compareByDescending<TuiSession> { session -> session.lastAt }.thenBy { session -> session.id })
-        val turns = if (state.turnsOpen) sessions.getOrNull(state.selected.coerceIn(0, (sessions.size - 1).coerceAtLeast(0)))?.let(::turnsOf) else null
-        return TuiSessions(state.period, sessions, turns)
+        val selected = sessions.getOrNull(state.selected.coerceIn(0, (sessions.size - 1).coerceAtLeast(0)))
+        val turns = if (state.turnsOpen) selected?.let(::turnsOf) else null
+        return TuiSessions(state.period, sessions, turns, subagents = subagentsOf(selected))
+    }
+
+    /** Os agentes só da sessão selecionada, e só quando ela tem algum: a leitura é por arquivo. Falha vira `null`, sem derrubar a aba. */
+    private fun subagentsOf(session: TuiSession?): List<TuiSubagent>? {
+        if (session == null || session.source != ApiSource.ANTHROPIC || session.subagentCount == 0) {
+            return null
+        }
+        val loaded = runBlocking { stores.getCliSessionSubagents(session.id) }.getOrNull() ?: return null
+        return loaded.agents.map { agent -> TuiSubagent(agent.description, agent.agentType, agent.state, agent.activeMillis, agent.totalTokens) }
     }
 
     /**
@@ -88,7 +99,9 @@ internal class TuiSessionsReader(
             throughput = session.throughput,
             contextTokens = session.liveContextTokens,
             contextWindow = ModelContextWindowTable.forModel(session.liveContextModel ?: session.primaryModel),
-            modelMix = session.modelMix
+            modelMix = session.modelMix,
+            subagentCount = session.subagentCount,
+            agentsActiveMillis = session.agentsActiveTimeMillis
         )
 
     /** O Codex não tem tarifa no app: custo `null`, nunca zero. */

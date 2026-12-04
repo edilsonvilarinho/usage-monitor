@@ -8,7 +8,7 @@ import kotlin.math.roundToInt
 
 /**
  * Aba 2, Sessões (3.2): as sessões CLI do corte, com custo e vazão, e embaixo a composição de
- * tokens, os modelos da sessão (#445) e o contexto da selecionada. `enter` troca a lista pelos turnos dela. Custo do índice
+ * tokens, os modelos da sessão (#445), os subagentes e o contexto da selecionada. `enter` troca a lista pelos turnos dela. Custo do índice
  * (recalculado pela `ModelPricingTable`), com `+` quando algum modelo não tem tarifa.
  */
 internal object TuiSessionsView {
@@ -19,11 +19,18 @@ internal object TuiSessionsView {
     private const val THROUGHPUT_WIDTH = 11
     private const val BAR_WIDTH = 40
 
+    /** A coluna AG: quatro casas à direita e um espaço, como no protótipo. */
+    private const val AGENTS_WIDTH = 5
+
     /** O bloco da sessão selecionada: linha em branco, título, composição em duas linhas e contexto. */
     private const val DETAIL_ROWS = 5
 
     /** Linhas de modelo no bloco da selecionada (#445); acima disso a última vira "+N modelos". */
     private const val MAX_MODEL_ROWS = 3
+
+    /** Linhas de agente no bloco da selecionada; acima disso a última vira "+N agentes". */
+    private const val MAX_AGENT_ROWS = 3
+    private const val AGENT_NAME_MAX = 28
 
     private const val MODEL_NAME_MAX = 22
     /** Cabe "sem tarifa", a palavra mais longa da coluna. */
@@ -44,7 +51,7 @@ internal object TuiSessionsView {
             failure != null -> body += terminalLine(TerminalSpan(profile.glyphs.warning + " ", TerminalColor.Warn), TerminalSpan(failure))
             list.isEmpty() -> body += terminalLine(TerminalSpan(labels.noSessions, TerminalColor.Muted))
             state.turnsOpen -> body += turns(list[state.selected.coerceIn(0, list.lastIndex)], sessions?.turns, state.turnsScroll, size, labels, profile)
-            else -> body += table(list, state.selected.coerceIn(0, list.lastIndex), size, labels, profile)
+            else -> body += table(list, state.selected.coerceIn(0, list.lastIndex), sessions?.subagents, size, labels, profile)
         }
         return TuiTabView(body, shortcuts)
     }
@@ -73,23 +80,24 @@ internal object TuiSessionsView {
 
     /** As colunas que mudam com a largura: projeto e modelo dividem o que sobra das fixas. */
     private class Columns(width: Int) {
-        val rest = (width - 1 - MARKER_WIDTH - DURATION_WIDTH - TOKENS_WIDTH - COST_WIDTH - THROUGHPUT_WIDTH).coerceAtLeast(16)
+        val rest = (width - 1 - MARKER_WIDTH - DURATION_WIDTH - AGENTS_WIDTH - TOKENS_WIDTH - COST_WIDTH - THROUGHPUT_WIDTH).coerceAtLeast(16)
         val project = rest * 45 / 100
         val model = rest - project
     }
 
-    private fun table(sessions: List<TuiSession>, selected: Int, size: TuiSize, labels: TuiSessionsLabels, profile: TerminalProfile): List<TerminalLine> {
+    private fun table(sessions: List<TuiSession>, selected: Int, subagents: List<TuiSubagent>?, size: TuiSize, labels: TuiSessionsLabels, profile: TerminalProfile): List<TerminalLine> {
         val columns = Columns(size.bodyWidth)
         val unpricedModels = sessions.filter { session -> session.costIncomplete }.flatMap(::unpricedModelsOf).distinct().sorted()
         val footnote = if (unpricedModels.isEmpty()) emptyList() else listOf(terminalLine(TerminalSpan("  " + labels.unpriced(unpricedModels), TerminalColor.Muted)))
         // Duas linhas antes da tabela (o corte e a em branco) e o cabeçalho.
         val room = size.bodyHeight - 3 - footnote.size
-        val detailRows = DETAIL_ROWS + modelRowCount(sessions[selected])
+        val detailRows = DETAIL_ROWS + modelRowCount(sessions[selected]) + agentRowCount(subagents)
         val withDetail = room - detailRows >= 3
         val visible = (if (withDetail) room - detailRows else room).coerceAtLeast(1)
         val start = TuiFrame.scrollStart(selected, sessions.size, visible)
         val header = " ".repeat(MARKER_WIDTH) + labels.headerProject.padEnd(columns.project) + labels.headerModel.padEnd(columns.model) +
-            labels.headerDuration.padEnd(DURATION_WIDTH) + labels.headerTokens.padStart(TOKENS_WIDTH - 1) + " " +
+            labels.headerDuration.padEnd(DURATION_WIDTH) + labels.headerAgents.padStart(AGENTS_WIDTH - 1) + " " +
+            labels.headerTokens.padStart(TOKENS_WIDTH - 1) + " " +
             labels.headerCost.padStart(COST_WIDTH) + labels.headerThroughput.padStart(THROUGHPUT_WIDTH)
         val lines = mutableListOf(TuiFrame.header(header))
         sessions.subList(start, (start + visible).coerceAtMost(sessions.size)).forEachIndexed { offset, session ->
@@ -98,7 +106,7 @@ internal object TuiSessionsView {
         lines += footnote
         if (withDetail) {
             lines += TerminalLine.EMPTY
-            lines += detail(sessions[selected], size.bodyWidth, labels, profile)
+            lines += detail(sessions[selected], subagents, size.bodyWidth, labels, profile)
         }
         return lines
     }
@@ -110,10 +118,13 @@ internal object TuiSessionsView {
         val suffix = if (switched > 0) " +$switched" else ""
         val model = ((session.model ?: "—").take((columns.model - 1 - suffix.length).coerceAtLeast(1)) + suffix).padEnd(columns.model)
         val cost = session.costMicros?.let { micros -> formatMicrosUsdShort(micros) + if (session.costIncomplete) "+" else "" } ?: "—"
+        // Zero subagente é tracinho; o número só aparece quando a sessão disparou algum.
+        val agents = if (session.subagentCount == 0) "—" else session.subagentCount.toString()
         val content = terminalLine(
             TerminalSpan(project),
             TerminalSpan(model, TerminalColor.Source(session.source)),
             TerminalSpan(formatActiveTime(session.durationMillis).padEnd(DURATION_WIDTH)),
+            TerminalSpan(agents.padStart(AGENTS_WIDTH - 1) + " "),
             TerminalSpan(TuiText.tokens(session.totalTokens, labels.pt).padStart(TOKENS_WIDTH - 1) + " "),
             TerminalSpan(cost.padStart(COST_WIDTH), bold = true),
             TerminalSpan(formatThroughput(session.throughput).padStart(THROUGHPUT_WIDTH), TerminalColor.Muted)
@@ -125,9 +136,10 @@ internal object TuiSessionsView {
         }
     }
 
-    /** `── usage-monitor · modelo · iniciada 13:02 BRT · 87 turnos ───`, a composição e o contexto. */
-    private fun detail(session: TuiSession, width: Int, labels: TuiSessionsLabels, profile: TerminalProfile): List<TerminalLine> {
+    /** `── usage-monitor · modelo · iniciada 13:02 BRT · 87 turnos ───`, os agentes, a composição e o contexto. */
+    private fun detail(session: TuiSession, subagents: List<TuiSubagent>?, width: Int, labels: TuiSessionsLabels, profile: TerminalProfile): List<TerminalLine> {
         val lines = mutableListOf(titleLine(session, width, labels, profile))
+        lines += agents(session, subagents, labels, profile)
         lines += composition(session, labels, profile)
         lines += models(session, labels, profile)
         val window = session.contextWindow
@@ -206,6 +218,48 @@ internal object TuiSessionsView {
     }
 
     private fun modelRowCount(session: TuiSession): Int = session.modelMix.shares.size.coerceAtMost(MAX_MODEL_ROWS)
+
+    /** Linhas do bloco de agentes: o cabeçalho e as linhas mostradas; com mais de [MAX_AGENT_ROWS], a "+N" conta como uma. */
+    private fun agentRowCount(subagents: List<TuiSubagent>?): Int {
+        if (subagents.isNullOrEmpty()) {
+            return 0
+        }
+        return 1 + if (subagents.size > MAX_AGENT_ROWS) MAX_AGENT_ROWS else subagents.size
+    }
+
+    /**
+     * Os subagentes da selecionada, em árvore: o cabeçalho diz quantos e o tempo somado,
+     * cada linha traz o nome, o estado escrito, o tempo e os tokens. Passou de [MAX_AGENT_ROWS],
+     * mostra os primeiros e a última vira "+N agentes". Sem a lista lida, nada.
+     */
+    private fun agents(session: TuiSession, subagents: List<TuiSubagent>?, labels: TuiSessionsLabels, profile: TerminalProfile): List<TerminalLine> {
+        if (subagents.isNullOrEmpty()) {
+            return emptyList()
+        }
+        val separator = profile.glyphs.separator
+        val time = session.agentsActiveMillis?.let { millis -> formatActiveTime(millis) } ?: "—"
+        val lines = mutableListOf(
+            terminalLine(TerminalSpan(labels.agents.padEnd(LEGEND_INDENT), TerminalColor.Muted), TerminalSpan("${session.subagentCount} $separator $time", bold = true))
+        )
+        val more = subagents.size > MAX_AGENT_ROWS
+        val shown = if (more) subagents.take(MAX_AGENT_ROWS - 1) else subagents
+        shown.forEachIndexed { index, agent ->
+            val branch = if (!more && index == shown.lastIndex) profile.glyphs.box.bottomLeft else profile.glyphs.box.teeLeft
+            lines += agentLine(agent, branch, labels, profile)
+        }
+        if (more) {
+            lines += terminalLine(TerminalSpan("  ${profile.glyphs.box.bottomLeft} "), TerminalSpan(labels.moreAgents(subagents.size - shown.size), TerminalColor.Muted))
+        }
+        return lines
+    }
+
+    /** Uma linha da árvore: `  ├ explorer · concluído · 58min · 310K`. */
+    private fun agentLine(agent: TuiSubagent, branch: Char, labels: TuiSessionsLabels, profile: TerminalProfile): TerminalLine {
+        val separator = " ${profile.glyphs.separator} "
+        val name = (agent.agentType ?: agent.description ?: labels.unknownAgent).take(AGENT_NAME_MAX)
+        val facts = separator + labels.subagentState(agent.state) + separator + formatActiveTime(agent.activeMillis) + separator + TuiText.tokens(agent.totalTokens, labels.pt)
+        return terminalLine(TerminalSpan("  $branch "), TerminalSpan(name, bold = true), TerminalSpan(facts, TerminalColor.Muted))
+    }
 
     /**
      * Os modelos da sessão (#445), um por linha: nome na cor da fonte, a fatia, a barra dela e o

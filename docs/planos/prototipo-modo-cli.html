@@ -497,26 +497,34 @@ function overviewBody(banner){
 S.overview = () => frame(0, overviewBody(), L(key('↑↓', 'fonte'), key('enter', 'abre a conta'), ...commonKeys));
 
 S.sessions = () => {
+  // AG: subagentes da sessão (Claude Code); "—" sem agente ou sem leitura (Codex).
   const rows = [
-    ['usage-monitor', 'claude-opus-5-5 +1', '1h12',  '4,8M', '$9.40',  '38 tok/s', true],
-    ['server',        'claude-sonnet-5-5', '22min', '1,1M', '$1.22',  '61 tok/s'],
-    ['usage-monitor', 'gpt-5.3-codex',     '48min', '2,3M', '—',      '44 tok/s'],
-    ['dotfiles',      'claude-haiku-5-5',  '6min',  '200K', '$0.04',  '92 tok/s'],
-    ['notas',         'minimax-m3',        '15min', '600K', '$0.31+', '27 tok/s'],
+    ['usage-monitor', 'claude-opus-5-5 +1', '1h12',  '3',  '4,8M', '$9.40',  '38 tok/s', true],
+    ['server',        'claude-sonnet-5-5', '22min', '—',  '1,1M', '$1.22',  '61 tok/s'],
+    ['usage-monitor', 'gpt-5.3-codex',     '48min', '—',  '2,3M', '—',      '44 tok/s'],
+    ['dotfiles',      'claude-haiku-5-5',  '6min',  '—',  '200K', '$0.04',  '92 tok/s'],
+    ['notas',         'minimax-m3',        '15min', '—',  '600K', '$0.31+', '27 tok/s'],
   ];
   const body = [
     L(wrap('sel', c('b', ' hoje ')), c('mu', '   7 dias    30 dias '), c('mu', lpad('14 sessões · ', 57)), c('b', '$13.67+')),
     L(''),
-    L(c('mu b', '  ' + pad('PROJETO', 16) + pad('MODELO', 19) + pad('DURAÇÃO', 9) + pad('TOKENS', 8) + lpad('CUSTO', 10) + lpad('VAZÃO', 11))),
+    L(c('mu b', '  ' + pad('PROJETO', 16) + pad('MODELO', 19) + pad('DURAÇÃO', 9) + lpad('AG', 4) + ' ' + pad('TOKENS', 8) + lpad('CUSTO', 10) + lpad('VAZÃO', 11))),
   ];
-  rows.forEach(([p, m, d, t, cost, v, sel]) => {
+  rows.forEach(([p, m, d, ag, t, cost, v, sel]) => {
     const k = m.includes('codex') ? 'c' : 'a';
-    const row = L(sel ? c('gd', '▸ ') : '  ', pad(p, 16), c(k, pad(m, 19)), pad(d, 9), pad(t, 8), c('b', lpad(cost, 10)), c('mu', lpad(v, 11)), ' ');
+    const row = L(sel ? c('gd', '▸ ') : '  ', pad(p, 16), c(k, pad(m, 19)), pad(d, 9), c(ag === '—' ? 'mu' : '', lpad(ag, 4)), ' ', pad(t, 8), c('b', lpad(cost, 10)), c('mu', lpad(v, 11)), ' ');
     body.push(sel ? wrap('sel', row) : row);
   });
   body.push(L(c('mu', '  + minimax-m3 sem tarifa na tabela; o custo mostrado é parcial')));
   body.push(L(''));
   body.push(L(c('bd', '── '), c('b', 'usage-monitor · claude-opus-5-5'), c('mu', ' · iniciada 13:02 BRT · 87 turnos '), c('bd', rep('─', 23))));
+  // Agentes da selecionada: a soma do tempo ativo é a da linha "agentes"; estado sempre escrito.
+  body.push(L(c('mu', 'agentes  '), c('b', '3'), c('mu', ' · 2h56')));
+  [
+    ['explorer', 'concluído', 'ok', '58min', '310K'],
+    ['backend-dev', 'executando', 'a', '1h12', '1,2M'],
+    ['test-runner', 'parado', 'wa', '46min', '90K'],
+  ].forEach(([n, st, k, d, t], i, all) => body.push(L(c('mu', i === all.length - 1 ? '  ╰ ' : '  ├ '), n, c('mu', ' · '), c(k, st), c('mu', ` · ${d} · ${t}`))));
   const seg = (n, k) => c(k, rep('█', n));
   body.push(L(c('mu', 'composição  '), seg(3, 'in'), seg(2, 'out'), seg(30, 'crd'), seg(3, 'cwr'), c('dim', rep('░', 2)), '  ', c('in', '■'), ' entrada 6%  ', c('out', '■'), ' saída 3%'));
   body.push(L(c('mu', '            '), rep(' ', 42), c('crd', '■'), ' cache lido 84%  ', c('cwr', '■'), ' cache gravado 7%'));
@@ -934,7 +942,7 @@ const PARTS = [
       { id: 's31', num: '3.1', title: 'Aba 1 · Visão geral', win: 'usage-monitor tui', body: S.overview,
         text: 'As contas à esquerda, com o maior uso de cada uma, e o detalhe da escolhida à direita: uma linha de cota por cota do app (os créditos inclusive), a sessão ativa (a mais recente com atividade nos últimos 10 min, com o custo no formato da janela de Sessões) e as últimas 24 h da primeira cota. Abaixo de 80 colunas a lista ocupa a tela e <b>enter</b> abre a conta.' },
       { id: 's32', num: '3.2', title: 'Aba 2 · Sessões', win: 'usage-monitor tui', body: S.sessions,
-        text: 'As sessões do Claude Code (todas as contas) e do Codex no corte: hoje (desde a meia-noite BRT), 7 dias ou 30 dias. Custo no formato da janela de Sessões, recalculado pela tabela de preços; o Codex não tem tarifa no app e mostra —. Embaixo, a composição de tokens, <b>os modelos da sessão</b> (#445: um por linha, com a fatia do custo — ou dos tokens, quando nada tem tarifa —, a barra e o cache lido e gravado de cada um; na tabela, o modelo que mais pesou e <b>+N</b> quando houve troca) e o contexto da selecionada; <b>enter</b> troca a lista pelos turnos e <b>e</b> grava o CSV do app (só o Claude Code) na pasta de onde a TUI abriu.' },
+        text: 'As sessões do Claude Code (todas as contas) e do Codex no corte: hoje (desde a meia-noite BRT), 7 dias ou 30 dias. Custo no formato da janela de Sessões, recalculado pela tabela de preços; o Codex não tem tarifa no app e mostra —. A coluna <b>AG</b> conta os subagentes de cada sessão do Claude Code (sem agente, ou no Codex, —); a selecionada abre os agentes embaixo, um por linha, com o estado escrito (executando, concluído, parado) e o tempo e os tokens de cada um. Embaixo, a composição de tokens, <b>os modelos da sessão</b> (#445: um por linha, com a fatia do custo — ou dos tokens, quando nada tem tarifa —, a barra e o cache lido e gravado de cada um; na tabela, o modelo que mais pesou e <b>+N</b> quando houve troca) e o contexto da selecionada; <b>enter</b> troca a lista pelos turnos e <b>e</b> grava o CSV do app (só o Claude Code) na pasta de onde a TUI abriu.' },
       { id: 's33', num: '3.3', title: 'Aba 3 · Histórico', win: 'usage-monitor tui', body: S.history,
         text: 'As janelas de cada cota com percentual, na ordem do painel (#463, AI4): um bloco por cota, com quantas janelas o período teve e quantas esgotaram, e uma linha por janela, a mais nova primeiro — a primeira leitura, a faixa ativa, o pico numa barra de 10 células e como terminou (aberta e quando reinicia, quanto sobrou, ou quando esgotou e quanto ficou parada). As janelas são as do Histórico do app, do mesmo corte. <b>↑ ↓</b> andam pelas janelas de todas as cotas, <b>← →</b> trocam entre 24 horas, 7 dias e 30 dias e <b>enter</b> abre o gráfico (3.3b); o <b>enter</b> da aba 1 abre aqui, na cota da conta.' },
       { id: 's33b', num: '3.3b', title: 'Aba 3 · gráfico alto da janela', win: 'usage-monitor tui', body: S.historyChart,
