@@ -141,7 +141,8 @@ internal fun HudWindowHost(
     /** Alvos com turno de sessão CLI nos últimos 5 min; acende o arco que gira. */
     activeTargets: StateFlow<Set<UsageTargetKey>>? = null,
     /** Sessões sem resposta desde o último pedido; viram sinal no balão da conta (#265). */
-    stalledSessions: StateFlow<List<StalledCliSession>>? = null
+    stalledSessions: StateFlow<List<StalledCliSession>>? = null,
+    runningAgents: kotlinx.coroutines.flow.StateFlow<Map<com.usagemonitor.domain.entity.UsageTargetKey, List<com.usagemonitor.domain.entity.SubagentSummary>>>? = null
 ) {
     val snapshot by usageAlertViewModel.worstSnapshot.collectAsState()
     val quotaRisks by usageAlertViewModel.quotaRisks.collectAsState()
@@ -149,8 +150,6 @@ internal fun HudWindowHost(
     val dashboardState by viewModel.uiState.collectAsState()
     val refreshingTargets by viewModel.refreshingTargets.collectAsState()
     val exportScope = rememberCoroutineScope()
-    val active = activeTargets?.collectAsState()?.value.orEmpty()
-    val stalled = stalledSessions?.collectAsState()?.value.orEmpty()
 
     val fallbackTone = snapshot?.let { worst -> toneFor(worst.risk.level) } ?: AppTone.NEUTRAL
     val fallbackLabel = hudFallbackLabel(dashboardState is UiState.NoApisEnabled, language)
@@ -177,12 +176,13 @@ internal fun HudWindowHost(
         cardOrder = cardOrder,
         language = language,
         now = Clock.System.now(),
-        activeTargets = active,
+        activeTargets = activeTargets?.collectAsState()?.value.orEmpty(),
         refreshingTargets = refreshingTargets,
         accountColors = accountColors,
         accountEmojis = accountEmojis,
         sessionPulses = cliSessionPulses,
-        stalledSessions = stalled,
+        stalledSessions = stalledSessions?.collectAsState()?.value.orEmpty(),
+        runningAgents = runningAgents?.collectAsState()?.value.orEmpty(),
         minimizedTargets = minimizedTargets
     ), motion)
 

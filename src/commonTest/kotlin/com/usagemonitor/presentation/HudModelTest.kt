@@ -7,6 +7,8 @@ import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.PeriodType
 import com.usagemonitor.domain.entity.QuotaInfo
 import com.usagemonitor.domain.entity.QuotaRiskSummary
+import com.usagemonitor.domain.entity.SubagentState
+import com.usagemonitor.domain.entity.SubagentSummary
 import com.usagemonitor.domain.entity.UsageRiskLevel
 import com.usagemonitor.domain.entity.UsageTargetKey
 import com.usagemonitor.domain.entity.UsageUnit
@@ -51,6 +53,25 @@ class HudModelTest {
 
         assertEquals(listOf(PADRAO, CODEX), accounts.map { account -> account.targetKey })
         assertEquals(listOf("5h", "7d"), accounts.first().quotas.map { quota -> quota.shortLabel })
+    }
+
+    @Test
+    fun `a conta recebe os agentes em execucao do seu alvo e as outras ficam sem`() {
+        val entries = listOf(
+            entry(PADRAO, "Sessão 5h", used = 10, risk = UsageRiskLevel.ON_TRACK),
+            entry(CODEX, "Codex 5h", used = 10, risk = UsageRiskLevel.ON_TRACK)
+        )
+
+        val accounts = buildHudAccounts(
+            entries,
+            cardOrder = listOf(PADRAO, CODEX),
+            language = AppLanguage.PT,
+            now = HUD_NOW,
+            runningAgents = mapOf(PADRAO to listOf(agent("agente-1"), agent("agente-2")))
+        )
+
+        assertEquals(listOf("agente-1", "agente-2"), accounts.first { account -> account.targetKey == PADRAO }.runningAgents.map { agent -> agent.agentId })
+        assertTrue(accounts.first { account -> account.targetKey == CODEX }.runningAgents.isEmpty())
     }
 
     @Test
@@ -595,6 +616,23 @@ class HudModelTest {
             assertEquals("via API key", hudSourceOrigin(source, AppLanguage.EN))
         }
     }
+
+    private fun agent(agentId: String): SubagentSummary = SubagentSummary(
+        agentId = agentId,
+        description = null,
+        agentType = null,
+        model = null,
+        turnCount = 1,
+        totalTokens = 0L,
+        costMicros = 0L,
+        unpricedTurnCount = 0,
+        maxContextTokens = 0L,
+        activeMillis = 0L,
+        startMillis = 0L,
+        endMillis = 0L,
+        lastWriteMillis = 0L,
+        state = SubagentState.RUNNING
+    )
 
     private fun fractionOf(used: Int): Float =
         buildHudAccounts(listOf(entry(CODEX, "Codex 5h", used = used, risk = null)), emptyList(), AppLanguage.PT, HUD_NOW)
