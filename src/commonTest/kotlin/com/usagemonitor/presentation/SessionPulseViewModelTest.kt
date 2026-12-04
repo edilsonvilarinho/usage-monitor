@@ -27,8 +27,10 @@ import com.usagemonitor.domain.usecase.GetStalledCliSessionsUseCase
 import com.usagemonitor.domain.usecase.SyncCliSessionIndexUseCase
 import com.usagemonitor.presentation.viewmodel.SessionPulseViewModel
 import com.usagemonitor.presentation.viewmodel.TeamPulseTarget
+import com.usagemonitor.presentation.viewmodel.sessionPulseDelayMillis
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -45,6 +47,7 @@ import kotlin.time.Duration.Companion.minutes
 private val NOW = Instant.parse("2026-08-13T12:00:00Z")
 private const val ACTIVE_WINDOW_MILLIS = 5L * 60 * 1_000
 private const val INTERVAL_MILLIS = 30_000L
+private const val ACTIVE_INTERVAL_MILLIS = 10_000L
 
 /** 65% da janela de 1M do Opus: sessão saturada. */
 private const val SATURATED_CONTEXT_TOKENS = 650_000L
@@ -276,8 +279,9 @@ class SessionPulseViewModelTest {
         assertEquals(setOf(CONTA2), viewModel.cliPulses.value.keys)
         assertTrue(teamRepository.requestedAccounts.isEmpty())
 
+        // Sessão ativa: a próxima passada cai em 10 s, não em 30 s.
         isAppVisible.value = true
-        advanceTimeBy(INTERVAL_MILLIS)
+        advanceTimeBy(ACTIVE_INTERVAL_MILLIS)
         runCurrent()
 
         assertEquals(2, repository.syncCalls)
@@ -302,6 +306,155 @@ class SessionPulseViewModelTest {
         runCurrent()
 
         assertEquals(callsBeforeDestroy, repository.syncCalls)
+    }
+
+    /** Com sessão CLI ativa o laço relê em 10 s, para a lua aparecer sem esperar 30 s. */
+    @Test
+    fun `with an active session the next pass comes after 10 seconds`() = runTest {
+        val repository = FakePulseCliRepository(listOf(session("a", liveContextTokens = 10_000L)))
+        val viewModel = buildViewModel(
+            repository = repository,
+            dispatcher = UnconfinedTestDispatcher(testScheduler),
+            autoStart = true
+        )
+
+        try {
+            runCurrent()
+            assertEquals(1, repository.syncCalls)
+
+            advanceTimeBy(ACTIVE_INTERVAL_MILLIS)
+            runCurrent()
+            assertEquals(2, repository.syncCalls)
+        } finally {
+            viewModel.onDestroy()
+        }
+    }
+
+    /** Sem sessão ativa a cadência continua a de 30 s. */
+    @Test
+    fun `without an active session the next pass waits the idle 30 seconds`() = runTest {
+        val repository = FakePulseCliRepository()
+        val viewModel = buildViewModel(
+            repository = repository,
+            dispatcher = UnconfinedTestDispatcher(testScheduler),
+            autoStart = true
+        )
+
+        try {
+            runCurrent()
+            assertEquals(1, repository.syncCalls)
+
+            advanceTimeBy(ACTIVE_INTERVAL_MILLIS)
+            runCurrent()
+            assertEquals(1, repository.syncCalls)
+
+            advanceTimeBy(INTERVAL_MILLIS - ACTIVE_INTERVAL_MILLIS)
+            runCurrent()
+            assertEquals(2, repository.syncCalls)
+        } finally {
+            viewModel.onDestroy()
+        }
+    }
+
+    /** Pedido de atualização acorda o laço: a passada acontece sem esperar o `delay`. */
+    @Test
+    fun `a refresh request runs the next pass without waiting for the delay`() = runTest {
+        val repository = FakePulseCliRepository()
+        val viewModel = buildViewModel(
+            repository = repository,
+            dispatcher = UnconfinedTestDispatcher(testScheduler),
+            autoStart = true
+        )
+
+        try {
+            runCurrent()
+            assertEquals(1, repository.syncCalls)
+
+            viewModel.requestRefresh()
+            runCurrent()
+            assertEquals(2, repository.syncCalls)
+        } finally {
+            viewModel.onDestroy()
+        }
+    }
+
+    /** Pedidos feitos durante uma passada viram uma passada extra só. */
+    @Test
+    fun `several refresh requests coalesce into a single extra pass`() = runTest {
+        // Standard: a retomada do laço espera o runCurrent, como um pedido que chega durante a passada.
+        val repository = FakePulseCliRepository()
+        val viewModel = buildViewModel(
+            repository = repository,
+            dispatcher = StandardTestDispatcher(testScheduler),
+            autoStart = true
+        )
+
+        try {
+            runCurrent()
+            viewModel.requestRefresh()
+            viewModel.requestRefresh()
+            viewModel.requestRefresh()
+            runCurrent()
+            assertEquals(2, repository.syncCalls)
+
+            runCurrent()
+            assertEquals(2, repository.syncCalls)
+        } finally {
+            viewModel.onDestroy()
+        }
+    }
+
+    /** O pedido não quebra a cadência: a passada seguinte ainda cai em 30 s sem sessão ativa. */
+    @Test
+    fun `a refresh request keeps the idle cadence of 30 seconds`() = runTest {
+        val repository = FakePulseCliRepository()
+        val viewModel = buildViewModel(
+            repository = repository,
+            dispatcher = UnconfinedTestDispatcher(testScheduler),
+            autoStart = true
+        )
+
+        try {
+            runCurrent()
+            viewModel.requestRefresh()
+            runCurrent()
+            assertEquals(2, repository.syncCalls)
+
+            advanceTimeBy(INTERVAL_MILLIS - 1)
+            runCurrent()
+            assertEquals(2, repository.syncCalls)
+
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(3, repository.syncCalls)
+        } finally {
+            viewModel.onDestroy()
+        }
+    }
+
+    /** Laço parado: o pedido não faz nada e não inicia passada alguma. */
+    @Test
+    fun `a refresh request does nothing when the loop is not running`() = runTest {
+        val repository = FakePulseCliRepository()
+        val viewModel = buildViewModel(repository, dispatcher = UnconfinedTestDispatcher(testScheduler))
+
+        viewModel.requestRefresh()
+        runCurrent()
+
+        assertEquals(0, repository.syncCalls)
+        viewModel.onDestroy()
+    }
+
+    @Test
+    fun `the pulse delay follows whether the pass saw an active session`() {
+        assertEquals(
+            ACTIVE_INTERVAL_MILLIS,
+            sessionPulseDelayMillis(hasActiveSession = true, idleMillis = INTERVAL_MILLIS, activeMillis = ACTIVE_INTERVAL_MILLIS)
+        )
+        assertEquals(
+            INTERVAL_MILLIS,
+            sessionPulseDelayMillis(hasActiveSession = false, idleMillis = INTERVAL_MILLIS, activeMillis = ACTIVE_INTERVAL_MILLIS)
+        )
     }
 
     /**

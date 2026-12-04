@@ -22,20 +22,26 @@ class GetCliSessionsUseCase(
     private val repository: CliSessionRepository,
     private val clock: Clock = Clock.System
 ) {
+    /**
+     * [syncFirst] falso lê só o que já está indexado: a primeira tela usa isso para
+     * mostrar dados enquanto a sincronização ainda roda. Sem sincronizar, não há
+     * relatório nem erro de indexação para devolver.
+     */
     suspend operator fun invoke(
         profileId: String? = null,
         range: CliSessionRange = CliSessionRange.DEFAULT,
-        windows: CliQuotaWindows = CliQuotaWindows()
+        windows: CliQuotaWindows = CliQuotaWindows(),
+        syncFirst: Boolean = true
     ): Result<CliSessionListResult> {
-        val indexResult = repository.syncIndex()
+        val indexResult = if (syncFirst) repository.syncIndex() else null
         val window = range.resolve(clock.now(), windows)
 
         return repository.getSessions(profileId, window.cutoffMillis).map { sessions ->
             CliSessionListResult(
                 sessions = sessions,
                 window = window,
-                indexReport = indexResult.getOrNull(),
-                indexError = indexResult.exceptionOrNull()
+                indexReport = indexResult?.getOrNull(),
+                indexError = indexResult?.exceptionOrNull()
             )
         }
     }

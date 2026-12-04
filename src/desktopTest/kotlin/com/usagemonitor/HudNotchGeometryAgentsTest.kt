@@ -56,7 +56,7 @@ class HudNotchGeometryAgentsTest {
 
         val grown = hudBalloonHeight(with) - hudBalloonHeight(without)
 
-        assertEquals(HUD_BALLOON_SECTION_GAP + hudRunningAgentsBlockHeight(2), grown)
+        assertEquals(HUD_BALLOON_SECTION_GAP + hudSessionBoxHeight(0, 2), grown)
         assertTrue(grown > 0.dp)
     }
 
@@ -67,7 +67,7 @@ class HudNotchGeometryAgentsTest {
 
         val grown = hudObservedBalloonHeight(with, Dp.Infinity) - hudObservedBalloonHeight(without, Dp.Infinity)
 
-        assertEquals(HUD_BALLOON_SECTION_GAP + hudRunningAgentsBlockHeight(2), grown)
+        assertEquals(HUD_BALLOON_SECTION_GAP + hudSessionBoxHeight(0, 2), grown)
         assertTrue(grown > 0.dp)
     }
 
@@ -85,11 +85,11 @@ class HudNotchGeometryAgentsTest {
     }
 
     @Test
-    fun `bloco de agentes tem titulo mais uma linha por agente visivel e uma linha de mais`() {
+    fun `bloco de agentes tem cabecalho em corpo de 17 dp, 31 dp por agente visivel e uma linha de mais`() {
         assertEquals(0.dp, hudRunningAgentsBlockHeight(0))
-        assertEquals(16.dp + 14.dp * 2, hudRunningAgentsBlockHeight(2))
-        assertEquals(16.dp + 14.dp * 3, hudRunningAgentsBlockHeight(3))
-        assertEquals(16.dp + 14.dp * 4, hudRunningAgentsBlockHeight(5))
-        assertEquals(16.dp + 14.dp * 4, hudRunningAgentsBlockHeight(7))
+        assertEquals(17.dp + 31.dp * 2, hudRunningAgentsBlockHeight(2))
+        assertEquals(17.dp + 31.dp * 3, hudRunningAgentsBlockHeight(3))
+        assertEquals(17.dp + 31.dp * 3 + 14.dp, hudRunningAgentsBlockHeight(5))
+        assertEquals(17.dp + 31.dp * 3 + 14.dp, hudRunningAgentsBlockHeight(7))
     }
 }

@@ -19,11 +19,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -79,6 +80,8 @@ class SessionPulseViewModel(
     private val teamTargetsProvider: () -> List<TeamPulseTarget> = { emptyList() },
     private val isAppVisible: StateFlow<Boolean> = MutableStateFlow(true),
     private val intervalMillis: Long = DEFAULT_INTERVAL_MILLIS,
+    /** Cadência com sessão CLI ativa: a janela do semáforo pede releitura mais rápida. */
+    private val activeIntervalMillis: Long = DEFAULT_ACTIVE_INTERVAL_MILLIS,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val clock: Clock = Clock.System,
     autoStart: Boolean = true,
@@ -93,6 +96,9 @@ class SessionPulseViewModel(
 ) {
     private val viewModelScope = CoroutineScope(SupervisorJob() + dispatcher)
     private var loopJob: Job? = null
+
+    /** `CONFLATED`: vários pedidos seguidos ficam em um só, e o laço atende uma passada extra. */
+    private val refreshRequests = Channel<Unit>(Channel.CONFLATED)
 
     private val _cliPulses = MutableStateFlow<Map<UsageTargetKey, SessionPulse>>(emptyMap())
 
@@ -148,8 +154,19 @@ class SessionPulseViewModel(
         }
         loopJob = viewModelScope.launch {
             while (true) {
+                // Pedido já pendente é atendido por esta passada: não vira outra.
+                refreshRequests.tryReceive()
                 refreshOnce(includeTeam = isAppVisible.value)
-                delay(intervalMillis)
+                // Espera o intervalo, ou acorda antes se [requestRefresh] pedir uma passada.
+                withTimeoutOrNull(
+                    sessionPulseDelayMillis(
+                        hasActiveSession = _activeTargets.value.isNotEmpty(),
+                        idleMillis = intervalMillis,
+                        activeMillis = activeIntervalMillis
+                    )
+                ) {
+                    refreshRequests.receive()
+                }
             }
         }
     }
@@ -158,6 +175,17 @@ class SessionPulseViewModel(
         loopJob?.cancel()
         loopJob = null
         viewModelScope.cancel()
+    }
+
+    /**
+     * Pede uma passada já, sem esperar o `delay`. Seguro de qualquer thread; com o
+     * laço parado não faz nada. Pedidos durante uma passada viram uma passada extra só.
+     */
+    fun requestRefresh() {
+        if (loopJob?.isActive != true) {
+            return
+        }
+        refreshRequests.trySend(Unit)
     }
 
     /**
@@ -315,8 +343,14 @@ class SessionPulseViewModel(
          * que já roda de 30 em 30 segundos.
          */
         const val DEFAULT_INTERVAL_MILLIS = 30_000L
+
+        /** Cadência enquanto há sessão CLI ativa; sem sessão, vale `DEFAULT_INTERVAL_MILLIS`. */
+        const val DEFAULT_ACTIVE_INTERVAL_MILLIS = 10_000L
     }
 }
+
+/** Espera até a próxima passada: a cadência ativa quando a última passada viu sessão CLI. */
+internal fun sessionPulseDelayMillis(hasActiveSession: Boolean, idleMillis: Long, activeMillis: Long): Long = if (hasActiveSession) activeMillis else idleMillis
 
 /** Envelhece cada pulso e descarta os que ficaram vazios. */
 private fun Map<UsageTargetKey, SessionPulse>.prunedAt(now: Instant): Map<UsageTargetKey, SessionPulse> {

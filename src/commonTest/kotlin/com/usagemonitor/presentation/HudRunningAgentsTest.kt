@@ -3,6 +3,7 @@ package com.usagemonitor.presentation
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.SubagentState
 import com.usagemonitor.domain.entity.SubagentSummary
+import com.usagemonitor.presentation.ui.HudRunningAgentRow
 import com.usagemonitor.presentation.ui.hudRunningAgentLines
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,12 +61,22 @@ class HudRunningAgentsTest {
     }
 
     @Test
-    fun `row joins description, type and active time`() {
+    fun `row has description as title, state and type with active time as subtitle`() {
         val agents = listOf(agent("a1", "Dev trilha C interface", "frontend-dev", 43 * 60_000L))
 
         assertEquals(
-            listOf("Dev trilha C interface · frontend-dev · 43min"),
-            hudRunningAgentLines(agents, AppLanguage.PT)?.rows
+            listOf(HudRunningAgentRow("Dev trilha C interface", "executando", "frontend-dev · 43min ativo")),
+            hudRunningAgentLines(agents, AppLanguage.PT)?.agents
+        )
+    }
+
+    @Test
+    fun `english row uses running and active`() {
+        val agents = listOf(agent("a1", "Dev trilha C interface", "frontend-dev", 43 * 60_000L))
+
+        assertEquals(
+            listOf(HudRunningAgentRow("Dev trilha C interface", "running", "frontend-dev · 43min active")),
+            hudRunningAgentLines(agents, AppLanguage.EN)?.agents
         )
     }
 
@@ -74,16 +85,29 @@ class HudRunningAgentsTest {
         val agents = listOf(agent("a1", "Dev", "backend-dev", 176 * 60_000L))
 
         assertEquals(
-            listOf("Dev · backend-dev · 2h56"),
-            hudRunningAgentLines(agents, AppLanguage.PT)?.rows
+            listOf(HudRunningAgentRow("Dev", "executando", "backend-dev · 2h56 ativo")),
+            hudRunningAgentLines(agents, AppLanguage.PT)?.agents
         )
     }
 
     @Test
-    fun `missing meta leaves only the active time in the row`() {
+    fun `missing description uses the type as title and keeps only active time`() {
+        val agents = listOf(agent("a1", null, "backend-dev", 5 * 60_000L))
+
+        assertEquals(
+            listOf(HudRunningAgentRow("backend-dev", "executando", "5min ativo")),
+            hudRunningAgentLines(agents, AppLanguage.PT)?.agents
+        )
+    }
+
+    @Test
+    fun `missing meta uses the agent label as title`() {
         val agents = listOf(agent("a1", null, null, 12 * 60_000L))
 
-        assertEquals(listOf("12min"), hudRunningAgentLines(agents, AppLanguage.PT)?.rows)
+        assertEquals(
+            listOf(HudRunningAgentRow("Agente", "executando", "12min ativo")),
+            hudRunningAgentLines(agents, AppLanguage.PT)?.agents
+        )
     }
 
     @Test
@@ -93,10 +117,21 @@ class HudRunningAgentsTest {
         val lines = hudRunningAgentLines(agents, AppLanguage.PT)
 
         assertEquals(
-            listOf("Agente 1 · tipo · 1min", "Agente 2 · tipo · 2min", "Agente 3 · tipo · 3min"),
-            lines?.rows
+            listOf(
+                HudRunningAgentRow("Agente 1", "executando", "tipo · 1min ativo"),
+                HudRunningAgentRow("Agente 2", "executando", "tipo · 2min ativo"),
+                HudRunningAgentRow("Agente 3", "executando", "tipo · 3min ativo")
+            ),
+            lines?.agents
         )
-        assertEquals("+2", lines?.moreLine)
+        assertEquals("+2 em execução", lines?.moreLine)
+    }
+
+    @Test
+    fun `english more line counts the rest as running`() {
+        val agents = (1..5).map { index -> agent("a$index", "Agente $index", "tipo", index * 60_000L) }
+
+        assertEquals("+2 running", hudRunningAgentLines(agents, AppLanguage.EN)?.moreLine)
     }
 
     @Test

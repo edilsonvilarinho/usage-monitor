@@ -22,3 +22,4 @@ Quem ordena é o dono do estado (`remember` na tela); a primitiva é stateless.
 - Sem cor de acento: acento é identidade de fonte.
 - Movimento: só a cor do rótulo e da seta, por `appTween` com `AppMotion.fast` (respeita `LocalAppMotionPolicy`).
   A reordenação da lista é corte seco.
+- Uso atual: cabeçalho da tabela de agentes do detalhe da sessão CLI (`CliSessionAgentsSection.kt`), ordenado por `CliSubagentSort` com `remember(sessionId)` em `CliSessionDetail.kt`.

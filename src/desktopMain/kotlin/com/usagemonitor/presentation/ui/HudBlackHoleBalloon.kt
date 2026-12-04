@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.usagemonitor.HUD_BLACK_HOLE_AUTO_NOTE
 import com.usagemonitor.HUD_BLACK_HOLE_BACK_STRIP
+import com.usagemonitor.hudBlackHoleShownAccount
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.presentation.ui.theme.AppSpacing
 
@@ -35,7 +36,7 @@ internal fun HudBlackHoleBalloonContent(
     onSelect: (Int) -> Unit,
     onBack: () -> Unit
 ) {
-    val account = selected?.let { index -> accounts.getOrNull(index) }
+    val account = hudBlackHoleShownAccount(accounts, selected)
     if (account == null) {
         HudBlackHoleList(
             members = members.mapNotNull { index -> accounts.getOrNull(index) },

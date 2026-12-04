@@ -159,4 +159,41 @@ class HudBlackHoleGeometryTest {
 
         assertEquals(esperado, altura, "a nota da auto-minimizada precisa entrar na altura do balao do buraco")
     }
+
+    @Test
+    fun `balao do buraco mostrando a lista mede a lista de membros e nao a maior altura`() {
+        val membros = (1..8).map { indice -> conta("M$indice", 0.2f, minimizada = true) }
+
+        val altura = hudBlackHoleBalloonBodyHeight(membros, membros.indices.toList(), selected = null, maxBodyHeight = 400.dp)
+
+        assertEquals(hudBlackHoleListHeight(8), altura, "a lista mede cabecalho mais uma linha por membro")
+    }
+
+    @Test
+    fun `balao do buraco com conta escolhida mede a conta com a faixa de volta`() {
+        val membros = (1..8).map { indice -> conta("M$indice", 0.2f, minimizada = true) }
+
+        val altura = hudBlackHoleBalloonBodyHeight(membros, membros.indices.toList(), selected = 3, maxBodyHeight = 400.dp)
+
+        assertEquals(hudBlackHoleAccountBalloonHeight(membros[3], 400.dp), altura)
+    }
+
+    @Test
+    fun `conta auto minimizada escolhida no buraco soma a nota de volta sozinha`() {
+        val auto = conta("Auto", 0.2f, minimizada = true).copy(autoMinimized = true)
+        val membros = listOf(auto) + (1..7).map { indice -> conta("M$indice", 0.2f, minimizada = true) }
+
+        val altura = hudBlackHoleBalloonBodyHeight(membros, membros.indices.toList(), selected = 0, maxBodyHeight = 400.dp)
+
+        assertEquals(hudBalloonHeight(auto, 400.dp) + HUD_BLACK_HOLE_BACK_STRIP + HUD_BLACK_HOLE_AUTO_NOTE, altura)
+    }
+
+    @Test
+    fun `indice escolhido fora da lista cai na lista, como o conteudo do balao`() {
+        val membros = (1..3).map { indice -> conta("M$indice", 0.2f, minimizada = true) }
+
+        val altura = hudBlackHoleBalloonBodyHeight(membros, membros.indices.toList(), selected = 99, maxBodyHeight = 400.dp)
+
+        assertEquals(hudBlackHoleListHeight(3), altura)
+    }
 }

@@ -2,22 +2,47 @@ package com.usagemonitor.presentation.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.CliSessionSubagents
 import com.usagemonitor.domain.entity.ModelContextWindowTable
 import com.usagemonitor.domain.entity.SubagentState
 import com.usagemonitor.domain.entity.SubagentSummary
+import com.usagemonitor.presentation.CliSubagentSort
+import com.usagemonitor.presentation.CliSubagentSortColumn
+import com.usagemonitor.presentation.nextCliSubagentSort
+import com.usagemonitor.presentation.sortCliSubagents
+import com.usagemonitor.presentation.ui.components.AppPager
+import com.usagemonitor.presentation.ui.components.AppPagerTags
+import com.usagemonitor.presentation.ui.components.AppSortableColumnHeaderLabel
 import com.usagemonitor.presentation.ui.components.AppStatusIndicator
 import com.usagemonitor.presentation.ui.components.AppTone
 import com.usagemonitor.presentation.ui.theme.AppSpacing
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+/** Menor tamanho de página da tabela de agentes; com esta quantidade ou menos não há paginador. */
+internal const val CLI_SUBAGENT_SMALLEST_PAGE = 5
+
+/** Tamanho inicial da página da tabela de agentes. */
+internal const val CLI_SUBAGENT_DEFAULT_PAGE_SIZE = 10
+
+/** Tamanhos oferecidos; `null` é "Tudo". */
+internal val CLI_SUBAGENT_PAGE_SIZES: List<Int?> = listOf(CLI_SUBAGENT_SMALLEST_PAGE, 10, 50, 100, null)
+
+internal const val CLI_SUBAGENTS_PAGE_SIZE_TAG_PREFIX = "cli-subagents-page-size-"
+internal const val CLI_SUBAGENTS_PREVIOUS_PAGE_TAG = "cli-subagents-previous-page"
+internal const val CLI_SUBAGENTS_NEXT_PAGE_TAG = "cli-subagents-next-page"
+internal const val CLI_SUBAGENTS_PAGE_SUMMARY_TAG = "cli-subagents-page-summary"
 
 /**
  * Seção "Agentes" do detalhe: quatro cartões (Principal, Agentes, Parede, Agora),
@@ -28,7 +53,13 @@ internal fun CliSessionAgentsSection(
     subagents: CliSessionSubagents,
     mainMaxContextTokens: Long?,
     language: AppLanguage,
-    nowMillis: Long = Clock.System.now().toEpochMilliseconds()
+    nowMillis: Long = Clock.System.now().toEpochMilliseconds(),
+    sort: CliSubagentSort? = null,
+    onSortChange: (CliSubagentSort?) -> Unit = {},
+    pageIndex: Int = 0,
+    pageSize: Int? = CLI_SUBAGENT_DEFAULT_PAGE_SIZE,
+    onPageChange: (Int) -> Unit = {},
+    onPageSizeChange: (Int?) -> Unit = {}
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
         Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
@@ -54,7 +85,17 @@ internal fun CliSessionAgentsSection(
             )
         }
 
-        AgentsTable(subagents = subagents, language = language, nowMillis = nowMillis)
+        AgentsTable(
+            subagents = subagents,
+            language = language,
+            nowMillis = nowMillis,
+            sort = sort,
+            onSortChange = onSortChange,
+            pageIndex = pageIndex,
+            pageSize = pageSize,
+            onPageChange = onPageChange,
+            onPageSizeChange = onPageSizeChange
+        )
 
         val risk = subagentRiskOf(subagents, mainMaxContextTokens, language)
         if (risk != null) {
@@ -84,29 +125,99 @@ private fun AgentsCard(title: String, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun AgentsTable(subagents: CliSessionSubagents, language: AppLanguage, nowMillis: Long) {
+private fun AgentsTable(
+    subagents: CliSessionSubagents,
+    language: AppLanguage,
+    nowMillis: Long,
+    sort: CliSubagentSort?,
+    onSortChange: (CliSubagentSort?) -> Unit,
+    pageIndex: Int,
+    pageSize: Int?,
+    onPageChange: (Int) -> Unit,
+    onPageSizeChange: (Int?) -> Unit
+) {
+    val sorted = sortCliSubagents(subagents.agents, sort)
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
         Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-            AgentsCell(text = localized(language, "Agente", "Agent"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Tipo", "Type"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Modelo", "Model"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Início–fim", "Start–end"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Tempo", "Time"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Turnos", "Turns"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Tokens", "Tokens"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Custo", "Cost"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Contexto máx.", "Max context"), modifier = Modifier.weight(1f), header = true)
-            AgentsCell(text = localized(language, "Estado", "State"), modifier = Modifier.weight(1f), header = true)
+            CliSubagentSortColumn.entries.forEach { column ->
+                AgentsHeaderCell(column = column, language = language, sort = sort, onSortChange = onSortChange)
+            }
         }
-        subagents.agents.forEach { agent ->
+        agentsPage(sorted, pageIndex, pageSize).forEach { agent ->
             AgentsTableRow(agent = agent, language = language, nowMillis = nowMillis)
         }
+        if (sorted.size > CLI_SUBAGENT_SMALLEST_PAGE) {
+            AgentsPager(
+                total = sorted.size,
+                pageIndex = pageIndex,
+                pageSize = pageSize,
+                language = language,
+                onPageChange = onPageChange,
+                onPageSizeChange = onPageSizeChange
+            )
+        }
+    }
+}
+
+/** Número de páginas; `null` é Tudo, uma página só. Lista vazia ainda tem uma página. */
+private fun agentsPageCount(total: Int, pageSize: Int?): Int {
+    val size = pageSize?.coerceAtLeast(1) ?: total.coerceAtLeast(1)
+    return ((total + size - 1) / size).coerceAtLeast(1)
+}
+
+/** Fatia da página pedida, com índice grampeado ao intervalo válido. */
+private fun agentsPage(agents: List<SubagentSummary>, pageIndex: Int, pageSize: Int?): List<SubagentSummary> {
+    val size = pageSize?.coerceAtLeast(1) ?: agents.size.coerceAtLeast(1)
+    val page = pageIndex.coerceIn(0, agentsPageCount(agents.size, pageSize) - 1)
+    val start = (page * size).coerceAtMost(agents.size)
+    return agents.subList(start, (start + size).coerceAtMost(agents.size))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AgentsPager(
+    total: Int,
+    pageIndex: Int,
+    pageSize: Int?,
+    language: AppLanguage,
+    onPageChange: (Int) -> Unit,
+    onPageSizeChange: (Int?) -> Unit
+) {
+    val pageCount = agentsPageCount(total, pageSize)
+    val page = pageIndex.coerceIn(0, pageCount - 1)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+    ) {
+        AppPager(
+            summary = localized(language, "Página ${page + 1} de $pageCount · $total agentes", "Page ${page + 1} of $pageCount · $total agents"),
+            canPrevious = page > 0,
+            canNext = page < pageCount - 1,
+            previousLabel = localized(language, "Anterior", "Previous"),
+            nextLabel = localized(language, "Próxima", "Next"),
+            onPrevious = { onPageChange(page - 1) },
+            onNext = { onPageChange(page + 1) },
+            pageSizeLabel = localized(language, "Por página", "Per page"),
+            pageSizes = CLI_SUBAGENT_PAGE_SIZES,
+            pageSize = pageSize,
+            onPageSizeChange = onPageSizeChange,
+            tags = AppPagerTags(
+                summary = CLI_SUBAGENTS_PAGE_SUMMARY_TAG,
+                previous = CLI_SUBAGENTS_PREVIOUS_PAGE_TAG,
+                next = CLI_SUBAGENTS_NEXT_PAGE_TAG,
+                pageSizePrefix = CLI_SUBAGENTS_PAGE_SIZE_TAG_PREFIX
+            ),
+            allLabel = localized(language, "Tudo", "All")
+        )
     }
 }
 
 @Composable
 private fun AgentsTableRow(agent: SubagentSummary, language: AppLanguage, nowMillis: Long) {
-    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+    Row(
+        modifier = Modifier.testTag(cliSubagentRowTag(agent.agentId)),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
+    ) {
         AgentsCell(
             text = agent.description ?: agent.agentType ?: agent.agentId,
             modifier = Modifier.weight(1f)
@@ -126,6 +237,24 @@ private fun AgentsTableRow(agent: SubagentSummary, language: AppLanguage, nowMil
             )
         }
     }
+}
+
+/** Cabeçalho ordenável: clique cicla maior primeiro, menor primeiro e sem ordem (regra em `nextCliSubagentSort`). */
+@Composable
+private fun RowScope.AgentsHeaderCell(
+    column: CliSubagentSortColumn,
+    language: AppLanguage,
+    sort: CliSubagentSort?,
+    onSortChange: (CliSubagentSort?) -> Unit
+) {
+    AppSortableColumnHeaderLabel(
+        label = CliSubagentLabels.columnLabel(column, language),
+        sortDescending = sort?.takeIf { it.column == column }?.descending,
+        onClick = { onSortChange(nextCliSubagentSort(sort, column)) },
+        descendingStateDescription = CliSessionsLabels.sortDescendingState(language),
+        ascendingStateDescription = CliSessionsLabels.sortAscendingState(language),
+        modifier = Modifier.weight(1f)
+    )
 }
 
 @Composable

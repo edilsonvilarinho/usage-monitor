@@ -472,9 +472,10 @@ linhas que ele substituiu. `HudEdge` é enum novo.
   `SINGLE_COUNT` (AZ1-m4 · lua única com número): uma lua só, com a contagem da conta, em trânsito e
   em cada membro que orbita o buraco negro; o anel central de 40dp não mostra nada e não soma as
   contas. A faixa recolhida de 10dp não tem indicador. A descrição do glifo ganha "· N agentes em
-  execução", e o balão da sessão lista "N agentes em paralelo" e até três agentes. Protótipos:
+  execução", e a caixa "Sessões CLI" lista "N agentes em paralelo" e até três agentes, em linhas (AZ1): cabeçalho em corpo (`HUD_BALLOON_BODY_LINE`, 17 dp); por agente, um filete de 2 dp na cor `outline`, título e estado em corpo (17 dp, estado em `INFO`) e subtítulo em mono (14 dp, `onSurfaceVariant`); "+N" em mono (14 dp). Altura do bloco: `hudRunningAgentsBlockHeight(n)` = 17 + 31 por agente visível (+ 14 com "+N"). Cores e alturas são as do protótipo AZ1 (`docs/planos/issue-710-visual/az.html`). Protótipos:
   `docs/planos/prototipo-visual-opencode.html` (faixa e balão) e
   `docs/planos/issue-710-visual/az-minimizada.html` (minimizada).
+- **Valores do AZ1 (#714).** Anel de 64 dp (`agentMoonGeometry`, escala tamanho / 64): órbita 38, lua 3, halo 4,6 com traço 1 em `gold` a 50%, e "+N" no canto superior direito da caixa, fora da órbita. Minimizada (AZ1-m4, `minimizedAgentMoonSpec`): órbita = raio do glifo + raio da lua + 2 dp (19,5 dp para glifo de 22 dp), lua 6,5 dp, contagem mono 600 em 10 sp; lua `dust` no claro e `hot` no escuro (`minimizedAgentMoonColor`). Contagem sobre a lua: `core` no escuro e `surface` no claro (`agentCountTextColor`); "+N" em `onSurface`.
 - **Sessão ativa e atenção são movimento contínuo, atrás da política**: o arco fino que gira **em
   órbita por fora** do anel (turno CLI nos últimos 5 min, `SessionPulseViewModel.activeTargets`, ou consumo da cota avançando nos últimos 10 min nas fontes sem CLI — `QuotaActivityTracker`, #385) e o pulso do
   anel de fora em `Atenção`/`Crítico` só existem com `AppMotionPolicy.continuous`. Sem ela o arco
@@ -668,6 +669,7 @@ comportamento: `docs/planos/hud-buraco-negro-600-execucao.md` ("Objetivo" e "Dec
   `shown` são as completas, na ordem. `holeMembers` são as minimizadas (manuais #576 e automáticas #596), na ordem de
   publicação, que é total e determinística. Sem minimizadas não existe buraco.
 - **Geometria (#612, C1).** O buraco mede uma célula quadrada de `HUD_BLACK_HOLE_CELL_SIZE` = 106 dp: órbita de 38 dp mais a extensão do glifo, `HUD_BLACK_HOLE_GLYPH_EXTENT` = 15 dp (raio do arco de cota 13,75 dp mais meio traço de 1,25 dp); o anel de 40 dp fica no centro, sem linha da contagem (a contagem vai só na descrição semântica). O piso transversal vale nas **duas** bordas e só com buraco: o conteúdo tem piso de 106 dp − 2·8 dp de padding transversal = 90 dp (largura na coluna, altura na faixa), e o total volta a 106 dp. A dimensão transversal é a maior entre esse piso e a das contas completas. Tamanho estático, nunca por quadro. Na coluna e na faixa, o buraco custa 106 dp mais o vão de 12 dp (`HUD_ITEM_GAP`), e auto-minimizar mede a coluna com esse custo (`verticalCollapsed`); o limiar de quantas contas recolher não é fixado aqui (ver `HudAutoMinimizeTest`). Antes (#611), a célula tinha 236 dp (órbita de 90 dp, anel de 64 dp e linha da contagem) e o buraco custava 262 dp na coluna; era grande demais para o dono (#612).
+- **Altura do balão do buraco (A08).** Com a lista aberta, o balão mede `hudBlackHoleListHeight(membros)` (cabeçalho mais uma linha por membro), não a maior altura; com uma conta escolhida, `hudBlackHoleAccountBalloonHeight` dela. Escolha única em `hudBlackHoleBalloonBodyHeight` (`HudBlackHoleGeometry.kt`).
 - **Órbita (#602; C1, #612).** `hudBlackHoleOrbit` (`HudBlackHoleOrbit.kt`, quadro puro) põe os membros num comboio: cabeça em
   −π/2 + 2π·t/60 s, membro k a k·espaçamento atrás, espaçamento = 360°/n, na volta inteira (#612: o comboio a 40° ficou apertado), raio 38 dp, arco de 5° atrás de
   cada um; as contas em execução ocupam as primeiras vagas, na ordem de publicação.
@@ -825,3 +827,14 @@ Frases de comentário de `HudNotchGeometry.kt` que saíram do código na #647, n
 - `hudDockedWindowBounds`: Janela transparente que muda de origem mostra um ou dois quadros do conteúdo antigo no lugar novo — medido no Windows 11 (E11): o notch pulava e voltava com o redimensionamento do Compose, com `setBounds` numa chamada só e com ele antes do estado. Com a origem fixa, nenhum quadro fora do lugar. A E11 fixou a origem só ao longo da borda, e embaixo e à direita a espessura ainda andava: na direita o notch aparecia 274px para dentro da tela a cada abrir e sumia a cada fechar (issue #294, 39–49 de ~668 quadros no spike). Agora a janela não muda nem de tamanho entre os dois estados; quem muda é a área de clique ([hudRestHitRegion]).
 - `hudRestHitRegion`: O host a aplica como `Window.shape`, que no spike da #294 deixou o clique passar fora dela e não tirou quadro nenhum do lugar. O notch é posicionado pela mesma conta do layout de `HudNotch`: centrado em [HudWindowBounds.notchCenterInWindow] e preso dentro da janela.
 - `hudDragWindowBounds`: Ele começava da origem da janela aberta — só dá para pegar a mão com o notch aberto — e só encolhia o tamanho. Em cima e à esquerda as duas origens coincidem; embaixo e à direita a aberta fica recuada pelo balão, e o notch saltava 274dp para longe do ponteiro e seguia o arrasto inteiro com esse vão.
+
+## Folga da órbita das luas (A07, #714)
+
+A órbita das luas do anel (`agentMoonGeometry`: raio 38, halo 4,6, traço 1, num anel de 64 dp) passa cerca de 11 dp
+para fora do anel. Essa folga é **reservada sempre**, sem depender da contagem de agentes: `agentMoonClearance`
+(órbita + halo + meio traço − meio anel, arredondada para cima) dá 12 dp no anel de 64 dp.
+
+- Empilhado (anel sobre o texto, vertical e a cota em foco na compacta): `HUD_AGENT_MOON_CLEARANCE` (12 dp).
+- Lado a lado (texto ao lado do anel, horizontal): `HUD_RING_BESIDE_GAP` = max(`HUD_RING_TEXT_GAP` 6 dp, 12 dp) = 12 dp.
+- `HudNotchGeometry.kt` (medida) e `HudRingStrip.kt` (desenho) usam as mesmas constantes; mudar uma sem a outra
+  faz o notch e o desenho divergirem.

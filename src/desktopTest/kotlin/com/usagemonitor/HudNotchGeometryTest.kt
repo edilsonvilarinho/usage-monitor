@@ -586,7 +586,7 @@ class HudNotchGeometryTest {
         val sizes = hudNotchSizes(accounts, HudEdge.TOP, "Carregando", false, maxAlong = 300.dp)
 
         assertTrue(sizes.compact)
-        assertEquals(HUD_RING_SIZE + HUD_STRIP_LINE, sizes.collapsed.height - HUD_NOTCH_PADDING_ACROSS * 2)
+        assertEquals(HUD_RING_SIZE + HUD_AGENT_MOON_CLEARANCE + HUD_STRIP_LINE, sizes.collapsed.height - HUD_NOTCH_PADDING_ACROSS * 2)
     }
 
     @Test
@@ -705,6 +705,24 @@ class HudNotchGeometryTest {
         assertEquals(HudPlacement.Default, nearestHudPlacement(100.dp, 100.dp, semLargura))
         assertEquals(HudPlacement.Default, nearestHudPlacement(100.dp, 100.dp, semAltura))
         assertEquals(HudPlacement.Default, nearestHudPlacement(Float.NaN.dp, 100.dp, screen))
+    }
+
+    @Test
+    fun `altura vertical reserva 12 dp de folga da orbita entre o anel e o texto (A07)`() {
+        val acc = account("conta", "OK", listOf("7d" to "5%"))
+        val height = verticalCollapsed(listOf(acc), "", compact = true).height
+        assertEquals(
+            AppGargantuaTokens.size + 12.dp + stripLineHeight(acc.focusLine) + HUD_NOTCH_PADDING_ALONG * 2 + HUD_NOTCH_SHOULDER * 2,
+            height
+        )
+    }
+
+    @Test
+    fun `largura horizontal reserva 12 dp de folga da orbita entre o anel e o texto (A07)`() {
+        val acc = account("conta", "OK", listOf("7d" to "5%"))
+        val text = maxOf(acc.stripLines.maxOf { line -> stripLineWidth(line) }, statusPillWidth(acc.statusLabel))
+        val width = horizontalCollapsed(listOf(acc), "", compact = false).width
+        assertEquals(AppGargantuaTokens.size + 12.dp + text + HUD_NOTCH_PADDING_ALONG * 2 + HUD_NOTCH_SHOULDER * 2, width)
     }
 
     private fun account(label: String, word: String, quotas: List<Pair<String, String>>): HudAccount {

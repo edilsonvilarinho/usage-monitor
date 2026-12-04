@@ -277,9 +277,9 @@ function overlay(ctx,id,T,aA,xA,yA){
     return;
   }
   if(id==='m4'){
-    const a=T/9000*Math.PI*2, x=xA+19*Math.cos(a), y=yA+19*Math.sin(a);
-    dot(ctx,x,y,3.6,moon);
-    text(ctx,String(N),x,y+.4,C.txtOnMoon,'600 6.5px '+MONO,'center');
+    const a=T/9000*Math.PI*2, x=xA+22.5*Math.cos(a), y=yA+22.5*Math.sin(a);
+    dot(ctx,x,y,6.5,moon);
+    text(ctx,String(N),x,y+.4,C.txtOnMoon,'600 10px '+MONO,'center');
   }
 }
 function clusterDraw(m){
@@ -297,7 +297,7 @@ function clusterDraw(m){
     // luas da conta Anthropic (índice 0) sobre o anel minimizado
     if(m.id==='m1'||m.id==='m4'){
       if(m.id==='m1')overlay(ctx,'m1',T,aA,xA,yA);
-      else if(N>0){const a=T/9000*Math.PI*2;dot(ctx,xA+19*Math.cos(a),yA+19*Math.sin(a),3.6,C.moon);text(ctx,String(N),xA+19*Math.cos(a),yA+19*Math.sin(a)+.4,C.txtOnMoon,'600 6.5px '+MONO,'center');}
+      else if(N>0){const a=T/9000*Math.PI*2;dot(ctx,xA+22.5*Math.cos(a),yA+22.5*Math.sin(a),6.5,C.moon);text(ctx,String(N),xA+22.5*Math.cos(a),yA+22.5*Math.sin(a)+.4,C.txtOnMoon,'600 10px '+MONO,'center');}
     }else if(m.id==='m2'||m.id==='m3'){
       overlay(ctx,m.id,T,aA,xA,yA);
     }

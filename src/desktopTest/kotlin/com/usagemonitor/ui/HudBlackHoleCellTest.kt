@@ -204,15 +204,15 @@ class HudBlackHoleCellTest {
     }
 
     @Test
-    fun `horizontal com conta inteira põe o texto a 70 dp do inicio do item, anel de 64 mais vao de 6`() = runDesktopComposeUiTest {
+    fun `horizontal com conta inteira põe o texto a 76 dp do inicio do item, anel de 64 mais vao de 12`() = runDesktopComposeUiTest {
         setStrip(fourFull, HudEdge.TOP)
 
         val item = onAllNodesWithTag(HUD_RING_ITEM_TEST_TAG).onFirst().fetchSemanticsNode()
         val texto = onAllNodesWithTag(HUD_STRIP_LINE_TEST_TAG).onFirst().fetchSemanticsNode()
-        // Densidade 1 neste harness (medido: vao vertical de 12 dp = 12.0 px). Texto a 64 + 6 = 70 px.
+        // Densidade 1 neste harness. Texto a 64 + 12 (HUD_RING_BESIDE_GAP, A07) = 76 px.
         val deslocamentoPx = texto.positionInRoot.x - item.positionInRoot.x
         assertTrue(
-            abs(deslocamentoPx - 70f) <= 1f,
+            abs(deslocamentoPx - 76f) <= 1f,
             "texto a ${deslocamentoPx}px do inicio do item; esperado 70.0px (64 dp de anel + 6 dp de vao)"
         )
     }
