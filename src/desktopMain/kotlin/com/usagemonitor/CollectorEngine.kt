@@ -162,6 +162,7 @@ internal class CollectorEngine(
         exportEncoder = DefaultUsageExportEncoder,
         getMonthlyBudgetStatus = GetMonthlyBudgetStatusUseCase(graph.cliSessionRepository),
         getStalledCliSessions = graph.getStalledCliSessions,
+        getCliSessionSubagents = graph.getCliSessionSubagents,
         stallThresholdProvider = { graph.alertSettingsFlow.value.effectiveStallThresholdMillis },
         autoLoad = false,
         backgroundIndexIntervalMillis = CLI_SESSION_INDEX_INTERVAL_MILLIS,

@@ -12,6 +12,7 @@ import com.usagemonitor.domain.entity.CliSessionRange
 import com.usagemonitor.domain.entity.DEFAULT_STALL_THRESHOLD_MILLIS
 import com.usagemonitor.domain.usecase.GetCliSessionDetailUseCase
 import com.usagemonitor.domain.usecase.GetCliSessionsUseCase
+import com.usagemonitor.domain.usecase.GetCliSessionSubagentsUseCase
 import com.usagemonitor.domain.usecase.GetStalledCliSessionsUseCase
 import com.usagemonitor.domain.usecase.GetCliUsageBreakdownUseCase
 import com.usagemonitor.domain.usecase.GetMonthlyBudgetStatusUseCase
@@ -74,6 +75,7 @@ class CliSessionsViewModel(
      * mesma convenção dos outros recursos opcionais desta classe.
      */
     private val getStalledCliSessions: GetStalledCliSessionsUseCase? = null,
+    private val getCliSessionSubagents: GetCliSessionSubagentsUseCase? = null,
     /** Limiar corrente da detecção; provider pelo mesmo motivo do semáforo. */
     private val stallThresholdProvider: () -> Long = { DEFAULT_STALL_THRESHOLD_MILLIS },
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -90,6 +92,8 @@ class CliSessionsViewModel(
     private var detailJob: Job? = null
     private var liveJob: Job? = null
     private var breakdownJob: Job? = null
+    private var subagentsJob: Job? = null
+    private val subagentsLoader = CliSessionSubagentsLoader(getCliSessionSubagents)
     private var exportJob: Job? = null
     private var budgetJob: Job? = null
 
@@ -376,6 +380,31 @@ class CliSessionsViewModel(
         }
     }
 
+    /** Expande ou recolhe a lista de subagentes de uma sessão e carrega os que faltam. */
+    fun toggleSessionExpanded(sessionId: String) {
+        val current = _uiState.value as? CliSessionsUiState.Success ?: return
+        val expanded = if (sessionId in current.expandedSessionIds) {
+            current.expandedSessionIds - sessionId
+        } else {
+            current.expandedSessionIds + sessionId
+        }
+        _uiState.value = current.copy(expandedSessionIds = expanded)
+        subagentsJob?.cancel()
+        subagentsJob = viewModelScope.launch { reloadSubagents() }
+    }
+
+    private suspend fun reloadSubagents() {
+        val current = _uiState.value as? CliSessionsUiState.Success ?: return
+        val loaded = subagentsLoader.load(
+            sessions = current.sessions,
+            expanded = current.expandedSessionIds,
+            nowMillis = clock.now().toEpochMilliseconds(),
+            previous = current.subagentsBySession
+        )
+        val latest = _uiState.value as? CliSessionsUiState.Success ?: return
+        _uiState.value = latest.copy(subagentsBySession = loaded)
+    }
+
     fun openSession(sessionId: String) {
         val current = _uiState.value
         if (current !is CliSessionsUiState.Success) {
@@ -424,6 +453,7 @@ class CliSessionsViewModel(
         detailJob?.cancel()
         liveJob?.cancel()
         breakdownJob?.cancel()
+        subagentsJob?.cancel()
         exportJob?.cancel()
         budgetJob?.cancel()
         viewModelScope.cancel()
@@ -564,6 +594,12 @@ class CliSessionsViewModel(
                     current.indexWarning != result.indexError?.message ||
                     current.stalledSessions != stalledSessions
 
+                val subagentsBySession = subagentsLoader.load(
+                    sessions = result.sessions,
+                    expanded = current?.expandedSessionIds.orEmpty(),
+                    nowMillis = clock.now().toEpochMilliseconds(),
+                    previous = current?.subagentsBySession.orEmpty()
+                )
                 _uiState.value = CliSessionsUiState.Success(
                     sessions = result.sessions,
                     range = range,
@@ -594,7 +630,9 @@ class CliSessionsViewModel(
                     // A lista já chegou, mas o resumo descreve a mesma janela e
                     // pode estar a caminho: o aviso só sai quando os dois chegam.
                     isRefreshing = breakdownReloadPending,
-                    stalledSessions = stalledSessions
+                    stalledSessions = stalledSessions,
+                    expandedSessionIds = current?.expandedSessionIds.orEmpty(),
+                    subagentsBySession = subagentsBySession
                 )
             },
             onFailure = { error ->
@@ -634,7 +672,11 @@ class CliSessionsViewModel(
                 if (loaded == null) {
                     CliSessionDetailUiState.Error(sessionId, "Sessão não encontrada no índice.")
                 } else {
-                    CliSessionDetailUiState.Success(sessionId, loaded)
+                    CliSessionDetailUiState.Success(
+                        sessionId,
+                        loaded,
+                        subagents = getCliSessionSubagents?.invoke(sessionId)?.getOrNull()
+                    )
                 }
             },
             onFailure = { error ->

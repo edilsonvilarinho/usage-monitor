@@ -1,6 +1,7 @@
 package com.usagemonitor.presentation.viewmodel
 
 import com.usagemonitor.domain.entity.CliSessionHealthTally
+import com.usagemonitor.domain.entity.CliSessionSubagents
 import com.usagemonitor.domain.entity.CliSessionRange
 import com.usagemonitor.domain.entity.CliSessionSummary
 import com.usagemonitor.domain.entity.AccountCreditUsage
@@ -124,7 +125,15 @@ sealed interface CliSessionsUiState {
          * está sem resposta" ou "não foi avaliada" — a tela trata as duas do mesmo
          * jeito, porque em nenhuma delas há algo a dizer.
          */
-        val stalledSessions: Map<String, Long> = emptyMap()
+        val stalledSessions: Map<String, Long> = emptyMap(),
+        /** Sessões com a lista de subagentes expandida pelo usuário. */
+        val expandedSessionIds: Set<String> = emptySet(),
+        /**
+         * Subagentes por `sessionId`, para sessões ativas ou expandidas.
+         *
+         * Falha de leitura mantém a entrada anterior, como o resumo por eixo.
+         */
+        val subagentsBySession: Map<String, CliSessionSubagents> = emptyMap()
     ) : CliSessionsUiState {
 
         val totalCostMicros: Long
@@ -190,6 +199,8 @@ sealed interface CliSessionDetailUiState {
 
     data class Success(
         override val sessionId: String,
-        val result: CliSessionDetailResult
+        val result: CliSessionDetailResult,
+        /** Subagentes da sessão aberta; `null` enquanto não carregados. */
+        val subagents: CliSessionSubagents? = null
     ) : CliSessionDetailUiState
 }

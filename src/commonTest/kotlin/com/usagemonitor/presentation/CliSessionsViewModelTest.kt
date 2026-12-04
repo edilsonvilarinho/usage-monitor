@@ -17,6 +17,11 @@ import com.usagemonitor.domain.entity.CliUsageGroupRow
 import com.usagemonitor.domain.entity.toUsageBreakdown
 import com.usagemonitor.domain.repository.CliSessionRepository
 import com.usagemonitor.domain.usecase.GetCliSessionDetailUseCase
+import com.usagemonitor.domain.usecase.GetCliSessionSubagentsUseCase
+import com.usagemonitor.domain.entity.CliSessionSubagents
+import com.usagemonitor.domain.entity.SubagentFileSignals
+import com.usagemonitor.domain.entity.SubagentMeta
+import com.usagemonitor.domain.repository.SubagentMetadataSource
 import com.usagemonitor.domain.usecase.GetCliSessionsUseCase
 import com.usagemonitor.domain.usecase.GetStalledCliSessionsUseCase
 import com.usagemonitor.domain.entity.UsageExportFormat
@@ -1012,7 +1017,8 @@ class CliSessionsViewModelTest {
         // relógio do carimbo permite mover o tempo só onde interessa.
         useCaseClock: Clock = FixedClock(FIXED_NOW),
         detectStalled: Boolean = false,
-        breadcrumbs: RecordingBreadcrumbRecorder = RecordingBreadcrumbRecorder()
+        breadcrumbs: RecordingBreadcrumbRecorder = RecordingBreadcrumbRecorder(),
+        subagents: FakeSubagentMetadataSource? = null
     ): CliSessionsViewModel {
         return CliSessionsViewModel(
             getCliSessions = GetCliSessionsUseCase(repository, useCaseClock),
@@ -1032,8 +1038,81 @@ class CliSessionsViewModelTest {
             backgroundIndexIntervalMillis = backgroundIndexIntervalMillis,
             liveIntervalMillis = LIVE_INTERVAL_MILLIS,
             clock = clock,
+            getCliSessionSubagents = if (subagents == null) {
+                null
+            } else {
+                GetCliSessionSubagentsUseCase(repository, subagents, useCaseClock)
+            },
             breadcrumbs = breadcrumbs
         )
+    }
+
+    @Test
+    fun `expanding a session loads its subagents`() = runTest {
+        val repository = FakeCliSessionRepository(sessions = listOf(summary("a").copy(subagentCount = 1)))
+        val subagents = FakeSubagentMetadataSource()
+        val viewModel = buildViewModel(repository, subagents = subagents)
+
+        assertEquals(emptyList<String>(), subagents.readSessionIds)
+
+        viewModel.toggleSessionExpanded("a")
+
+        val state = assertIs<CliSessionsUiState.Success>(viewModel.uiState.value)
+        assertEquals(setOf("a"), state.expandedSessionIds)
+        assertIs<CliSessionSubagents>(state.subagentsBySession["a"])
+        viewModel.onDestroy()
+    }
+
+    @Test
+    fun `a session active within five minutes loads its subagents without expanding`() = runTest {
+        val recent = Instant.fromEpochMilliseconds(FIXED_NOW.toEpochMilliseconds() - 60_000L)
+        val repository = FakeCliSessionRepository(
+            sessions = listOf(
+                summary("a").copy(subagentCount = 1, lastTs = recent),
+                summary("b").copy(subagentCount = 1)
+            )
+        )
+        val subagents = FakeSubagentMetadataSource()
+        val viewModel = buildViewModel(repository, subagents = subagents)
+
+        val state = assertIs<CliSessionsUiState.Success>(viewModel.uiState.value)
+        assertEquals(setOf("a"), state.subagentsBySession.keys)
+        assertEquals(emptySet<String>(), state.expandedSessionIds)
+        assertEquals(listOf("a"), subagents.readSessionIds)
+        viewModel.onDestroy()
+    }
+
+    @Test
+    fun `opening a session carries its subagents into the detail`() = runTest {
+        val repository = FakeCliSessionRepository(sessions = listOf(summary("a").copy(subagentCount = 1)))
+        val viewModel = buildViewModel(repository, subagents = FakeSubagentMetadataSource())
+
+        viewModel.openSession("a")
+
+        val state = assertIs<CliSessionsUiState.Success>(viewModel.uiState.value)
+        val detail = assertIs<CliSessionDetailUiState.Success>(state.detail)
+        assertIs<CliSessionSubagents>(detail.subagents)
+        viewModel.onDestroy()
+    }
+
+    @Test
+    fun `a failed subagent read keeps the previous value`() = runTest {
+        val recent = Instant.fromEpochMilliseconds(FIXED_NOW.toEpochMilliseconds() - 60_000L)
+        val repository = FakeCliSessionRepository(
+            sessions = listOf(summary("a").copy(subagentCount = 1, lastTs = recent))
+        )
+        val subagents = FakeSubagentMetadataSource()
+        val viewModel = buildViewModel(repository, subagents = subagents)
+        val first = assertIs<CliSessionsUiState.Success>(viewModel.uiState.value).subagentsBySession["a"]
+        assertIs<CliSessionSubagents>(first)
+
+        subagents.failure = IllegalStateException("io")
+        viewModel.refresh()
+
+        val state = assertIs<CliSessionsUiState.Success>(viewModel.uiState.value)
+        assertEquals(2, subagents.readSessionIds.size)
+        assertEquals(first, state.subagentsBySession["a"])
+        viewModel.onDestroy()
     }
 
     private fun summary(
@@ -1094,6 +1173,18 @@ private class MovingClock(start: Instant) : Clock {
     override fun now(): Instant {
         current += 1.seconds
         return current
+    }
+}
+
+/** Metadados de subagentes em memória; `failure` simula uma leitura que falha. */
+private class FakeSubagentMetadataSource : SubagentMetadataSource {
+    var failure: Throwable? = null
+    val readSessionIds = mutableListOf<String>()
+
+    override suspend fun read(sessionId: String): Map<String, Pair<SubagentMeta?, SubagentFileSignals?>> {
+        readSessionIds += sessionId
+        failure?.let { error -> throw error }
+        return emptyMap()
     }
 }
 
