@@ -124,6 +124,13 @@ data class CliSessionSummary(
      * afirmar "não trabalhou" onde a resposta certa é "não se sabe".
      */
     val activeMillis: Long? = null,
+    /** Quantidade de subagentes (`agent_id` distintos) com turno na janela lida; zero quando não há nenhum. */
+    val subagentCount: Int = 0,
+    /**
+     * Tempo ativo somado dos subagentes, pela mesma regra de [activeMillis] aplicada a
+     * cada agente. `null` = não medido; zero = medido, sem agente ou sem intervalo.
+     */
+    val agentsActiveTimeMillis: Long? = null,
     /** O `.jsonl` de origem não existe mais (retenção do CLI); só o resumo sobrevive. */
     val stale: Boolean = false,
     /** Vazão de saída dos turnos medidos na janela lida; `null` = nenhum turno medido (#381). */

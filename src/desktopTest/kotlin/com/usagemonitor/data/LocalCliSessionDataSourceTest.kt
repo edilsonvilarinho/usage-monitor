@@ -5,6 +5,7 @@ import com.usagemonitor.domain.entity.CliProjectRoot
 import com.usagemonitor.domain.entity.CliSessionTailOutcome
 import com.usagemonitor.domain.entity.SYNTHETIC_MODEL_ID
 import com.usagemonitor.domain.entity.activeTimeMillisOf
+import com.usagemonitor.domain.entity.cliSessionSubagentsOf
 import kotlinx.coroutines.test.runTest
 import kotlin.time.Instant
 import java.io.File
@@ -494,6 +495,41 @@ class LocalCliSessionDataSourceTest {
             val expected = activeTimeMillisOf(detail.turns.filter { turn -> !turn.isSidechain })
 
             assertEquals(expected, dataSource.readSessions().single().activeMillis)
+        }
+    }
+
+    @Test
+    fun `subagent count and active time in SQL match the domain function over the same turns`() = runTest {
+        withFixture { root, dataSource ->
+            writeTranscript(
+                root,
+                "session-a",
+                assistantLine("session-a", "msg-1", "2026-08-01T10:00:00Z"),
+                assistantLine("session-a", "msg-2", "2026-08-01T10:04:30Z"),
+                assistantLine("session-a", "msg-3", "2026-08-01T10:09:00Z"),
+                assistantLine("session-a", "msg-4", "2026-08-01T10:01:00Z", isSidechain = true, agentId = "agent-a1"),
+                assistantLine("session-a", "msg-5", "2026-08-01T10:01:20Z", isSidechain = true, agentId = "agent-a1"),
+                assistantLine("session-a", "msg-6", "2026-08-01T10:02:00Z", isSidechain = true, agentId = "agent-a1"),
+                assistantLine("session-a", "msg-7", "2026-08-01T10:05:00Z", isSidechain = true, agentId = "agent-b2"),
+                assistantLine("session-a", "msg-8", "2026-08-01T10:20:00Z", isSidechain = true, agentId = "agent-b2"),
+                assistantLine("session-a", "msg-9", "2026-08-01T10:03:00Z", isSidechain = true)
+            )
+            writeTranscript(root, "session-b", assistantLine("session-b", "msg-10", "2026-08-01T11:00:00Z"))
+            dataSource.syncIndex()
+
+            // Mesmos turnos que o detalhe lê; sem metadado, contagem e tempo não dependem de estado.
+            val detail = assertNotNull(dataSource.readSession("session-a"))
+            val expected = cliSessionSubagentsOf(detail.turns, emptyMap(), nowMillis = 0L)
+            val sessions = dataSource.readSessions()
+            val withAgents = sessions.first { session -> session.sessionId == "session-a" }
+            val withoutAgents = sessions.first { session -> session.sessionId == "session-b" }
+
+            // agent-a1 soma 60 s (20 s + 40 s); agent-b2 tem intervalo de 15 min, acima do corte.
+            assertEquals(expected.agents.size, withAgents.subagentCount)
+            assertEquals(expected.agentsActiveMillis, withAgents.agentsActiveTimeMillis)
+            assertEquals(60_000L, withAgents.agentsActiveTimeMillis)
+            assertEquals(0, withoutAgents.subagentCount)
+            assertEquals(0L, withoutAgents.agentsActiveTimeMillis)
         }
     }
 

@@ -144,6 +144,8 @@ class LocalCliSessionDataSource(
                 // `cli_sessions`, sai da distância entre turnos.
                 val activeTimes = readActiveTimes(connection, profileId, sinceEpochMillis ?: 0L)
                 val throughputs = readThroughputs(connection, profileId, sinceEpochMillis ?: 0L)
+                // Subagentes saem da mesma janela; sessão fora do mapa é zero, como o tempo ativo.
+                val subagentTotals = readSubagentTotals(connection, profileId, sinceEpochMillis ?: 0L)
                 val sessions = if (sinceEpochMillis == null) {
                     // `cli_sessions` não guarda o corte por modelo (#445): ele sai das
                     // linhas `(sessão, modelo)` do histórico inteiro, a mesma dobra que
@@ -161,9 +163,12 @@ class LocalCliSessionDataSource(
                 // Vazão ausente fica nula: diferente do tempo ativo, aqui ausência é
                 // "nenhum turno com pedido conhecido", e zero inventaria lentidão.
                 sessions.map { session ->
+                    val subagents = subagentTotals[session.sessionId]
                     session.copy(
                         activeMillis = activeTimes[session.sessionId] ?: 0L,
-                        throughput = throughputs[session.sessionId]
+                        throughput = throughputs[session.sessionId],
+                        subagentCount = subagents?.first ?: 0,
+                        agentsActiveTimeMillis = subagents?.second ?: 0L
                     )
                 }
             }
@@ -430,6 +435,30 @@ class LocalCliSessionDataSource(
                 buildMap {
                     while (rows.next()) {
                         put(rows.getString("session_id"), rows.getLong("active_millis"))
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Subagentes por sessão na janela ([SELECT_SESSION_SUBAGENT_TOTALS_SQL]): par de
+     * quantidade de agentes e tempo ativo somado. Corte ligado como parâmetro, como em [readActiveTimes].
+     */
+    private fun readSubagentTotals(
+        connection: Connection,
+        profileId: String?,
+        sinceEpochMillis: Long
+    ): Map<String, Pair<Int, Long>> {
+        return connection.prepareStatement(SELECT_SESSION_SUBAGENT_TOTALS_SQL).use { statement ->
+            statement.setLong(1, TURN_GAP_CUTOFF_MILLIS)
+            statement.setLong(2, sinceEpochMillis)
+            statement.setInt(3, if (profileId == null) 1 else 0)
+            statement.setString(4, profileId)
+            statement.executeQuery().use { rows ->
+                buildMap {
+                    while (rows.next()) {
+                        put(rows.getString("session_id"), rows.getInt("subagent_count") to rows.getLong("agents_active_millis"))
                     }
                 }
             }

@@ -474,6 +474,27 @@ internal val SELECT_SESSION_ACTIVE_TIME_SQL = """
 """
 
 /**
+ * Subagentes por sessão: `agent_id` distintos e tempo ativo por agente, mesma regra de
+ * [SELECT_SESSION_ACTIVE_TIME_SQL]. Turno sem `agent_id` (principal) fica fora; o `COUNT` vem antes do filtro de gap.
+ */
+internal val SELECT_SESSION_SUBAGENT_TOTALS_SQL = """
+    SELECT session_id,
+           COUNT(DISTINCT agent_id) AS subagent_count,
+           COALESCE(SUM(CASE WHEN gap > 0 AND gap < ? THEN gap END), 0) AS agents_active_millis
+    FROM (
+      SELECT t.session_id AS session_id,
+             t.agent_id AS agent_id,
+             t.ts - LAG(t.ts) OVER (PARTITION BY t.session_id, t.agent_id ORDER BY t.seq) AS gap
+      FROM cli_turns t
+      JOIN cli_sessions s ON s.session_id = t.session_id
+      WHERE t.ts >= ?
+        AND t.agent_id IS NOT NULL
+        AND (? = 1 OR s.profile_id = ?)
+    )
+    GROUP BY session_id;
+"""
+
+/**
  * Soma da parte de prompt longo, colada nos três `SELECT` de grupo. Cada turno decide sozinho:
  * o `CASE` compara o prompt do próprio turno (a mesma conta de `UsageTokenCounts.promptTokens`)
  * com o limite, `>` estrito, igual a `longPromptPartOfTurn`. Turno abaixo do limite soma zero.
