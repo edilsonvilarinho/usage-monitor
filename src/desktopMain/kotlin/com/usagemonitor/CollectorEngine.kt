@@ -5,6 +5,7 @@ import com.usagemonitor.data.datasource.LocalAlertLogDataSource
 import com.usagemonitor.data.datasource.LocalCollectorHealthDataSource
 import com.usagemonitor.data.datasource.LocalCollectorRegistrationDataSource
 import com.usagemonitor.data.datasource.LocalConfigRequestChannel
+import com.usagemonitor.data.datasource.SubagentTranscriptWatcher
 import com.usagemonitor.data.export.DefaultUsageExportEncoder
 import com.usagemonitor.domain.entity.alertDestinationsFor
 import com.usagemonitor.domain.entity.AlertLogEntry
@@ -45,6 +46,7 @@ import com.usagemonitor.presentation.viewmodel.UsageAlertViewModel
 import com.usagemonitor.presentation.viewmodel.recordFailure
 import com.usagemonitor.update.AutoUpdateController
 import com.usagemonitor.update.writeUpdateScheduleFailureReceipt
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -196,6 +198,17 @@ internal class CollectorEngine(
         activeIntervalMillis = SESSION_PULSE_ACTIVE_INTERVAL_MILLIS,
         breadcrumbs = breadcrumbs
     )
+
+    // Transcrito de subagente novo acorda o semáforo sem esperar o laço de 10/30 s.
+    // As raízes são lidas só no `start`: perfil criado depois só entra após reiniciar.
+    private val subagentTranscriptWatcher = SubagentTranscriptWatcher(
+        rootsProvider = { graph.cliProjectRootsProvider().map { File(it.directoryPath) } },
+        onChange = sessionPulse::requestRefresh,
+    )
+
+    init {
+        subagentTranscriptWatcher.start()
+    }
 
     init {
         // Claude CLI pelo índice, Codex pela sonda própria: é o mesmo sinal que
@@ -385,6 +398,7 @@ internal class CollectorEngine(
         dashboard.onDestroy()
         cliSessions.onDestroy()
         sessionPulse.onDestroy()
+        subagentTranscriptWatcher.close()
         quotaActivity.onDestroy()
         webAccess.stop()
         telegramBot.onDestroy()
