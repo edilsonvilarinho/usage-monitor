@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="pt-BR" data-app-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#710 · Rodada AZ — indicador de agentes em paralelo</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap");
+/* tokens copiados de docs/design-system/tokens (colors.css :10-23 escuro, :111-122 claro; shape.css; spacing.css) */
+:root{
+  --bg:#131010; --surface:#1B1818; --raised:#211E1E; --border:#3D3838; --fg:#F2EDED; --muted:#B8B2B2;
+  --ok:#4CAF50; --warn:#FFA726; --crit:#E86A6A; --info:#4C8DFF;
+  --gargantua-core:#030508; --gargantua-gold:#E8AE63; --gargantua-hot:#FFF0CB; --gargantua-dust:#8C643F; --gargantua-horizon:#07080B;
+  --sheen: color-mix(in srgb, var(--fg) 4.5%, transparent);
+  --hud-body: linear-gradient(transparent,transparent), linear-gradient(#07080B,#07080B);
+  --hud-inner-glow: inset 0 0 0 2.5px rgb(255 240 203 / .08);
+  --notch-line: rgb(232 174 99 / .35);
+  --dot: var(--gargantua-gold);
+  --mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --sans:"IBM Plex Sans",ui-sans-serif,"Segoe UI",system-ui,sans-serif;
+  --r3:8px; --r4:10px;
+}
+html[data-app-theme="light"]{
+  --bg:#F6F3F3; --surface:#FFFCFC; --raised:#EFEAEA; --border:#D7D0D0; --fg:#171414; --muted:#686060;
+  --ok:#2E7D32; --warn:#8A5000; --crit:#B3261E; --info:#1565C0;
+  --sheen: rgb(255 255 255 / .6);
+  --highlight: rgb(255 255 255 / .8);
+  --hud-body: linear-gradient(var(--sheen),transparent 56px), linear-gradient(var(--surface),var(--surface));
+  --hud-inner-glow: inset 0 1px 0 rgb(255 255 255 / .8);
+  --notch-line: var(--border);
+  --dot: var(--gargantua-dust);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 var(--sans)}
+.nomotion *{transition:none!important;animation:none!important}
+header.top{padding:16px 24px;border-bottom:1px solid var(--border)}
+h1{font:600 20px/1.2 var(--mono);margin:2px 0 6px}
+.lede{color:var(--muted);font-size:12px;margin:0 0 12px;max-width:980px}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.eyebrow{font:500 10px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button,.btn{font:500 12px var(--mono);background:var(--surface);color:var(--fg);border:0;padding:6px 12px;cursor:pointer}
+.seg button{border-right:1px solid var(--border)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"],.btn[aria-pressed="true"]{background:var(--raised);box-shadow:inset 0 -2px 0 var(--fg)}
+.btn{border:1px solid var(--border);border-radius:6px}
+label.chk{font:500 12px var(--sans);display:inline-flex;gap:6px;align-items:center}
+main{padding-bottom:24px}
+.model{margin:16px 24px 0;border:1px solid var(--border);border-radius:var(--r3);background:var(--surface);padding:12px 14px}
+.model.ref{border-style:dashed}
+.mtitle{font:600 14px/1.3 var(--mono);margin:2px 0 4px}
+.mdesc{margin:0 0 12px;color:var(--muted);font-size:12px;max-width:980px}
+.cells{display:flex;flex-wrap:wrap;gap:18px 22px;align-items:flex-start}
+.cell{display:flex;flex-direction:column;gap:8px}
+.cell>.cap{font:500 10px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.notch-top{display:flex;gap:14px;align-items:center;padding:8px 14px 10px;background:var(--hud-body);border:1px solid var(--notch-line);border-top:0;border-radius:0 0 var(--r4) var(--r4);box-shadow:var(--hud-inner-glow)}
+.notch-side{display:flex;flex-direction:column;gap:14px;padding:10px 12px 12px 10px;width:176px;background:var(--hud-body);border:1px solid var(--notch-line);border-right:0;border-radius:var(--r4) 0 0 var(--r4);box-shadow:var(--hud-inner-glow)}
+.acc{display:flex;gap:10px;align-items:center}
+.acc.col{flex-direction:column;align-items:flex-start;gap:6px}
+.ring{position:relative;display:block;flex:none}
+.ring canvas{position:absolute;pointer-events:none}
+.lines{display:flex;flex-direction:column;font:500 11px/1.35 var(--mono)}
+.ln .w{color:var(--muted)}
+.focus{font:500 11px/1.3 var(--mono)}
+.t-ok{color:var(--ok)} .t-crit{color:var(--crit)} .t-warn{color:var(--warn)} .t-info{color:var(--info)}
+.pill{display:inline-flex;align-items:center;gap:5px;font:500 11px/1 var(--sans);padding:3px 8px;border-radius:10px;background:color-mix(in srgb,currentColor 8%,transparent);white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge{position:absolute;left:-8px;bottom:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--gargantua-gold);color:var(--gargantua-core);font:600 10px/16px var(--mono);text-align:center}
+.badge.sm{left:-6px;bottom:-3px;min-width:13px;height:13px;padding:0 3px;font-size:8px;line-height:13px;border-radius:7px}
+.badge.inl{position:static;display:inline-block;vertical-align:middle}
+.plus{position:absolute;right:-20px;top:-6px;font:600 11px var(--mono);color:var(--fg)}
+.plus.sm{right:-14px;top:-4px;font-size:9px}
+.strip{width:208px;height:10px;border-radius:5px;background:var(--hud-body);border:1px solid var(--notch-line);display:flex;align-items:center;gap:6px;padding:0 6px;overflow:hidden}
+.strip .g{font-size:8px;line-height:1}
+.c-info{color:var(--info)}
+.dots{color:var(--dot);font-size:8px;letter-spacing:2px;line-height:1}
+.tails{display:inline-flex;align-items:center;gap:2px}
+.tail{display:inline-block;width:10px;height:2px;border-radius:1px;background:var(--info)}
+.segs{display:inline-flex;gap:2px;align-items:center}
+.fseg{display:inline-block;width:12px;height:2px;border-radius:1px;background:var(--dot)}
+.balloon{width:300px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r4);padding:12px;display:flex;flex-direction:column;gap:10px}
+.bhead{display:flex;gap:10px;align-items:center}
+.bhead .ttl{font:600 13px/1.3 var(--sans);flex:1}
+.qrow{display:flex;flex-direction:column;gap:3px}
+.qtop{display:flex;justify-content:space-between;font:500 12px/1.3 var(--mono)}
+.qrow .dim{color:var(--muted);font:500 10px/1.2 var(--mono)}
+.track{height:4px;border-radius:2px;background:var(--border);overflow:hidden}
+.track i{display:block;height:100%;background:currentColor}
+.box{border:1px solid var(--border);border-radius:6px;padding:8px 10px;background:var(--raised);display:flex;flex-direction:column;gap:6px}
+.agn{font:500 12px/1.3 var(--sans)}
+.agrow{display:grid;grid-template-columns:1fr auto;gap:1px 8px;padding:2px 0 2px 10px;border-left:2px solid var(--border);font-size:12px;margin-top:4px}
+.agrow .sub{grid-column:1/-1;color:var(--muted);font:500 10px/1.3 var(--mono)}
+.dim{color:var(--muted);font-size:11px}
+.legend{margin:16px 24px 24px;color:var(--muted);font-size:12px;max-width:980px}
+.legend p{margin:4px 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="eyebrow">issue #710 · rodada AZ · um arquivo</div>
+  <h1>Indicador de agentes em paralelo — HUD e balão da conta</h1>
+  <p class="lede">Referência (anel de hoje, cometa azul) e cinco modelos AZ1…AZ5, cada um aplicado a todos os modos da HUD e ao balão. Dados reais da sessão medida: três agentes executando (Dev trilha C interface, A casos de uso, D design system). O valor 7 é cenário de teste; a tabela real tem três em execução.</p>
+  <div class="ctrl">
+    <span class="eyebrow">Agentes em execução</span>
+    <div class="seg" role="group" aria-label="Agentes em execução">
+      <button type="button" data-n="0" aria-pressed="false">0</button>
+      <button type="button" data-n="1" aria-pressed="false">1</button>
+      <button type="button" data-n="3" aria-pressed="true">3</button>
+      <button type="button" data-n="7" aria-pressed="false">7</button>
+    </div>
+    <button type="button" class="btn" id="theme" aria-pressed="false">Tema claro</button>
+    <label class="chk"><input type="checkbox" id="reduce"> Reduzir animações</label>
+    <label class="chk"><input type="checkbox" id="slow"> câmera lenta ×3</label>
+    <span class="eyebrow" id="state"></span>
+  </div>
+</header>
+<main id="root"></main>
+<section class="legend" aria-label="Precisa de primitiva nova">
+  <div class="eyebrow">Precisa de primitiva nova</div>
+  <p>Cometa azul do modelo de referência e os desenhos de AZ1 (luas), AZ3 (filamentos) e AZ5 (segmentos) não existem em gargantua-ring.js. Estão em overlay() nesta página, com as cores da biblioteca (INFO) e os tons Gargantua. Se entrarem no app, viram primitiva nova.</p>
+  <p>gargantua-ring.js desenha o vidro (glassArc) com branco fixo, aparentemente sem ler --gargantua-glass-ink (existe em colors.css; claro: --fg). No tema claro o vidro tende a sumir. A biblioteca foi colada sem alteração.</p>
+  <p>Referência: o anel de hoje não recebe contagem, então só muda entre 0 e 1 ou mais. Os demais modelos mudam em 0, 1, 3 e 7.</p>
+</section>
+<footer class="legend"><p class="eyebrow">Horários e custos ilustrativos</p><p>Horários e custos são ilustrativos: a sessão medida não registrou timestamps. Agora = 10:04; parede da sessão 09:12–10:04 = 52 min. Orquestradora 09:12–agora US$ 18,40; Dev trilha C 09:18–agora US$ 9,70; trilha A 09:15–agora US$ 7,25; trilha D 09:21–agora US$ 6,70; I00 09:13–09:36 US$ 2,60 (concluído); trilha B 09:30–09:55 US$ 2,50 (parado); domínio 09:14–09:34 US$ 2,30 (concluído). Time: Conta Anthropic · PESSOAL, US$ 6,10.</p></footer>
+<script>
+/* gargantua-ring.js colado sem alteração a partir de .claude/skills/usage-monitor-visual-options/assets/gargantua-ring.js */
+/*
+ * Biblioteca do anel Gargantua para protótipos HTML (skill usage-monitor-visual-options).
+ * Mesmo desenho do app (AppGargantuaRing / GargantuaDrawing.kt), em Canvas 2D:
+ *   drawRing(ctx, {arcs:[{f:0..1, t:'ok'|'warn'|'crit'}], mark:'claude'|'openai'}, phase, overrides)
+ *   ctx já transladado por PAD; o anel ocupa S×S (64 px = anel do app a 100%).
+ * Cena AL1 (#517), a mesma de web/hud.html. A marca aqui é o desenho à mão de Claude/OpenAI; o app usa os paths
+ * do AppProviderMark em relevo (ver web/hud.html, markImage).
+ * Efeitos: flashAt, ringAt (onda), rrPath (contorno do balão), perimeter (pontos do contorno).
+ * Easing: seg(t,a,b), easeOut, easeIn, easeInOut. Nada aqui tem rebote: dado não passa do lugar.
+ */
+const TONE={ok:'#4CAF50',warn:'#FFA726',crit:'#EF5350'}, INFO='#42A5F5';
+const S=64, STROKE=2.5, GAP=1.5, PAD=28, W=S+PAD*2;
+const LIGHT=-135*Math.PI/180;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const easeOut=t=>1-Math.pow(1-t,3), easeIn=t=>t*t*t, easeInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function hex(c){return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16))}
+function rgba(c,a){const [r,g,b]=hex(c);return `rgba(${r},${g},${b},${a})`}
+function mix(c,w,k){const a=hex(c),b=hex(w);return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*k).toString(16).padStart(2,'0')).join('')}
+function drawCore(ctx,room,ph,o){ // AL1 (#517), da marca para trás; a frente do disco vem em drawCoreFront
+  const c=S/2,h=room*.62*o.core;
+  ctx.globalAlpha=o.disk;
+  let g=ctx.createRadialGradient(c,c,Math.max(0,h*.9),c,c,room);
+  g.addColorStop(0,'rgba(232,174,99,.16)');g.addColorStop(1,'rgba(232,174,99,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(c,c,room,0,7);ctx.fill();
+  lensArc(ctx,c,h*1.17,184,172,room*.085,1);lensArc(ctx,c,h*1.07,22,136,room*.047,.45);
+  disk(ctx,room,ph,o,false);ctx.globalAlpha=1;
+  ctx.fillStyle='#030508';ctx.beginPath();ctx.arc(c,c,h,0,7);ctx.fill();
+  ctx.globalAlpha=o.disk;ctx.strokeStyle='rgba(255,240,203,.8)';ctx.lineWidth=room*.022;ctx.beginPath();ctx.arc(c,c,h+room*.01,0,7);ctx.stroke();
+  ctx.globalAlpha=1;
+}
+function drawCoreFront(ctx,room,ph,o){ctx.globalAlpha=o.disk;disk(ctx,room,ph,o,true);ctx.globalAlpha=1;}
+// O disco de trás dobrado pela gravidade: Doppler de brasa (afasta) a quente (aproxima), pontas sumindo.
+function lensArc(ctx,c,r,start,sweep,width,k){
+  const lg=ctx.createLinearGradient(c-r,0,c+r,0);
+  lg.addColorStop(0,`rgba(180,80,30,${.08*k})`);lg.addColorStop(.2,`rgba(180,80,30,${.4*k})`);lg.addColorStop(.5,`rgba(244,207,151,${.65*k})`);
+  lg.addColorStop(.8,`rgba(255,240,203,${.75*k})`);lg.addColorStop(1,`rgba(255,240,203,${.15*k})`);
+  ctx.strokeStyle=lg;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.arc(c,c,r,start*Math.PI/180,(start+sweep)*Math.PI/180);ctx.stroke();
+}
+// A metade de trás é a mesma luz mais longe: mais fina e mais fraca.
+function disk(ctx,room,ph,o,front){const c=S/2,fade=front?1:.6;ctx.save();ctx.translate(c,c+room*.08);ctx.rotate(-12*Math.PI/180);
+  const rx=room*.95*o.diskScale,ry=rx*.16;const lg=ctx.createLinearGradient(-rx,0,rx,0);
+  lg.addColorStop(0,`rgba(180,80,30,${.4*fade})`);lg.addColorStop(.5,`rgba(232,174,99,${.65*fade})`);lg.addColorStop(1,`rgba(255,240,203,${.9*fade})`);
+  ctx.strokeStyle=lg;ctx.lineWidth=room*(front?.09:.075);ctx.lineCap='butt';ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,front?0:Math.PI,front?Math.PI:Math.PI*2);ctx.stroke();
+  for(let k=0;k<3;k++){const a=((ph*360*(1+k%2))+k*120)%360;if(front!==(a<180))continue;const r=a*Math.PI/180,e=Math.abs(Math.sin(r));
+    ctx.strokeStyle=`rgba(255,248,230,${.45*e})`;ctx.lineWidth=room*.035;ctx.lineCap='round';ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,r,r+Math.min(.35,(front?Math.PI:Math.PI*2)-r));ctx.stroke();}
+  ctx.restore();}
+function glassArc(ctx,r,tone,f,ph,o){
+  const c=S/2,a0=-Math.PI/2,end=a0+f*Math.PI*2,step=Math.PI/60;
+  ctx.globalAlpha=o.glass;ctx.lineCap='butt';
+  ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=STROKE*1.4;ctx.beginPath();ctx.arc(c,c,r,0,7);ctx.stroke();
+  for(let a=0;a<Math.PI*2;a+=step){const lit=.5+.5*Math.cos(a-LIGHT);
+    ctx.strokeStyle=`rgba(255,255,255,${.28*lit*lit*lit})`;ctx.lineWidth=.45;ctx.beginPath();ctx.arc(c,c,r-STROKE*.5,a,a+step+.01);ctx.stroke();
+    ctx.strokeStyle=`rgba(255,255,255,${.12*lit})`;ctx.lineWidth=.35;ctx.beginPath();ctx.arc(c,c,r+STROKE*.5,a,a+step+.01);ctx.stroke();}
+  ctx.globalAlpha=1;
+  if(f<=.001)return;
+  ctx.lineCap='round';
+  ctx.strokeStyle=rgba(tone,.25);ctx.lineWidth=STROKE*2.4;ctx.beginPath();ctx.arc(c,c,r,a0,end);ctx.stroke();
+  ctx.strokeStyle=tone;ctx.lineWidth=STROKE*.9;ctx.beginPath();ctx.arc(c,c,r,a0,end);ctx.stroke();
+  ctx.strokeStyle=mix(tone,'#ffffff',.6);ctx.lineWidth=STROKE*.35;ctx.beginPath();ctx.arc(c,c,r,a0,end);ctx.stroke();
+  for(let k=0;k<3;k++){const p=(ph+k/3)%1,fade=Math.sin(p*Math.PI);if(fade<.02)continue;
+    const x=c+r*Math.cos(a0+p*f*Math.PI*2),y=c+r*Math.sin(a0+p*f*Math.PI*2);const g=ctx.createRadialGradient(x,y,0,x,y,2.4);
+    g.addColorStop(0,`rgba(255,255,255,${.9*fade})`);g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill();}
+}
+function mark(ctx,kind,alpha,scale){
+  const c=S/2;ctx.save();ctx.globalAlpha=alpha;ctx.translate(c,c);ctx.scale(scale,scale);ctx.strokeStyle='#F2EDED';ctx.fillStyle='#F2EDED';
+  if(kind==='claude'){ctx.lineWidth=1.6;ctx.lineCap='round';for(let i=0;i<12;i++){const a=i*Math.PI/6+.13;const l=i%2?6.5:8.5;ctx.beginPath();ctx.moveTo(Math.cos(a)*1.5,Math.sin(a)*1.5);ctx.lineTo(Math.cos(a)*l,Math.sin(a)*l);ctx.stroke();}}
+  else{ctx.lineWidth=1.3;for(let i=0;i<6;i++){ctx.save();ctx.rotate(i*Math.PI/3);ctx.beginPath();ctx.ellipse(0,-3.2,2.6,5.4,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}
+  ctx.restore();
+}
+const BASE={scale:1,core:1,disk:1,diskScale:1,glass:1,arcs:1,markAlpha:1,markScale:1,rot:0,stretch:1,alpha:1};
+function drawRing(ctx,acc,ph,o){
+  o={...BASE,...o};
+  const room=S/2-acc.arcs.length*(STROKE+GAP);
+  ctx.save();ctx.globalAlpha=o.alpha;
+  // Profundidade (AL1, #517): horizonte e disco de trás → marca → frente do disco e arcos.
+  drawCore(ctx,room,ph/5,o);
+  mark(ctx,acc.mark,o.markAlpha,o.markScale);
+  drawCoreFront(ctx,room,ph/5,o);
+  acc.arcs.forEach((a,i)=>glassArc(ctx,S/2-STROKE/2-i*(STROKE+GAP),TONE[a.t],a.f*o.arcs,ph,o));
+  ctx.restore();ctx.globalAlpha=1;
+}
+const ACC=[{arcs:[{f:.06,t:'ok'},{f:.44,t:'crit'}],mark:'claude'},{arcs:[{f:.25,t:'ok'},{f:0,t:'ok'}],mark:'openai'}];
+
+/* ---------- efeitos de cena (coordenadas do palco) ---------- */
+function flashAt(x,cx,cy,a,r){if(a<=0)return;const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(.3,`rgba(255,240,203,${a*.7})`);g.addColorStop(1,'rgba(232,174,99,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();}
+function ringAt(x,cx,cy,r,color,alpha,width){if(alpha<=0||r<=0)return;x.strokeStyle=rgba(color,alpha);x.lineWidth=width;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();}
+function rrPath(x,r){const k=10;x.beginPath();x.roundRect(r.x,r.y,r.w,r.h,k);}
+function perimeter(r,N){ // contorno arredondado em sentido horário, começando no ponto da cauda (borda direita)
+  const k=10,pts=[];const L=2*(r.w+r.h-4*k)+2*Math.PI*k;
+  const segs=[[r.x+k,r.y,r.x+r.w-k,r.y],['c',r.x+r.w-k,r.y+k,-Math.PI/2,0],[r.x+r.w,r.y+k,r.x+r.w,r.y+r.h-k],['c',r.x+r.w-k,r.y+r.h-k,0,Math.PI/2],
+    [r.x+r.w-k,r.y+r.h,r.x+k,r.y+r.h],['c',r.x+k,r.y+r.h-k,Math.PI/2,Math.PI],[r.x,r.y+r.h-k,r.x,r.y+k],['c',r.x+k,r.y+k,Math.PI,Math.PI*1.5]];
+  for(let i=0;i<N;i++){let d=i/N*L;for(const s of segs){const len=s[0]==='c'?Math.PI/2*k:Math.hypot(s[2]-s[0],s[3]-s[1]);
+      if(d<=len){if(s[0]==='c'){const a=s[3]+(d/len)*(s[4]-s[3]);pts.push([s[1]+Math.cos(a)*k,s[2]+Math.sin(a)*k]);}else{const u=d/len;pts.push([s[0]+(s[2]-s[0])*u,s[1]+(s[3]-s[1])*u]);}break;}d-=len;}}
+  return pts;
+}
+
+</script>
+<script>
+(function(){
+'use strict';
+const DPR=Math.max(1,window.devicePixelRatio||1), CW=S+PAD*2;
+let N=3, reduced=false, slow=false, freezeT=null, clock=0, last=performance.now();
+const RINGS=[];
+
+const AG=[
+  {n:'Dev trilha C interface', t:'frontend-dev', tempo:'43 min'},
+  {n:'Dev trilha A casos de uso', t:'backend-dev', tempo:'45 min'},
+  {n:'Dev trilha D design system', t:'prototype-dev', tempo:'38 min'}
+];
+const A1={name:'Anthropic — TRABALHO', emoji:'💼', plan:'Max 5x · via Claude Code', mark:'claude', agent:true, word:'Normal', tone:'ok',
+  wins:[
+    {k:'7d', label:'Semanal', f:.42, t:'ok', used:'42% usado', rest:'58% restante', reset:'reinicia 12/08 9:59'},
+    {k:'5h', label:'Sessão 5h', f:.01, t:'ok', used:'1% usado', rest:'99% restante', reset:'reinicia 14:19'}]};
+const A2={name:'Outra conta', emoji:'⭐', plan:'', mark:'openai', agent:false, word:'Crítico', tone:'crit',
+  wins:[
+    {k:'7d', label:'Semanal', f:.56, t:'ok', used:'56% usado', rest:'44% restante', reset:''},
+    {k:'5h', label:'Sessão 5h', f:1, t:'crit', used:'100% usado', rest:'0% restante', reset:''}]};
+
+const MODELS=[
+  {id:'ref', ref:true, title:'Hoje (referência)', text:'Anel atual com o cometa azul de execução (F10, ciclo 2600 ms). Não conta agentes: existe ou não existe.'},
+  {id:'AZ1', title:'AZ1 · Luas em órbita', text:'Um ponto por agente orbitando por fora do anel; acima de 5 vira "+N". Cor: gargantua-hot (dust no claro).'},
+  {id:'AZ2', title:'AZ2 · Contagem no selo', text:'Selo numérico no canto inferior esquerdo do anel, oposto ao emoji. Sem agentes, o selo não aparece.'},
+  {id:'AZ3', title:'AZ3 · Cauda dividida', text:'O cometa azul ganha um filamento de cauda por agente (até 5); o número vai ao rótulo ("· 3 ag.").'},
+  {id:'AZ4', title:'AZ4 · Constelação no rótulo', text:'Linha de pontos ao lado do rótulo 7d/5h e na pílula ("Normal · 3 ag."). Até 7 pontos.'},
+  {id:'AZ5', title:'AZ5 · Anel de fótons segmentado', text:'Arco interno fino dividido em N segmentos acesos; sem agentes, só a trilha apagada.'}
+];
+
+function h(tag,cls){
+  const e=document.createElement(tag);
+  if(cls) e.className=cls;
+  for(let i=2;i<arguments.length;i++) add(e,arguments[i]);
+  return e;
+}
+function add(e,k){
+  if(k==null||k===false||k===true) return;
+  if(Array.isArray(k)){k.forEach(x=>add(e,x));return;}
+  if(k instanceof Node){e.appendChild(k);return;}
+  e.appendChild(document.createTextNode(String(k)));
+}
+const pct=f=>Math.round(f*100)+'%';
+const isLight=()=>document.documentElement.getAttribute('data-app-theme')==='light';
+const worst=acc=>acc.wins.reduce((a,b)=>b.f>a.f?b:a);
+
+function comet(ctx,r,th,n){
+  const c=S/2;
+  for(let k=0;k<n;k++){
+    const rk=r+(k-(n-1)/2)*2.4;
+    ctx.strokeStyle=rgba(INFO,.55); ctx.lineWidth=1.3; ctx.lineCap='round';
+    ctx.beginPath(); ctx.arc(c,c,rk,th-1.0,th); ctx.stroke();
+  }
+  const x=c+r*Math.cos(th), y=c+r*Math.sin(th);
+  ctx.fillStyle=rgba(INFO,.25); ctx.beginPath(); ctx.arc(x,y,4,0,7); ctx.fill();
+  ctx.fillStyle=INFO; ctx.beginPath(); ctx.arc(x,y,2.2,0,7); ctx.fill();
+}
+function overlay(ctx,id,T){
+  const c=S/2, rr=S/2-STROKE/2;
+  const spin=reduced?0:T/9000*Math.PI*2;
+  const th=-Math.PI/2+(reduced?0.9:T/2600*Math.PI*2);
+  if(id==='ref'){ if(N>0) comet(ctx,rr,th,1); return; }
+  if(id==='AZ1'){
+    const n=Math.min(N,5), col=isLight()?'#8C643F':'#FFF0CB';
+    for(let i=0;i<n;i++){
+      const a=spin+i*2*Math.PI/n, x=c+38*Math.cos(a), y=c+38*Math.sin(a);
+      ctx.strokeStyle='rgba(232,174,99,.5)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(x,y,4.6,0,7); ctx.stroke();
+      ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,3,0,7); ctx.fill();
+    }
+    return;
+  }
+  if(id==='AZ3'){ if(N>0) comet(ctx,rr,th,Math.min(N,5)); return; }
+  if(id==='AZ5'){
+    const R=22.5;
+    ctx.lineCap='butt'; ctx.lineWidth=1; ctx.strokeStyle='rgba(232,174,99,.16)';
+    ctx.beginPath(); ctx.arc(c,c,R,0,7); ctx.stroke();
+    if(N>0){
+      const n=Math.min(N,7), gap=.14;
+      ctx.lineWidth=1.6; ctx.lineCap='round'; ctx.strokeStyle='#E8AE63';
+      for(let k=0;k<n;k++){
+        const a0=-Math.PI/2+spin+k*2*Math.PI/n+gap/2;
+        ctx.beginPath(); ctx.arc(c,c,R,a0,a0+2*Math.PI/n-gap); ctx.stroke();
+      }
+    }
+  }
+}
+
+function ringEl(size,acc,m){
+  const scale=size/S;
+  const wrap=h('span','ring');
+  wrap.style.width=size+'px'; wrap.style.height=size+'px';
+  const px=CW*scale;
+  const cv=h('canvas');
+  cv.width=Math.round(px*DPR); cv.height=Math.round(px*DPR);
+  cv.style.width=px+'px'; cv.style.height=px+'px';
+  cv.style.left=(-PAD*scale)+'px'; cv.style.top=(-PAD*scale)+'px';
+  wrap.appendChild(cv);
+  RINGS.push({ctx:cv.getContext('2d'), scale, arcs:acc.wins.map(w=>({f:w.f,t:w.t})), mark:acc.mark, agent:!!acc.agent, model:m.id, dirty:true});
+  return wrap;
+}
+function ringFor(acc,size,m){
+  const ring=ringEl(size,acc,m);
+  if(acc.agent&&N>0){
+    if(m.id==='AZ2') ring.appendChild(h('span',size<64?'badge sm':'badge',String(N)));
+    if(m.id==='AZ1'&&N>5) ring.appendChild(h('span',size<64?'plus sm':'plus','+'+(N-5)));
+  }
+  return ring;
+}
+function draw(r,T){
+  const ctx=r.ctx;
+  ctx.setTransform(DPR*r.scale,0,0,DPR*r.scale,0,0);
+  ctx.clearRect(0,0,CW,CW);
+  ctx.translate(PAD,PAD);
+  const ph=(r.agent&&N>0&&!reduced)?(T/6000)%1:0;
+  drawRing(ctx,{arcs:r.arcs,mark:r.mark},ph,{});
+  if(r.agent) overlay(ctx,r.model,T);
+}
+
+function linesEl(acc,m){
+  const kids=acc.wins.map(w=>h('span','ln',h('span','w',w.k+' '),h('span','t-'+w.t,pct(w.f))));
+  if(acc.agent&&N>0){
+    const last=kids[kids.length-1];
+    if(m.id==='AZ3') last.appendChild(h('span','w',' · '+N+' ag.'));
+    if(m.id==='AZ4') kids.push(h('span','dots','●'.repeat(Math.min(N,7))));
+  }
+  return h('div','lines',kids);
+}
+function focusEl(acc){
+  const w=worst(acc);
+  return h('span','focus t-'+w.t,w.k+' '+pct(w.f));
+}
+function pillEl(acc,m){
+  const extra=(m.id==='AZ4'&&acc.agent&&N>0)?' · '+N+' ag.':'';
+  return h('span','pill t-'+acc.tone,acc.word+extra);
+}
+function stripMarker(m){
+  if(!N) return null;
+  switch(m.id){
+    case 'ref': return h('span','g c-info','●');
+    case 'AZ1': return h('span','g dots','•'.repeat(Math.min(N,5))+(N>5?' +'+(N-5):''));
+    case 'AZ2': return h('span','badge inl',String(N));
+    case 'AZ3': return h('span','tails',Array.from({length:Math.min(N,5)},()=>h('span','tail')),N>5?h('span','g','+'+(N-5)):null);
+    case 'AZ4': return h('span','dots','●'.repeat(Math.min(N,7)));
+    case 'AZ5': return h('span','segs',Array.from({length:Math.min(N,7)},()=>h('span','fseg')));
+  }
+  return null;
+}
+
+function cellTop(m){
+  return h('div','cell',h('span','cap','Horizontal (topo) · duas contas'),
+    h('div','notch-top',[A1,A2].map(a=>h('div','acc',ringFor(a,64,m),linesEl(a,m),pillEl(a,m)))));
+}
+function cellSide(m){
+  return h('div','cell',h('span','cap','Lateral (vertical) · borda direita'),
+    h('div','notch-side',[A1,A2].map(a=>h('div','acc col',ringFor(a,64,m),linesEl(a,m),pillEl(a,m)))));
+}
+function cellCompact(m){
+  return h('div','cell',h('span','cap','Compacto · anel + cota em foco'),
+    h('div','notch-top',[A1,A2].map(a=>h('div','acc col',ringFor(a,64,m),focusEl(a)))));
+}
+function cellMin(m){
+  return h('div','cell',h('span','cap','Minimizada · 28dp'),
+    h('div','notch-top',[A1,A2].map(a=>h('div','acc',ringFor(a,28,m),focusEl(a)))));
+}
+function cellStrip(m){
+  return h('div','cell',h('span','cap','Faixa recolhida · 10dp · ● em dia ▲ crítico'),
+    h('div','strip',h('span','g t-ok','●'),h('span','g t-crit','▲'),stripMarker(m)));
+}
+function barEl(f){const i=h('i'); i.style.width=pct(f); return i;}
+function agentLabel(){
+  return N===0?'Nenhum agente em execução':N+(N===1?' agente em paralelo':' agentes em paralelo');
+}
+function agentRows(){
+  const shown=AG.slice(0,Math.min(N,AG.length));
+  const rows=shown.map(a=>h('div','agrow',h('span',null,a.n),h('span','t-info','executando'),h('span','sub',a.t+' · '+a.tempo+' ativo')));
+  if(N>AG.length) rows.push(h('span','dim','+'+(N-AG.length)+' em execução (cenário de teste; a tabela real tem 3)'));
+  return rows;
+}
+function cellBalloon(m){
+  const b=h('div','balloon',
+    h('div','bhead',ringFor(A1,28,m),h('span','ttl',A1.emoji+' '+A1.name),pillEl(A1,m)),
+    h('span','eyebrow',A1.plan),
+    A1.wins.map(w=>h('div','qrow',
+      h('div','qtop',h('span',null,w.label),h('span',null,w.used+' · '+w.rest)),
+      h('div','track t-'+w.t,barEl(w.f)),
+      h('span','dim',w.reset))),
+    h('div','box',
+      h('span','eyebrow','Sessões CLI — 3 sem resposta · até 22h42'),
+      h('span','agn',agentLabel()),
+      agentRows()));
+  return h('div','cell',h('span','cap','Balão da conta · cabeçalho + Sessões CLI'),b);
+}
+function modelRow(m){
+  return h('section','model'+(m.ref?' ref':''),
+    h('div',null,h('div','eyebrow',m.ref?'Referência · hoje':'Modelo'),h('h2','mtitle',m.title),h('p','mdesc',m.text)),
+    h('div','cells',cellTop(m),cellSide(m),cellCompact(m),cellMin(m),cellStrip(m),cellBalloon(m)));
+}
+function updateState(){
+  document.getElementById('state').textContent='agentes: '+N+' · '+(N>0?'executando (anima)':'parado')+' · '+(isLight()?'tema claro':'tema escuro')+(reduced?' · animações reduzidas':'')+(slow?' · ×3 lento':'');
+}
+function syncControls(){
+  document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.n)===N)));
+  const t=document.getElementById('theme');
+  t.textContent=isLight()?'Tema escuro':'Tema claro';
+  t.setAttribute('aria-pressed',String(isLight()));
+  updateState();
+}
+function build(){
+  const root=document.getElementById('root');
+  root.textContent='';
+  RINGS.length=0;
+  MODELS.forEach(m=>root.appendChild(modelRow(m)));
+  syncControls();
+}
+function redrawAll(){RINGS.forEach(r=>{r.dirty=true;});}
+
+function tick(now){
+  const dt=Math.min(100,now-last); last=now;
+  if(!reduced&&freezeT==null) clock+=dt*(slow?1/3:1);
+  const T=reduced?0:(freezeT!=null?freezeT:clock);
+  for(const r of RINGS){
+    const live=r.agent&&N>0&&!reduced&&freezeT==null;
+    if(r.dirty||live){draw(r,T); r.dirty=false;}
+  }
+  requestAnimationFrame(tick);
+}
+
+Object.defineProperty(window,'FREEZE',{
+  configurable:true,
+  get(){return freezeT;},
+  set(v){freezeT=(v==null)?null:Number(v); redrawAll();}
+});
+
+document.querySelectorAll('[data-n]').forEach(b=>b.addEventListener('click',()=>{N=Number(b.dataset.n); build();}));
+document.getElementById('theme').addEventListener('click',()=>{
+  document.documentElement.setAttribute('data-app-theme',isLight()?'dark':'light');
+  build();
+});
+document.getElementById('reduce').addEventListener('change',e=>{
+  reduced=e.target.checked;
+  document.body.classList.toggle('nomotion',reduced);
+  redrawAll(); updateState();
+});
+document.getElementById('slow').addEventListener('change',e=>{
+  slow=e.target.checked; updateState();
+});
+
+build();
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

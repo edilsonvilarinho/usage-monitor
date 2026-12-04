@@ -1,0 +1,73 @@
+# Subagentes nas sessões CLI e agentes em paralelo na HUD — issue #710
+
+Procedência: Claude Opus 5.5 (esforço padrão), Claude Code CLI no Windows 11, 2026-12-04, branch
+`feat/issue-710-subagents`, commits com a identidade `claude <claude@anthropic.com>`.
+
+## Objetivo
+
+Em sessões do Claude Code com orquestradora e subagentes em background, o app soma tudo na sessão pai e conta só o
+tempo da thread principal (42 min de subagente apareciam como 8 min). Mostrar cada subagente (lista, detalhe, time e
+terminal) e quantos agentes executam em paralelo por conta, no anel da HUD e no balão. Só conta Anthropic.
+
+## Fatos confirmados (2026-12-04, `0fcf8020`)
+
+- `LocalCliSessionIndexSql.kt:74-80`: `cli_turns` tem `is_sidechain`, **não** tem `agent_id`; `INDEX_SCHEMA_VERSION = 4`
+  (`:110`); colunas novas entram por `addColumnIfMissing` (`LocalCliSessionIndexSchema.kt:30-47`).
+- `ClaudeTranscriptDto.kt:20-27`: a linha parseia `sessionId`, `timestamp`, `isSidechain`; `agentId` não é lido em
+  `src/` nem em `server/` (grep vazio).
+- `LocalCliSessionTranscripts.kt:18`: `walkTopDown` já indexa `subagents/agent-*.jsonl`; `mainTranscriptOf` (`:33-42`)
+  atribui ao pai. O `.meta.json` não é lido.
+- Transcripts locais (`find ~/.claude/projects -name "agent-*.meta.json"`): 957 arquivos, todos `"spawnDepth":1`,
+  nenhuma pasta `subagents` aninhada. Meta antigo sem `model` nem `finished` (ex.: `{"agentType":"Explore",
+  "description":…,"toolUseId":…,"spawnDepth":1}`): todo campo do meta é opcional. Linha de subagente traz
+  `"agentId":"a2cf07a2e6aab2b3b"` e `"isSidechain":true`.
+- Ciclo de vida do meta (comentário da issue, medido em 2026-12-04): `finished` nasce ausente e só vira `true` no fim;
+  ausente = executando **ou** interrompido; interrupção deixa `user` com `[Request interrupted by user for tool use]`.
+- Tempo ativo: `ComputeCliSessionAnalyticsUseCase.kt:31,66` usa só `mainTurns`; `activeTimeMillisOf`
+  (`CliSessionModels.kt:235`); janela de atividade `ACTIVE_SESSION_WINDOW_MILLIS = 5 min` (`SessionPulse.kt:12`).
+- HUD: `AppGargantuaRing.kt:46` (cometa de execução em `:68`, tom `INFO` em `:103`); sinais da sessão em
+  `HudSessionSignals.kt:35-67`, `HudModel.kt:406-414`.
+- Terminal: `TuiSessionsView.kt:14-33`. Time: `TeamDto.kt:23-57` (turno já leva `isSidechain`), servidor
+  `server/src/http/dto.ts:29-63`, `server/src/db/schema.ts:35-50`.
+
+## Decisões
+
+- **Direção visual escolhida pelo dono (2026-12-04):** AY1 · Árvore de agentes (subagente como linha filha da sessão,
+  coluna "Agentes", tempo "principal + agentes") e AZ1 · Luas em órbita (um ponto por agente executando, por fora do
+  anel; acima de 5 vira "+N"). Protótipos em `docs/planos/issue-710-visual/` (`ay1.html`, `az.html`).
+- **Estado do subagente é função pura** do domain: `concluído` se `finished == true`; `parado` se a última linha é
+  interrupção **ou** sem escrita há mais de `ACTIVE_SESSION_WINDOW_MILLIS`; senão `executando`. `concluído` não
+  distingue sucesso de falha (medido); o rótulo não afirma sucesso.
+- **`agent_id` entra em `cli_turns`** com `INDEX_SCHEMA_VERSION` 5, que força a reindexação: coluna nova precisa de
+  quem a preencha nos arquivos que não mudam mais.
+- `activeTimeMillisOf` e o contrato do time **não mudam**: o tempo de agentes é campo novo ao lado.
+- Custo por agente pela `ModelPricingTable`, nunca rateado. `spawnDepth > 1` fica fora: não há caso medido.
+
+## Atividades
+
+| Id | Atividade | Onde |
+|---|---|---|
+| A01 | Plano e protótipos escolhidos | `docs/planos/` |
+| A02 | Índice: `agentId` parseado e gravado em `cli_turns.agent_id`, versão 5 | data (desktopMain) |
+| A03 | Leitura do `.meta.json` (descrição, tipo, modelo, `finished`) e do sinal de interrupção/última escrita | data |
+| A04 | Domain: resumo por subagente (turnos, tokens, custo, contexto máx., tempo ativo, início/fim, estado) e contagem de executando por sessão e por conta | domain |
+| A05 | Lista de Sessões CLI em árvore e detalhe com a tabela de agentes (AY1), aviso de risco; protótipo e design system | presentation |
+| A06 | HUD: luas em órbita no anel (AZ1) e lista de agentes executando no balão; `hud-notch.md`, skill de opções | presentation |
+| A07 | Modo terminal: coluna `AG` e linhas filhas na aba Sessões | presentation/terminal |
+| A08 | Time: resumo de agentes no ingest (campo novo, sem gate), coluna "Agentes agora" | cliente + `server/` |
+
+## Ponto de situação
+
+Cada linha é escrita no commit da atividade que descreve, com o comando executado e o resultado.
+
+| Atividade | Alteração | Comando e resultado |
+|---|---|---|
+| A01 | Plano e cópia dos protótipos AY1/AZ1 | sem harness de teste; protótipos abertos no Chrome headless a 1400 px (`chrome --headless=new --screenshot`), console sem erro |
+
+## Problemas em aberto e riscos
+
+- Ferramenta longa (ex.: `Bash` de 10 min) deixa o `.jsonl` parado: o subagente aparece "parado" até voltar a escrever.
+  O rótulo diz "sem escrita há N min", não "travado".
+- Processo do CLI morto deixa o mesmo rastro de "executando" até o limiar de 5 min vencer.
+- Turnos `<synthetic>` em sidechain (832 × 829 medidos na issue): conferir na A04 se entram na contagem.
+- Reindexação da versão 5 relê todos os transcripts uma vez (custo de arranque a medir na A02).
