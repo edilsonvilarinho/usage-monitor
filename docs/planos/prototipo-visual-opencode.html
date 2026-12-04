@@ -410,6 +410,8 @@ code { font-family: var(--mono); font-size: .92em; background: var(--raised);
 /* Marca de ritmo (#327): fração da janela já decorrida, altura inteira do trilho */
 .track { position: relative; }
 .track > b { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: var(--fg); }
+/* #708: marca dentro do preenchimento usa o fundo (contraste); fora, o texto */
+.track > b.on-fill { background: var(--bg); }
 
 /* Indicador de estado: ponto + texto, nunca só cor */
 .st { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono);
@@ -914,7 +916,7 @@ svg[aria-label^="Diagonal do ritmo"] text { paint-order: stroke; stroke: var(--s
           <div class="row">
             <div class="stack" style="gap:3px;flex:1">
               <div class="hstack"><span class="k">Sessão 5h</span><span class="sp"></span><span class="v">68%</span></div>
-              <div class="track warn" title="Janela decorrida: 42% (marca na barra)"><i style="width:68%"></i><b style="left:42%"></b></div>
+              <div class="track warn" title="Janela decorrida: 42% (marca na barra)"><i style="width:68%"></i><b class="on-fill" style="left:42%"></b></div>
               <span class="k dim">Reinício: Qua 13h00 BRT</span>
             </div>
           </div>
