@@ -4,7 +4,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,21 +35,15 @@ import com.usagemonitor.presentation.sortCodexCliSessions
 import com.usagemonitor.presentation.ui.components.AppBanner
 import com.usagemonitor.presentation.ui.components.CopySessionCommandButton
 import com.usagemonitor.presentation.ui.components.AppButton
-import com.usagemonitor.presentation.ui.components.AppButtonTone
 import com.usagemonitor.presentation.ui.components.AppCellValue
 import com.usagemonitor.presentation.ui.components.AppColumnHeaderLabel
 import com.usagemonitor.presentation.ui.components.AppColumnHeaderRow
 import com.usagemonitor.presentation.ui.components.AppDataRow
-import com.usagemonitor.presentation.ui.components.AppDataSurface
 import com.usagemonitor.presentation.ui.components.AppDataSurfaceFlush
 import com.usagemonitor.presentation.ui.components.AppEmptyState
 import com.usagemonitor.presentation.ui.components.AppErrorState
 import com.usagemonitor.presentation.ui.components.AppLoadingState
-import com.usagemonitor.presentation.ui.components.AppModalRevealScope
-import com.usagemonitor.presentation.ui.components.rememberSettledRevealKey
-import com.usagemonitor.presentation.ui.components.AppMetricBlock
 import com.usagemonitor.presentation.ui.components.AppProgressTrack
-import com.usagemonitor.presentation.ui.components.AppSectionHeader
 import com.usagemonitor.presentation.ui.components.AppSegment
 import com.usagemonitor.presentation.ui.components.AppSegmentedControl
 import com.usagemonitor.presentation.ui.components.AppSortableColumnHeaderLabel
@@ -62,7 +53,6 @@ import com.usagemonitor.presentation.ui.components.AppTabs
 import com.usagemonitor.presentation.ui.components.AppToolbar
 import com.usagemonitor.presentation.ui.components.AppTone
 import com.usagemonitor.presentation.ui.components.AppWindowScaffold
-import com.usagemonitor.presentation.ui.theme.AppAccents
 import com.usagemonitor.presentation.ui.theme.AppSpacing
 import com.usagemonitor.presentation.viewmodel.CliSessionsView
 import com.usagemonitor.presentation.viewmodel.CodexCliExportOutcome
@@ -196,32 +186,26 @@ fun CodexCliSessionsScreen(
         // Dado que chega, faixa nova e lista ↔ detalhe refazem o E9 no conteúdo;
         // a faixa troca a chave só quando a leitura dela chega.
         val success = state as? CodexCliSessionsUiState.Success
-        val revealKey = rememberSettledRevealKey(
-            key = if (success == null) state::class else listOf(success.range, success.detail != null),
-            settled = success?.isRefreshing != true
-        )
-        AppModalRevealScope(replayKey = revealKey) {
-            when (val current = state) {
-                CodexCliSessionsUiState.Loading -> AppLoadingState(
-                    message = if (language == AppLanguage.PT) "Lendo rollouts locais…" else "Reading local rollouts…",
-                    modifier = Modifier.fillMaxSize()
-                )
-                is CodexCliSessionsUiState.Error -> AppErrorState(
-                    message = current.message,
-                    retryLabel = if (language == AppLanguage.PT) "Tentar novamente" else "Retry",
-                    onRetry = { viewModel.refresh() },
-                    modifier = Modifier.fillMaxSize()
-                )
-                is CodexCliSessionsUiState.Success -> CodexCliSessionContent(
-                    state = current,
-                    language = language,
-                    onOpenSession = viewModel::openSession,
-                    onCloseDetail = viewModel::closeDetail,
-                    sort = sessionSort,
-                    onSortChange = { column -> sessionSort = nextCliSessionSort(sessionSort, column) },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+        when (val current = state) {
+            CodexCliSessionsUiState.Loading -> AppLoadingState(
+                message = if (language == AppLanguage.PT) "Lendo rollouts locais…" else "Reading local rollouts…",
+                modifier = Modifier.fillMaxSize()
+            )
+            is CodexCliSessionsUiState.Error -> AppErrorState(
+                message = current.message,
+                retryLabel = if (language == AppLanguage.PT) "Tentar novamente" else "Retry",
+                onRetry = { viewModel.refresh() },
+                modifier = Modifier.fillMaxSize()
+            )
+            is CodexCliSessionsUiState.Success -> CodexCliSessionContent(
+                state = current,
+                language = language,
+                onOpenSession = viewModel::openSession,
+                onCloseDetail = viewModel::closeDetail,
+                sort = sessionSort,
+                onSortChange = { column -> sessionSort = nextCliSessionSort(sessionSort, column) },
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }

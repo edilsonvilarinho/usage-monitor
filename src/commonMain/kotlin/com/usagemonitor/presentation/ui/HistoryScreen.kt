@@ -1,8 +1,6 @@
 package com.usagemonitor.presentation.ui
 
 import com.usagemonitor.presentation.ui.components.AppStateCrossfade
-import com.usagemonitor.presentation.ui.components.AppModalRevealScope
-import com.usagemonitor.presentation.ui.components.rememberSettledRevealKey
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.HistoryRange
@@ -113,9 +110,8 @@ fun HistoryScreen(
                         }
                         is HistoryUiState.Success -> {
                             val alpha by animateFloatAsState(if (current.isRefreshing) REFRESHING_CONTENT_ALPHA else 1f, animationSpec = appTween(AppMotion.normal), label = "historyRefreshingAlpha")
-                            val revealKey = rememberSettledRevealKey(key = listOf(current.selectedSource, current.selectedAccount, current.selectedRange, current.selectedQuotaView), settled = !current.isRefreshing)
                             Column(Modifier.graphicsLayer { this.alpha = alpha }) {
-                                AppModalRevealScope(replayKey = revealKey) { HistoryReportContent(current, language) }
+                                HistoryReportContent(current, language)
                             }
                         }
                     }

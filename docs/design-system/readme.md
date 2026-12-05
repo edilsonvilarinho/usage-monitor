@@ -174,6 +174,7 @@ crossfading from the neutral stroke).
 **Motion.** 120ms hover/focus · 180ms selection · 240ms expand/collapse · 90ms exit. **Tween
 for color and opacity, spring for position, size and scale** (`AppMotion.Springs`: `GENTLE` for
 data and surfaces, `SNAPPY` for selection and press, `EXPRESSIVE` only for the menu — its rebound read as a tremor in the HUD).
+Modais abrem com o fade da janela (120 ms, só Windows) e o fade do fundo do diálogo; sem E9 nem replay na troca de conteúdo (#729, decisão do dono).
 A spring keeps its velocity when the target changes mid-flight — the fixed-length tweens stopped
 dry and restarted from zero, which is what made the app read as stiff. **No overshoot on data**:
 bars, rings and numbers settle without rebounding past the value. Every transition is finite.
@@ -250,7 +251,7 @@ permanent green dot is decoration.
 | `components/forms/` | AppTextField · AppTextArea · AppSwitch · AppTabs · AppSegmentedControl · AppSwatchChip · AppGlyphChip |
 | `components/data/` | AppProgressTrack · AppStatusIndicator (+AppStatusDot) · AppStatusPill · AppDataRow (+AppKey/AppValue) · AppDataTable · AppColumnHeader · AppGroupBand · AppUsageRing · AppGargantuaRing (HUD) · AppChartKey |
 | `components/feedback/` | AppBanner · AppDialog · AppConfirmationDialog · AppEmptyState · AppLoadingState · AppErrorState · AppStepTrail (+AppStepList) |
-| `components/shell/` | AppWindowFrame · AppStatusBar · AppToolbar · AppUpdateStrip · AppSettingsNav · AppHudBar · AppModalRevealRow (E9, how every modal opens and closes) |
+| `components/shell/` | AppWindowFrame · AppStatusBar · AppToolbar · AppUpdateStrip · AppSettingsNav · AppHudBar |
 | `guidelines/` | 21 foundation specimen cards (Colors, Type, Spacing, Patterns, Brand) |
 | `ui_kits/desktop-app/` | Click-through recreation: Dashboard, cards-only mode, History, CLI Sessions, Session detail, Team usage, Presence, Settings |
 | `_ds_local.js` | Mount helper so cards and kits render before/without the compiled bundle |
@@ -278,7 +279,6 @@ found 16 public `App*` composables whose name no contract cited. Where each one 
 | `AppColumnHeaderLabel` | `data/AppColumnHeader` |
 | `AppCellValue` | `data/AppDataTable` |
 | `AppDivider`, `AppVerticalDivider` | *Visual foundations → Borders and dividers*, above |
-| `AppModalRevealScope` | `shell/AppModalRevealRow`, **Replay on content change** |
 | `AppExpandable` | `feedback/AppBanner` describes its one use (the update strip); **no contract of its own** |
 | `AppToggleChip` | **No contract** — `forms/AppSwatchChip` only names it as the contrast ("switches one restriction on or off") |
 

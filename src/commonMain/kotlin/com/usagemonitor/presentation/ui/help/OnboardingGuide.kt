@@ -21,9 +21,7 @@ import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.presentation.ui.components.AppButton
 import com.usagemonitor.presentation.ui.components.AppButtonTone
 import com.usagemonitor.presentation.ui.components.AppDataSurfaceFlush
-import com.usagemonitor.presentation.ui.components.AppModalRevealScope
 import com.usagemonitor.presentation.ui.components.AppSectionHeader
-import com.usagemonitor.presentation.ui.components.appModalRevealRow
 import com.usagemonitor.presentation.ui.theme.AppSpacing
 
 const val ONBOARDING_GUIDE_TAG = "onboardingGuide"
@@ -137,9 +135,8 @@ fun onboardingStepLabel(index: Int, total: Int, language: AppLanguage): String {
  * O guia de introdução: um cartão por vez, com a demo real do tópico em cima.
  *
  * Stateless como todo componente do projeto: o índice mora na janela, que é quem
- * sabe qual demo carregar. Trocar de cartão refaz a revelação E9 das modais
- * (`AppModalRevealScope`) — o mesmo gesto da Ajuda ao trocar de tópico —, e com
- * "Reduzir animações" a troca é seca.
+ * sabe qual demo carregar. Trocar de cartão corta direto para o próximo, sem revelação de linhas: a demo
+ * e o texto mudam juntos.
  *
  * "Voltar" some no primeiro cartão em vez de ficar cinza (controle desabilitado
  * teria de dizer por quê, e não há o que dizer). No último, a primária vira
@@ -168,38 +165,36 @@ fun OnboardingGuideContent(
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 // A demo cede altura antes de o texto sair da vista, como na Ajuda.
                 val mediaHeight = minOf(ONBOARDING_MEDIA_HEIGHT, maxHeight * ONBOARDING_MEDIA_HEIGHT_SHARE)
-                AppModalRevealScope(replayKey = index) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(AppSpacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
-                    ) {
-                        AppDataSurfaceFlush(
-                            header = {
-                                AppSectionHeader(
-                                    title = slide.title(language),
-                                    subtitle = onboardingStepLabel(index, slides.size, language),
-                                    markerColor = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        ) {
-                            HelpMediaFrame(
-                                media = media,
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(AppSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
+                ) {
+                    AppDataSurfaceFlush(
+                        header = {
+                            AppSectionHeader(
                                 title = slide.title(language),
-                                isPt = isPt,
-                                height = mediaHeight,
-                                modifier = Modifier.padding(AppSpacing.md)
-                            )
-                            Text(
-                                text = slide.text(language),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.appModalRevealRow().padding(
-                                    start = AppSpacing.md,
-                                    end = AppSpacing.md,
-                                    bottom = AppSpacing.md
-                                )
+                                subtitle = onboardingStepLabel(index, slides.size, language),
+                                markerColor = MaterialTheme.colorScheme.primary
                             )
                         }
+                    ) {
+                        HelpMediaFrame(
+                            media = media,
+                            title = slide.title(language),
+                            isPt = isPt,
+                            height = mediaHeight,
+                            modifier = Modifier.padding(AppSpacing.md)
+                        )
+                        Text(
+                            text = slide.text(language),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(
+                                start = AppSpacing.md,
+                                end = AppSpacing.md,
+                                bottom = AppSpacing.md
+                            )
+                        )
                     }
                 }
             }

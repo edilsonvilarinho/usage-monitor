@@ -48,6 +48,7 @@ pelos números, numa issue seguinte.
 | Atividade | Comando | Resultado |
 |---|---|---|
 | A01 | sem harness de teste (plano) | fatos medidos pelos comandos citados acima |
+| A02 | `gradlew.bat desktopTest --tests "*AppDialog*" --tests "*AppStructureTest*" --tests "*ArchitectureRulesTest*"`; `grep -rn "ModalReveal\|appModalRevealRow\|rememberSettledRevealKey\|filamentOpenMillis\|filamentCloseMillis\|playFilaments" src` | remoção sem vermelho discriminante: o teste de pixel proposto (cartão/título no 1º quadro × assentado) falhou igual em `origin/main` (`be53164d`, `expected:<0> but was:<2256>`) e no branch — não separa E9 de não-E9, foi descartado. Validação: grep vazio; verde `AppDialogTest` 5/0, `AppDialogWindowTest` 11/0, `AppStructureTest` 11/0, `ArchitectureRulesTest` 41/0, `CancellationArchitectureRulesTest` 13/0, `ProseArchitectureRulesTest` 23/0; antes/depois das telas pelo `screen-diff` do PR. Design system e protótipo: `grep -rn "AppModalRevealRow\|appModalRevealRow" docs/design-system docs/presentation.md docs/planos/prototipo-visual-opencode.html` vazio. Fade de 120 ms da janela e fade do fundo do `AppDialog` mantidos |
 
 ## Problemas em aberto e riscos
 

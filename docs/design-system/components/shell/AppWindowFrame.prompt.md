@@ -21,17 +21,13 @@ notes all go through one host:
 - **Entry waits for the first painted frame.** The frame's own scale used to start at composition,
   inside a window the OS showed at once and fully opaque; the first frames were lost to creation cost
   and what the eye saw was the window popping. Now the window appears **transparent**, the host waits
-  two frames, then plays **E9, the plasma filaments** (`--dur-gargantua-filament-open`, 340ms; see
-  `AppModalRevealRow`): the AWT window's opacity reaches 1 within ~50ms and a filament runs under
-  every marked row in reading order, revealing it left to right. Nothing scales and no data moves.
+  two frames, then fades the window's opacity to 1 within 120 ms (`AppMotion.fast`, `fadeWindow`). Nothing scales and no data moves. There is no E9 and no replay on content change: modals open and close with the window fade and the dialog scrim fade (#729, the owner's decision).
   Window opacity, not content alpha: content fading inside an opaque
   window would show the window's own ground, not what is behind it. **Windows only**: on X11 the
   compositor applies window opacity, and on elementary OS a modal stayed translucent; elsewhere the
   window opens and closes at once, at full opacity.
 - **Every close takes the same path**: the × button, Alt+F4, Esc and the content's own "Fechar" all
-  just ask to close, and the drop of `visible` retracts the filaments right to left, bottom row first
-  (`--dur-gargantua-filament-close`, 220ms), fades in the last 15% and hides. Before,
-  only the × faded.
+  just ask to close, and the drop of `visible` fades the window out (120 ms, `AppMotion.fast`) and hides it.
 - Platforms without window translucency, and "Reduzir animações", open and close at once.
 
 **The HUD is not a mode of this frame.** It has its own undecorated, always-on-top window

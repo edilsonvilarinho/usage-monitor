@@ -63,9 +63,6 @@
   /* Finite: the account emoji on the HUD moon (#585) swaps: the old one leaves through the orbit in 210 ms, the new one fades in to 420 ms. */
   --dur-gargantua-moon-swap-out: 210ms;
   --dur-gargantua-moon-swap: 420ms;
-  /* Finite: every modal window and AppDialog opens and closes (E9, plasma filaments). */
-  --dur-gargantua-filament-open: 340ms;
-  --dur-gargantua-filament-close: 220ms;
   /* Continuous: the HUD rim (photon ring) breathes between 85% and 100% (M1). */
   --dur-gargantua-horizon-breath: 6000ms;
   /* Continuous: quota without a forecast, debris ring (J7). One loop = 8 laps

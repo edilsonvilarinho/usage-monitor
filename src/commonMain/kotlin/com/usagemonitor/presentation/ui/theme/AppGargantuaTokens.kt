@@ -61,13 +61,6 @@ object AppGargantuaTokens {
     /** Troca inteira de emoji da lua (#585): a velha sai até 210 ms; a nova entra até o fim. */
     const val moonSwapMillis = 420
     /**
-     * Abertura de modal: filamentos de plasma revelam cada linha (E9). Era 680 ms:
-     * com a janela já pré-aquecida, a espera que sobrava no clique era a revelação.
-     */
-    const val filamentOpenMillis = 340
-    /** Fechamento de modal: os filamentos recolhem, de baixo para cima (E9). */
-    const val filamentCloseMillis = 220
-    /**
      * Trilha de cota sem projeção: o anel de detritos fecha o laço nesse ciclo
      * (J7). Na linha central são 8 voltas de 16 s; por dentro, mais voltas.
      */

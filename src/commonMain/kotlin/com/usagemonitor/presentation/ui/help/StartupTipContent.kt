@@ -21,10 +21,8 @@ import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.presentation.ui.components.AppButton
 import com.usagemonitor.presentation.ui.components.AppButtonTone
 import com.usagemonitor.presentation.ui.components.AppDataSurfaceFlush
-import com.usagemonitor.presentation.ui.components.AppModalRevealScope
 import com.usagemonitor.presentation.ui.components.AppSectionHeader
 import com.usagemonitor.presentation.ui.components.StartupTipsToggle
-import com.usagemonitor.presentation.ui.components.appModalRevealRow
 import com.usagemonitor.presentation.ui.theme.AppSpacing
 
 const val STARTUP_TIP_TAG = "startupTip"
@@ -65,46 +63,44 @@ fun StartupTipContent(
         Column(modifier = Modifier.fillMaxSize()) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 val mediaHeight = minOf(TIP_MEDIA_HEIGHT, maxHeight * TIP_MEDIA_HEIGHT_SHARE)
-                AppModalRevealScope(replayKey = index) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(AppSpacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
-                    ) {
-                        AppDataSurfaceFlush(
-                            header = {
-                                AppSectionHeader(
-                                    title = topicTitle,
-                                    subtitle = startupTipCounterLabel(index, tips.size, language),
-                                    markerColor = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        ) {
-                            HelpMediaFrame(
-                                media = media,
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(AppSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
+                ) {
+                    AppDataSurfaceFlush(
+                        header = {
+                            AppSectionHeader(
                                 title = topicTitle,
-                                isPt = isPt,
-                                height = mediaHeight,
-                                modifier = Modifier.padding(AppSpacing.md)
-                            )
-                            Text(
-                                text = tip.text(language),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.appModalRevealRow().padding(
-                                    start = AppSpacing.md,
-                                    end = AppSpacing.md,
-                                    bottom = AppSpacing.md
-                                )
+                                subtitle = startupTipCounterLabel(index, tips.size, language),
+                                markerColor = MaterialTheme.colorScheme.primary
                             )
                         }
-                        AppDataSurfaceFlush {
-                            StartupTipsToggle(
-                                enabled = tipsEnabled,
-                                language = language,
-                                onToggle = onTipsEnabledChange,
-                                showDivider = false
+                    ) {
+                        HelpMediaFrame(
+                            media = media,
+                            title = topicTitle,
+                            isPt = isPt,
+                            height = mediaHeight,
+                            modifier = Modifier.padding(AppSpacing.md)
+                        )
+                        Text(
+                            text = tip.text(language),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(
+                                start = AppSpacing.md,
+                                end = AppSpacing.md,
+                                bottom = AppSpacing.md
                             )
-                        }
+                        )
+                    }
+                    AppDataSurfaceFlush {
+                        StartupTipsToggle(
+                            enabled = tipsEnabled,
+                            language = language,
+                            onToggle = onTipsEnabledChange,
+                            showDivider = false
+                        )
                     }
                 }
             }
