@@ -7,6 +7,12 @@ internal data class FrameIntervalStats(
     val framesOver33Ms: Int,
 )
 
+/** Fração da CPU do processo: `cpuNanos / (wallNanos * processors)`. Zero quando não há parede ou núcleo. */
+internal fun processCpuFraction(cpuNanos: Long, wallNanos: Long, processors: Int): Double {
+    if (wallNanos <= 0L || processors <= 0) return 0.0
+    return cpuNanos.toDouble() / (wallNanos.toDouble() * processors)
+}
+
 /** Máximo, p95 (posto mais próximo: ceil(0,95 n)) e quadros estritamente acima de 33 ms. */
 internal fun frameIntervalStats(intervalsNanos: List<Long>): FrameIntervalStats {
     if (intervalsNanos.isEmpty()) return FrameIntervalStats(0.0, 0.0, 0)

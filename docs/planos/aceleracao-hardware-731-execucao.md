@@ -40,8 +40,36 @@ com o padrão decidido por medição repetida. Origem: a medição A05 da #729
 | Atividade | Comando | Resultado |
 |---|---|---|
 | A01 | sem harness de teste (plano) | fatos medidos pelos comandos citados acima |
+| A02 | `gradlew.bat desktopTest --tests "com.usagemonitor.HudExpansionProbeStatsTest" --tests "*ArchitectureRulesTest*"`; medição: 3× `probeHudExpansion -PhudProbeRenderApi={DIRECT3D,SOFTWARE_FAST} -PhudProbeMode={bar,floating} -PhudProbeStarfield=on` e `probeHistoryWindow -PhistoryProbeRenderApi={DIRECT3D,SOFTWARE_FAST}` | vermelho na asserção com stub devolvendo 0.0: `Expected <0.5> with absolute tolerance <1.0E-9>, actual <0.0>` (`HudExpansionProbeStatsTest.kt:52`, 8 testes, 1 falha). Verde: `HudExpansionProbeStatsTest` 8/0, `ArchitectureRulesTest` 41/0, `CancellationArchitectureRulesTest` 13/0, `ProseArchitectureRulesTest` 23/0. Medição: ver "Medição A02" |
+
+### Medição A02 (2026-12-05, `c230d3bc` + A02, Windows 11, Ryzen 7 5700X3D, 16 núcleos lógicos)
+
+Pior quadro (ms) por expansão, 1ª → 6ª, estrelas ligadas, um processo novo por linha. `expansionCpu`: CPU do processo do
+início da 1ª expansão ao fim da medição da 6ª, fração de todos os núcleos; `idleCpu`: 5 s com a HUD fechada.
+
+| renderApi | modo | rep. | pior quadro por expansão | > 33 ms | expansionCpu | idleCpu |
+|---|---|---|---|---|---|---|
+| DIRECT3D | barra | 1 | 201 · 17 · 17 · 17 · 17 · 18 | 4 | 0,06 | 0,02 |
+| DIRECT3D | barra | 2 | 238 · 17 · 18 · 17 · 18 · 25 | 3 | 0,08 | 0,02 |
+| DIRECT3D | barra | 3 | 216 · 17 · 17 · 17 · 17 · 17 | 3 | 0,05 | 0,05 |
+| DIRECT3D | flutuante | 1 | 284 · 221 · 81 · 86 · 59 · 17 | 9 | 0,05 | 0,02 |
+| DIRECT3D | flutuante | 2 | 301 · 263 · 125 · 21 · 17 · 17 | 8 | 0,05 | 0,01 |
+| DIRECT3D | flutuante | 3 | 282 · 159 · 194 · 84 · 23 · 25 | 9 | 0,04 | 0,02 |
+| SOFTWARE_FAST | barra | 1 | 110 · 25 · 21 · 20 · 19 · 26 | 1 | 0,08 | 0,04 |
+| SOFTWARE_FAST | barra | 2 | 106 · 23 · 19 · 18 · 18 · 19 | 1 | 0,07 | 0,05 |
+| SOFTWARE_FAST | barra | 3 | 105 · 24 · 19 · 17 · 17 · 18 | 1 | 0,07 | 0,04 |
+| SOFTWARE_FAST | flutuante | 1 | 137 · 24 · 16 · 17 · 16 · 17 | 1 | 0,08 | 0,04 |
+| SOFTWARE_FAST | flutuante | 2 | 140 · 17 · 16 · 17 · 35 · 43 | 3 | 0,07 | 0,03 |
+| SOFTWARE_FAST | flutuante | 3 | 138 · 24 · 19 · 19 · 18 · 17 | 1 | 0,07 | 0,02 |
+
+- 1ª expansão: DIRECT3D 201–301 ms, SOFTWARE_FAST 105–140 ms, nas 12 execuções.
+- Flutuante no DIRECT3D engasga da 2ª à 4ª/5ª expansão (até 263 ms) nas 3 repetições; SOFTWARE_FAST fica em 16–43 ms da 2ª em diante.
+- CPU: SOFTWARE_FAST 0,07–0,08 dos núcleos nas expansões contra 0,04–0,08 do DIRECT3D; ocioso 0,02–0,05 contra 0,01–0,05.
+- `probeHistoryWindow` (gráficos do histórico, 5 aberturas): `crashes=0` nos dois renderizadores.
+- Decisão do padrão: `HARDWARE_ACCELERATION_DEFAULT = false` (SOFTWARE_FAST no Windows). Custo medido de CPU: até +0,03
+  da máquina nas expansões; ganho: 1ª expansão com metade da pausa e o flutuante sem engasgo da 2ª em diante.
 
 ## Problemas em aberto e riscos
 
-- Variância entre execuções; CPU do SOFTWARE_FAST com gráficos e modais.
+- CPU e tempo de quadro do SOFTWARE_FAST com gráficos e modais: só sem crash medido (`probeHistoryWindow`).
 - Máquinas sem medição (CPU fraca, 4K): o padrão vale para a máquina medida.

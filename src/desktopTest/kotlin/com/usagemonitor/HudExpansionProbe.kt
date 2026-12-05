@@ -86,12 +86,21 @@ object HudExpansionProbe {
         }
     }
 
-    /** Uma expansão por vez: mede a janela de 800 ms depois de `expanded = true`, fecha e espera 600 ms. */
+    /**
+     * Uma expansão por vez: mede a janela de 800 ms depois de `expanded = true`, fecha e espera 600 ms.
+     * CPU de expansão: do início da 1ª até o fim da medição da última, com o SETTLE entre elas dentro da janela.
+     */
     private suspend fun runProbe(config: ProbeConfig, result: ProbeResult, expanded: MutableState<Boolean>) {
         withFrameNanos { }
+        val bean = processCpuBean()
+        val cpuStart = bean.processCpuTime
+        val wallStart = System.nanoTime()
         repeat(config.expansions) { index ->
             expanded.value = true
             val intervals = sampleFrameIntervals(MEASURE_NANOS)
+            if (index == config.expansions - 1) {
+                result.expansionCpu = processCpuFraction(bean.processCpuTime - cpuStart, System.nanoTime() - wallStart, availableCores())
+            }
             result.samples.add(ExpansionSample(index + 1, frameIntervalStats(intervals), intervals.size))
             result.intervals.addAll(intervals)
             expanded.value = false
@@ -105,14 +114,17 @@ object HudExpansionProbe {
      * Sem `withFrameNanos`: esse relógio pede quadros e mascararia o ocioso.
      */
     private suspend fun measureIdleCpu(): Double {
-        val bean = ManagementFactory.getOperatingSystemMXBean() as com.sun.management.OperatingSystemMXBean
+        val bean = processCpuBean()
         val cpuStart = bean.processCpuTime
         val wallStart = System.nanoTime()
         delay(IDLE_MS)
-        val cpuNanos = bean.processCpuTime - cpuStart
-        val wallNanos = System.nanoTime() - wallStart
-        return cpuNanos.toDouble() / (wallNanos.toDouble() * Runtime.getRuntime().availableProcessors())
+        return processCpuFraction(bean.processCpuTime - cpuStart, System.nanoTime() - wallStart, availableCores())
     }
+
+    private fun processCpuBean(): com.sun.management.OperatingSystemMXBean =
+        ManagementFactory.getOperatingSystemMXBean() as com.sun.management.OperatingSystemMXBean
+
+    private fun availableCores(): Int = Runtime.getRuntime().availableProcessors()
 
     /** Intervalos entre quadros consecutivos durante `durationNanos`, pelo relógio de quadro do Compose. */
     private suspend fun sampleFrameIntervals(durationNanos: Long): List<Long> {
@@ -146,6 +158,7 @@ object HudExpansionProbe {
             "  \"settleMs\": $SETTLE_MS,\n" +
             "  \"perExpansion\": [\n$perExpansion\n  ],\n" +
             "  \"pooled\": {\"frames\": ${result.intervals.size}, \"maxMs\": ${fmt(pooled.maxMs)}, \"p95Ms\": ${fmt(pooled.p95Ms)}, \"framesOver33Ms\": ${pooled.framesOver33Ms}},\n" +
+            "  \"expansionCpu\": ${fmt(result.expansionCpu)},\n" +
             "  \"idle\": {\"ms\": $IDLE_MS, \"cpuAvg\": ${fmt(result.idleCpu)}}\n" +
             "}\n"
         val dir = File(config.outputDir)
@@ -155,7 +168,7 @@ object HudExpansionProbe {
         println(
             "HUD_EXPANSION_PROBE mode=${config.mode} starfield=$starfield renderApi=$renderApi expansions=${result.samples.size} " +
                 "maxMs=${fmt(pooled.maxMs)} p95Ms=${fmt(pooled.p95Ms)} framesOver33Ms=${pooled.framesOver33Ms} " +
-                "idleCpu=${fmt(result.idleCpu)} file=${file.absolutePath}"
+                "expansionCpu=${fmt(result.expansionCpu)} idleCpu=${fmt(result.idleCpu)} file=${file.absolutePath}"
         )
     }
 
@@ -228,5 +241,6 @@ private class ExpansionSample(val index: Int, val stats: FrameIntervalStats, val
 private class ProbeResult {
     val samples = ArrayList<ExpansionSample>()
     val intervals = ArrayList<Long>()
+    var expansionCpu = -1.0
     var idleCpu = -1.0
 }
