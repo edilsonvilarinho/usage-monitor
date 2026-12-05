@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -36,6 +37,9 @@ import com.usagemonitor.presentation.ui.components.hudStarfieldInk
 import com.usagemonitor.presentation.ui.components.hudStarfieldRemainder
 import com.usagemonitor.presentation.ui.components.hudStarCaptures
 import com.usagemonitor.presentation.ui.theme.LocalAppMotionPolicy
+
+/** Liga o campo de estrelas do notch/balão; `false` só no probe de animação. Padrão `true` mantém a produção. */
+internal val LocalHudStarfieldEnabled = staticCompositionLocalOf { true }
 
 /** Nó do campo estelar do notch; só para o teste de tela. */
 internal const val HUD_STARFIELD_TEST_TAG = "hudStarfield"

@@ -317,7 +317,9 @@ internal fun HudNotch(
                     )
                     .semantics { contentDescription = HUD_NOTCH_DESCRIPTION }
             ) {
-                HudStarfieldCanvas(rings = { ringItemBounds.rings() }, running = { hudStarRunningRings(currentAccounts) }, forbidden = { hudStarfieldForbidden(ringItemBounds.boxes, ringItemBounds.rings()) }, holeIndex = holeIndex, modifier = Modifier.matchParentSize().clip(shape))
+                if (LocalHudStarfieldEnabled.current) {
+                    HudStarfieldCanvas(rings = { ringItemBounds.rings() }, running = { hudStarRunningRings(currentAccounts) }, forbidden = { hudStarfieldForbidden(ringItemBounds.boxes, ringItemBounds.rings()) }, holeIndex = holeIndex, modifier = Modifier.matchParentSize().clip(shape))
+                }
                 HudRingStrip(
                     accounts = accounts,
                     edge = edge,
