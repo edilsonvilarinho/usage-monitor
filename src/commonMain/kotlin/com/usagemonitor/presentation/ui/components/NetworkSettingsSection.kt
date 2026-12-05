@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -176,7 +175,7 @@ fun NetworkSettingsSection(
                 )
 
                 if (connection.status == ProxyConnectionUiStatus.CHECKING) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    RefreshGlyph(refreshing = true, tint = AppTone.INFO.color(), size = 18.dp)
                 }
 
                 val statusMessage = connection.message

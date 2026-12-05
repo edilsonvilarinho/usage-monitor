@@ -87,6 +87,7 @@ quadros, um percentual que não é verdade.
     da criação. Agora a janela aparece com opacidade 0, o host espera dois quadros (com teto de
     500 ms: janela minimizada não recebe quadro e ficaria transparente para sempre) e só então faz o fade da janela (`AppMotion.fast`, 120 ms, `fadeWindow`).
   - **Sem E9 nem replay (#729, decisão do dono).** Modais abrem com o fade da janela (120 ms, só Windows) e o fade do fundo do diálogo; a troca de conteúdo não repete nada. O cartão do `AppDialog` aparece inteiro, sem animação própria, dentro da janela já esmaecida.
+  - **"Checando" nas Configurações é o `RefreshGlyph` (#729).** Chave de API, rede e passos do time mostram o glifo de atualização no tom de informação, que só gira com `AppMotionPolicy.continuous`; o `CircularProgressIndicator` do Material (giro infinito incondicional) não entra no app.
   - **O esmaecimento é só do Windows** (`shouldAnimateModalWindow`, #340). No X11 a opacidade da
     janela é a propriedade `_NET_WM_WINDOW_OPACITY`, aplicada pelo compositor, e voltar a 1 é apagar
     a propriedade. No elementary OS o modal de Configurações ficou translúcido depois de a opacidade

@@ -21,6 +21,7 @@ import com.usagemonitor.presentation.ui.components.API_KEY_DIALOG_TEST_TEST_TAG
 import com.usagemonitor.presentation.ui.components.ApiKeyCheckStatus
 import com.usagemonitor.presentation.ui.components.ApiKeyCheckFormState
 import com.usagemonitor.presentation.ui.components.AppTone
+import com.usagemonitor.presentation.ui.components.REFRESH_GLYPH_TEST_TAG
 import com.usagemonitor.presentation.ui.components.SettingsDialogContent
 import com.usagemonitor.presentation.ui.components.SettingsTab
 import com.usagemonitor.presentation.ui.components.apiSelectorEditKeyTestTag
@@ -157,6 +158,35 @@ class ApiKeyDialogTest {
 
         onNodeWithTag(apiSelectorEditKeyTestTag(ApiSource.OPENCODE_GO)).performScrollTo().performClick()
         onNodeWithTag(API_KEY_DIALOG_TEST_TEST_TAG).assertIsNotEnabled()
+    }
+
+    /**
+     * Checagem em andamento: o glifo de "trabalhando" aparece e a cena fica ociosa.
+     * O `CircularProgressIndicator` antigo era animação infinita sem gate.
+     */
+    @Test
+    fun `checagem em andamento mostra o glifo de atualizacao`() = runDesktopComposeUiTest {
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                SettingsDialogContent(
+                    currentTheme = AppThemePreset.OBSIDIANA_DARK,
+                    currentLanguage = AppLanguage.PT,
+                    enabledApis = setOf(ApiSource.OPENCODE_GO),
+                    configuredApiKeys = setOf(ApiSource.OPENCODE_GO),
+                    autoStartEnabled = false,
+                    onThemeChange = {},
+                    onLanguageChange = {},
+                    onAutoStartChange = {},
+                    onApiToggle = { _, _ -> },
+                    apiKeyCheck = ApiKeyCheckFormState(status = ApiKeyCheckStatus.CHECKING),
+                    initialTab = SettingsTab.APIS
+                )
+            }
+        }
+
+        onNodeWithTag(apiSelectorEditKeyTestTag(ApiSource.OPENCODE_GO)).performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithTag(REFRESH_GLYPH_TEST_TAG).assertIsDisplayed()
     }
 
     @Test
