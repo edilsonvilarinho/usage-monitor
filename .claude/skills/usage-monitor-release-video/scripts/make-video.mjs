@@ -161,7 +161,7 @@ for (const language of languages) {
     })
 
     // Áudio: as falas no seu instante e a trilha do audio.py (music/<lang>.wav), mixadas por mix.mjs a -14 LUFS em duas passagens.
-    const music = renderMusic({ dir: join(work, 'music'), version, language, timeline })
+    const music = renderMusic({ dir: join(work, 'music'), version, language, timeline, scenes: project.scenes })
     const voices = voiceTracks(project.scenes, timeline).map((track) => ({ path: join(voiceDir, language, `${track.key}.wav`), at: track.at }))
     const video = join(outDir, `${name}-${language}.mp4`)
     const measured = measureRelease({ silent, voices, music })

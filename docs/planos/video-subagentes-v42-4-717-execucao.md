@@ -136,6 +136,7 @@ qualquer uma sai ≠ 0. `SKILL.md`, passo 3, passa a mandar gravar por ele.
 | A09 | vermelho: `node --test …/scripts/test/*.test.mjs` | "após setup: 1000 <img> para 1000 quadros (máximo 4)", "renderFrame(t) devolve promessa (then)", "capture espera page.evaluate(renderFrame) com await", "make-video.mjs ainda tem %03d", "o <img> visível (quadro 312) está vazio: ainda não carregou"; verde: 121/121 (test-runner) |
 | A10 | `generateVideoMedia` (video-hud-agents pt) e JVMs paralelas para as outras 9 | 10 demos a 60 fps, `max delay` 17 ms em todas; luas 1188 quadros/19,8 s, minimizada 1392/23,2 s, flutuante 1146/19,1 s, CLI 1650/27,5 s; quadros 30→31 PSNR 51 dB e 30→90 37,8 dB (animação viva na pausa); 12 escritores de PNG: 544 s contra 562 s com 2 (gargalo é o render; revertido); `SKILL.md` com a regra (sem teste: texto) |
 | A11 | vermelho: `node --test …/scripts/test/*.test.mjs` | `actual: [], expected: [ { lang: 'pt', topic: 'video-a' }…]`, `actual: 0, expected: 8` (concorrência), `actual: 0, expected: 2` (pico); verde: 127/127; real: `record-demos.mjs --lang pt --topic video-tui-subagents` → `exit 0 em 2.2 s`; 8 JVMs paralelas: 1968 s contra ~2 h em série |
+| A05 (trilha) | render real `make-video.mjs v42.4.2` | antes: `audio.py` sai com "harmonia nao muda entre os beats 5 e 6" (8 cenas: E7(9) seguido do clímax E maj7(9), mesmas classes de altura); vermelho: `music.test.mjs` `actual: [], expected: [ 4 ]`; verde: `node --test` 130/130; `renderMusic` com a linha do tempo real: 135,91 s, 8 beats |
 
 ## Problemas em aberto e riscos
 
