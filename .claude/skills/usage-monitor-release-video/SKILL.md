@@ -17,6 +17,7 @@ narradas passo a passo. O padrão foi aprovado pelo dono na v42.3.0 (#633; refer
 | Voz pela API do OpenRouter, mesma voz nos dois idiomas | `elevenlabs/eleven-v4`, voz `george` (`openrouter.mjs`, `speak.mjs`); escolhida pelo dono em audição de 27 amostras |
 | **Sem pressa** | ≤ 15 caracteres/s por fala (a voz fala ~13,5/s e o OpenRouter recusa `speed`), 1,8 s de respiro, ≤ 150 s; a cena dura no mínimo a demo + 1,5 s (`RELEASE_PACING`). Conserto é cortar texto ou pontuar pausas, **nunca** acelerar a voz |
 | **Uma fala por passo** | `lines[lang]` como lista de beats `{ at, text, say? }`: cada fala toca quando o passo acontece na demo |
+| Demos **sempre a 60 fps**, contínuas | `SceneRecorder` no formato de quadros: um quadro a cada 1/60 s, também nas pausas (a animação nunca congela), PNG gravado em fluxo para o disco; pedido do dono no #717 (as de 10 fps "travavam"). O GIF da ajuda segue a 10 fps |
 | Demo no ritmo de quem assiste | `VideoDemoPace`: 2,5 s antes da 1ª ação, cursor anda 1,4 s (nunca teleporta), 0,9 s parado antes do clique, 2,5 s por resultado, animações ≥ 1,6 s, margem de 48 dp |
 | **Sem moldura de janela** | nenhuma barra "● ● ● usage-monitor". HUD: `"surface": "hud"`, quadros com fundo transparente direto sobre as estrelas, sem caixa, clip nem câmera. Janela do app (Codex, análise): cartão raio 10, sem barra |
 | Zoom contido | câmera só em telas de janela; `maxZoom` padrão 1,35 (tela densa pode declarar mais); chaves a ≥ 1,5 s (`scene-check.mjs` recusa) |
@@ -49,12 +50,13 @@ Todo o trabalho segue o fluxo do `CLAUDE.md` (issue, worktree, PR): roteiro e de
 3. **Demos reais.** Cada novidade visível vira uma demo de vídeo em `src/desktopTest/.../screenshots/` (registro
    `VideoDemos.kt`, ritmo `VideoDemoPace`, ids `video-*`; `HelpTopic` é enum e **não** ganha valor). Composable de
    produção com estado sintético, motion `AppMotionPolicy.Live`, escala 4×, HUD com `transparent = true`. Grave PT e
-   EN: `gradlew.bat generateVideoMedia -PvideoMediaLanguage=pt -PhelpMediaTopic=<ids>` (e `en`). Confira início,
-   meio e fim de cada demo; a soma de `frames.json` dá a duração, e os quadros longos (≥ 0,8 s) marcam os passos.
+   EN com `node .claude/skills/usage-monitor-release-video/scripts/record-demos.mjs --lang pt,en --topic <ids>` (JVMs em
+   paralelo; `gradlew.bat generateVideoMedia -PvideoMediaLanguage=pt -PhelpMediaTopic=<ids>` grava uma por vez). Confira início,
+   meio e fim de cada demo; a soma de `frames.json` dá a duração, e o `steps.json` dá o início de cada pausa (os passos).
    Novidade sem tela (memória, correção interna) vai na cena `list` "E mais" com os **rótulos reais** do app.
 4. **Roteiro.** `scenes.json` (formato abaixo): abertura, uma cena `screen` por demo, `list` "E mais", fechamento.
-   Um beat por passo, com `at` no instante do passo (os quadros longos do `frames.json`). Recorte (`crop`) na caixa
-   do conteúdo: `ffmpeg -i <demo>/%03d.png -vf "alphaextract,bbox=min_val=8" -f null -` dá a caixa da HUD; tela de
+   Um beat por passo, com `at` no instante do passo (os instantes do `steps.json`). Recorte (`crop`) na caixa
+   do conteúdo: `ffmpeg -i <demo>/%04d.png -vf "alphaextract,bbox=min_val=8" -f null -` dá a caixa da HUD; tela de
    janela densa recorta a região de interesse até o texto de 13 dp ficar ≥ 18 px no vídeo. Número escrito na legenda
    (`42.3`) e por extenso no `say`.
 5. **Estimativa e aprovação.** `node .claude/skills/usage-monitor-release-video/scripts/make-video.mjs vX.Y.Z

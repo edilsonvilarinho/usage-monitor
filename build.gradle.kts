@@ -506,6 +506,28 @@ tasks.register<JavaExec>("generateVideoMedia") {
     providers.gradleProperty("helpMediaTopic").orNull?.let { topic -> args("--topic=$topic") }
 }
 
+// Java da toolchain e classpath de generateVideoMedia, gravados em build/video-media/classpath.json para o
+// record-demos.mjs lançar as JVMs em paralelo (A11, #717). Compila uma vez; a toolchain é a de jvmToolchain(17).
+tasks.register("videoMediaClasspath") {
+    group = "documentation"
+    description = "Grava o java e o classpath do gerador de demos em build/video-media/classpath.json."
+
+    val classpathFiles = files(desktopTestCompilation.output.allOutputs, desktopTestCompilation.runtimeDependencyFiles)
+    val launcher = javaToolchains.launcherFor { languageVersion.set(org.gradle.jvm.toolchain.JavaLanguageVersion.of(17)) }
+    val outFile = layout.buildDirectory.file("video-media/classpath.json")
+    inputs.files(classpathFiles)
+    outputs.file(outFile)
+    doLast {
+        fun String.jsonEscaped() = replace("\\", "\\\\").replace("\"", "\\\"")
+        val javaPath = launcher.get().executablePath.asFile.absolutePath
+        val classpath = classpathFiles.asPath
+        outFile.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText("{\n  \"java\": \"${javaPath.jsonEscaped()}\",\n  \"classpath\": \"${classpath.jsonEscaped()}\"\n}\n")
+        }
+    }
+}
+
 // Pre-extracao da nativa do Skiko antes dos forks paralelos -- ver o comentario
 // de `testForks` acima. Sem forks nao ha corrida, e a tarefa nao entra no grafo.
 val extractSkikoNative = tasks.register<JavaExec>("extractSkikoNative") {

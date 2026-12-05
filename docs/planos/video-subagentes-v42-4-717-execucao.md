@@ -98,6 +98,14 @@ mixagem; `scripts/make.mjs`, `preview` com `estimateDuration`).
 no setup: mantém só o quadro da vez e alguns adiante; `renderFrame(t)` espera a imagem decodificar antes de devolver
 (o `page.evaluate` do `render.mjs` aguarda a promessa); `frames.mjs` e o `%03d` da skill passam a `%04d`.
 
+**A11 — gravação em paralelo (pedido do dono, 2026-12-04).** Medido: com 12 escritores de PNG a demo das luas levou
+544 s contra 562 s com 2 — o gargalo é o render da cena, sequencial, 1 thread de 16; 8 demos em JVMs paralelas levaram
+1968 s contra ~2 h em série. Script `scripts/record-demos.mjs --lang pt,en --topic <ids>`: compila uma vez pelo Gradle
+(tarefa nova `videoMediaClasspath`, que grava o java da toolchain e o classpath de `generateVideoMedia` num arquivo em
+`build/video-media/`), lança uma JVM `HelpMediaGeneratorKt <saída> --frames --language=<l> --topic=<id>` por demo e
+idioma, com no máximo `floor(núcleos / 2)` simultâneas, e imprime o tempo e o código de saída de cada uma; falha de
+qualquer uma sai ≠ 0. `SKILL.md`, passo 3, passa a mandar gravar por ele.
+
 ## Atividades
 
 | ID | Atividade | Camada |
@@ -112,6 +120,7 @@ no setup: mantém só o quadro da vez e alguns adiante; `renderFrame(t)` espera 
 | A08 | Gravador das demos de vídeo a 60 fps, contínuo, em fluxo para o disco | desktopTest |
 | A09 | Renderizador com carga sob demanda dos quadros | skill |
 | A10 | Regra "60 fps sempre" na skill e regravação das 5 demos | skill |
+| A11 | Gravação das demos em JVMs paralelas (`record-demos.mjs`) e registro na skill | skill |
 
 ## Ponto de situação
 
@@ -125,7 +134,10 @@ no setup: mantém só o quadro da vez e alguns adiante; `renderFrame(t)` espera 
 | A05 (correção) | `make-video.mjs v42.4.2 --preview --estimate` sem chave | antes: ENOENT em `build/release-video/v42.4.2/timeline.json` e `-pattern_type glob` recusado pelo ffmpeg do Windows; depois: 141,6 s, `sheet.jpg` com 8 quadros (sem teste: execução real) |
 | A08 | vermelho: `desktopTest --tests "*SceneRecorder*"` | `SceneRecorderCadenceTest.kt:28` `expected [17, 16, 17, 17, 16, 17]` e asserções de hold/steps/fluxo; `holdFrameAt` em `:125`, `:146`, `:170`; falha de escrita `:190` (fixture com diretório vazio não falhava: `ImageIO` o sobrescreve; corrigido para diretório não vazio); verde: `desktopTest --tests "*VideoDemos*" --tests "*SceneRecorder*" --tests "*FrameSequence*" --tests "*HelpMedia*" --tests "*ArchitectureRulesTest*"` 117 testes, 0 falhas (test-runner) |
 | A09 | vermelho: `node --test …/scripts/test/*.test.mjs` | "após setup: 1000 <img> para 1000 quadros (máximo 4)", "renderFrame(t) devolve promessa (then)", "capture espera page.evaluate(renderFrame) com await", "make-video.mjs ainda tem %03d", "o <img> visível (quadro 312) está vazio: ainda não carregou"; verde: 121/121 (test-runner) |
+| A10 | `generateVideoMedia` (video-hud-agents pt) e JVMs paralelas para as outras 9 | 10 demos a 60 fps, `max delay` 17 ms em todas; luas 1188 quadros/19,8 s, minimizada 1392/23,2 s, flutuante 1146/19,1 s, CLI 1650/27,5 s; quadros 30→31 PSNR 51 dB e 30→90 37,8 dB (animação viva na pausa); 12 escritores de PNG: 544 s contra 562 s com 2 (gargalo é o render; revertido); `SKILL.md` com a regra (sem teste: texto) |
+| A11 | vermelho: `node --test …/scripts/test/*.test.mjs` | `actual: [], expected: [ { lang: 'pt', topic: 'video-a' }…]`, `actual: 0, expected: 8` (concorrência), `actual: 0, expected: 2` (pico); verde: 127/127; real: `record-demos.mjs --lang pt --topic video-tui-subagents` → `exit 0 em 2.2 s`; 8 JVMs paralelas: 1968 s contra ~2 h em série |
 
 ## Problemas em aberto e riscos
 
+- `record-demos.mjs` passa o classpath na linha de comando (~17,5 mil caracteres, limite do Windows 32.767): se crescer, trocar por `@argfile`.
 - Duração: 5 demos + abertura, "E mais" e fechamento contra o teto de 150 s; se passar, a TUI vira item do "E mais".
