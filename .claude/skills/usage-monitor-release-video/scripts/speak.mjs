@@ -9,8 +9,8 @@ import { beatsOf } from './timeline.mjs'
 
 export const LANGUAGES = ['en', 'pt']
 
-export function speechSignature({ model, voice, text }) {
-    return createHash('sha256').update(JSON.stringify([model, voice, text])).digest('hex')
+export function speechSignature({ model, voice, text, language }) {
+    return createHash('sha256').update(JSON.stringify([model, voice, text, language])).digest('hex')
 }
 
 // Bloco "voice" do scenes.json: model e voice (string para os dois idiomas, ou {en, pt}); ausente, o padrão.
@@ -78,11 +78,11 @@ export async function speakScenes({ project, outDir, synthesize = synthesizeSpee
             for (const [position, beat] of beatsOf(scene, language).entries()) {
                 const text = spokenText(scene, language, position)
                 const voice = plan.voice[language]
-                const signature = speechSignature({ model: plan.model, voice, text })
+                const signature = speechSignature({ model: plan.model, voice, text, language })
                 const wav = join(target, `${beat.key}.wav`)
                 const sig = join(target, `${beat.key}.sig`)
                 if (!(existsSync(wav) && existsSync(sig) && readFileSync(sig, 'utf8') === signature)) {
-                    const { bytes, format } = await synthesize({ text, model: plan.model, voice, apiKey })
+                    const { bytes, format } = await synthesize({ text, model: plan.model, voice, language, apiKey })
                     convert({ bytes, format, target: wav })
                     writeFileSync(sig, signature)
                 }

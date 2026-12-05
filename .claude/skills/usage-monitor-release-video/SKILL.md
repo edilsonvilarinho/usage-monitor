@@ -14,7 +14,7 @@ narradas passo a passo. O padrão foi aprovado pelo dono na v42.3.0 (#633; refer
 |---|---|
 | Vertical 1080×1920, **60 fps**, H.264 `slow`/CRF 16 + AAC | `render.mjs` (`RELEASE_ENCODE`; o tour segue `DEFAULT_ENCODE` 30 fps) |
 | **Telas reais**, nunca mockup nem captura imitada | demos de vídeo do gerador (`gradlew.bat generateVideoMedia`), registro `VideoDemos.kt` |
-| Voz pela API do OpenRouter, mesma voz nos dois idiomas | `elevenlabs/eleven-v4`, voz `george` (`openrouter.mjs`, `speak.mjs`); escolhida pelo dono em audição de 27 amostras |
+| Voz pela API do OpenRouter, mesma voz nos dois idiomas | `elevenlabs/eleven-v4`, voz `george` (`openrouter.mjs`, `speak.mjs`); escolhida pelo dono em audição de 27 amostras. Cada pedido envia o idioma da fala como `provider.options.elevenlabs.language_code` (`pt` ou `en`), para o modelo dizer as palavras no idioma certo (#727) |
 | **Sem pressa** | ≤ 15 caracteres/s por fala (a voz fala ~13,5/s e o OpenRouter recusa `speed`), 1,8 s de respiro, ≤ 150 s; a cena dura no mínimo a demo + 1,5 s (`RELEASE_PACING`). Conserto é cortar texto ou pontuar pausas, **nunca** acelerar a voz |
 | **Uma fala por passo** | `lines[lang]` como lista de beats `{ at, text, say? }`: cada fala toca quando o passo acontece na demo |
 | Demos **sempre a 60 fps**, contínuas | `SceneRecorder` no formato de quadros: um quadro a cada 1/60 s, também nas pausas (a animação nunca congela), PNG gravado em fluxo para o disco; pedido do dono no #717 (as de 10 fps "travavam"). O GIF da ajuda segue a 10 fps |
@@ -36,7 +36,7 @@ vídeo, nunca uma página paralela.
 A chave vem **só** da variável `OPENROUTER_API_KEY` na chamada (o dono a passa ao pedir a skill). Nunca gravada em
 arquivo versionado, log, `scenes.json` ou memória; sem ela a skill falha com mensagem, sem cair para o Piper. Voz:
 `POST /api/v1/audio/speech`; `google/*-tts` só aceita `pcm`. Imagem (opcional, só capa ou ilustração, **nunca** tela
-do app): `google/gemini-3.1-flash-image` por `generateImage`. A fala é cacheada por assinatura (modelo, voz, texto):
+do app): `google/gemini-3.1-flash-image` por `generateImage`. A fala é cacheada por assinatura (modelo, voz, texto, idioma):
 regerar a prévia não cobra de novo.
 
 ## Passo a passo

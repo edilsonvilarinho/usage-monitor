@@ -27,16 +27,27 @@ async function post(fetchImpl, path, key, body) {
     return response
 }
 
+// O idioma da fala vai ao eleven-v4 como provider.options.elevenlabs.language_code (ISO 639-1); outros modelos não recebem o campo.
+function providerOf(model, language) {
+    if (!model.startsWith('elevenlabs/')) return undefined
+    if (!language) throw new Error(`fala ${model} sem idioma: informe language ('pt' ou 'en')`)
+    return { options: { elevenlabs: { language_code: language } } }
+}
+
 export async function synthesizeSpeech({
     text,
     model = DEFAULT_VOICE.model,
     voice = DEFAULT_VOICE.voice,
+    language,
     fetch: fetchImpl = globalThis.fetch,
     apiKey = process.env.OPENROUTER_API_KEY,
 }) {
     const key = keyOf(apiKey)
     const format = speechFormat(model)
-    const response = await post(fetchImpl, '/audio/speech', key, { model, input: text, voice, response_format: format })
+    const provider = providerOf(model, language)
+    const body = { model, input: text, voice, response_format: format }
+    if (provider) body.provider = provider
+    const response = await post(fetchImpl, '/audio/speech', key, body)
     return { bytes: Buffer.from(await response.arrayBuffer()), format }
 }
 
