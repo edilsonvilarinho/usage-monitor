@@ -190,7 +190,7 @@ internal fun CardIconActionButton(
  * Coletando, ele **gira** — só com [com.usagemonitor.presentation.ui.theme.AppMotionPolicy.continuous]
  * ligada, que é o app em uso; nos testes e nos geradores de captura ele fica
  * parado no tom de informação, e a semântica ("Atualizando…") continua dizendo o
- * estado. Era um `CircularProgressIndicator` do Material: outra espessura, outro
+ * estado. Era o spinner do Material: outra espessura, outro
  * raio e animação infinita incondicional, a mesma classe de coisa que trava o
  * `waitForIdle`.
  */
@@ -213,6 +213,7 @@ internal fun RefreshGlyph(refreshing: Boolean, tint: Color, size: Dp) {
         imageVector = Icons.Rounded.Refresh,
         contentDescription = null,
         modifier = Modifier
+            .testTag(REFRESH_GLYPH_TEST_TAG)
             .size(size)
             .graphicsLayer { rotationZ = rotation },
         tint = if (refreshing) AppTone.INFO.color() else tint
@@ -221,6 +222,9 @@ internal fun RefreshGlyph(refreshing: Boolean, tint: Color, size: Dp) {
 
 /** Uma volta por segundo: rápido o bastante para ler "trabalhando", lento para não agitar. */
 private const val REFRESH_TURN_MILLIS = 1_000
+
+/** O glifo de "trabalhando" das Configurações (checagens); os testes o acham por aqui. */
+const val REFRESH_GLYPH_TEST_TAG = "refreshGlyph"
 
 /** A marca do cabeçalho: do tamanho do glifo de ação, para não disputar com o título. */
 private val PROVIDER_MARK_SIZE = 16.dp

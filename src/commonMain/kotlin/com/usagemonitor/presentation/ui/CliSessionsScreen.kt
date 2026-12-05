@@ -2,10 +2,7 @@ package com.usagemonitor.presentation.ui
 
 import com.usagemonitor.presentation.ui.components.appItemMotion
 import com.usagemonitor.presentation.ui.components.AppStateCrossfade
-import com.usagemonitor.presentation.ui.components.AppModalRevealScope
-import com.usagemonitor.presentation.ui.components.rememberSettledRevealKey
 import androidx.compose.foundation.VerticalScrollbar
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -252,17 +249,14 @@ private fun CliSessionsList(
     ) {
         // Aba nova nasce num escopo que toca o E9; a faixa troca a chave só
         // quando a leitura nova chega, e aí os totais do cabeçalho tocam junto.
-        val revealKey = rememberSettledRevealKey(state.range, settled = !state.isRefreshing)
-        AppModalRevealScope(replayKey = revealKey) {
-            CliSessionsHeader(
-                state = state,
-                language = language,
-                onSelectRange = onSelectRange,
-                onSelectView = onSelectView,
-                onExport = onExport,
-                onExportReport = onExportReport
-            )
-        }
+        CliSessionsHeader(
+            state = state,
+            language = language,
+            onSelectRange = onSelectRange,
+            onSelectView = onSelectView,
+            onExport = onExport,
+            onExportReport = onExportReport
+        )
 
         if (state.indexWarning != null) {
             NoticeText(state.indexWarning, MaterialTheme.colorScheme.error)
@@ -270,15 +264,13 @@ private fun CliSessionsList(
 
         if (state.view == CliSessionsView.BREAKDOWN) {
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                AppModalRevealScope(replayKey = revealKey) {
-                    CliUsageBreakdownPane(
-                        breakdown = state.breakdown,
-                        errorMessage = state.breakdownError,
-                        language = language,
-                        budget = state.budget,
-                        accountCredits = state.accountCredits
-                    )
-                }
+                CliUsageBreakdownPane(
+                    breakdown = state.breakdown,
+                    errorMessage = state.breakdownError,
+                    language = language,
+                    budget = state.budget,
+                    accountCredits = state.accountCredits
+                )
             }
             return@AppWindowScaffold
         }
@@ -290,9 +282,7 @@ private fun CliSessionsList(
 
         // Voltar para a aba Sessões compõe a lista de novo: o escopo nasce e toca o
         // E9; a faixa nova toca quando a leitura dela chega.
-        AppModalRevealScope(replayKey = revealKey) {
-            CliSessionsTable(state, language, onOpenSession, sort, onSortChange, Modifier.weight(1f), onToggleSessionExpanded)
-        }
+        CliSessionsTable(state, language, onOpenSession, sort, onSortChange, Modifier.weight(1f), onToggleSessionExpanded)
     }
 }
 

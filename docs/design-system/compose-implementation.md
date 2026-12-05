@@ -85,34 +85,9 @@ quadros, um percentual que não é verdade.
   - **A entrada espera o primeiro quadro pintado.** A escala da moldura começava ao compor, dentro de
     uma janela que o sistema mostrava de uma vez e opaca, e os quadros iniciais se perdiam no custo
     da criação. Agora a janela aparece com opacidade 0, o host espera dois quadros (com teto de
-    500 ms: janela minimizada não recebe quadro e ficaria transparente para sempre) e toca o E9.
-  - **E9 · filamentos de plasma** (rodada E da skill `usage-monitor-visual-options`, escolhida entre
-    dez; `GargantuaModalFilaments.kt`, `filamentOpenMillis` 340 (era 680; encurtado junto com o pré-aquecimento, a pedido do usuário) / `filamentCloseMillis` 220). A
-    moldura esmaece em ~100 ms (opacidade da janela AWT) e um filamento corre sob cada linha marcada
-    com `appModalRevealRow`, em ordem de leitura — topo, depois esquerda, pela caixa que a linha
-    publica, nunca pela ordem de composição (a navegação lateral seria composta antes do conteúdo e
-    iria inteira na frente). A linha é **recortada** atrás da cabeça: o dado está no lugar final desde
-    o primeiro quadro, nada cresce nem passa do valor. Fechar recolhe da direita para a esquerda, de
-    baixo para cima, e a janela só some nos últimos 15%. A escala 0,96 → 1 saiu: com o dado sendo
-    revelado, o conteúdo inteiro crescendo por cima era dois gestos. As primitivas de linha
-    (`AppDataRow`, `AppSectionHeader`, `AppToolbar`, `AppColumnHeaderRow`, `AppGroupBand`,
-    `AppMetricBlock`, `AppStatusBar`, `AppBanner`, item do `AppSettingsNav`) já se marcam; bloco que
-    não passa por elas (gráficos, a demo da Ajuda) se marca na tela. Conteúdo sem marca aparece com
-    a moldura. O `AppDialog` toca o mesmo E9 no cartão, com relógio próprio.
-  - **O E9 repete quando o conteúdo troca** (`AppModalRevealScope`), só nas linhas do trecho que
-    trocou: tópico da Ajuda, dado que chega depois da abertura e lista ↔ detalhe (pelo
-    `AppStateCrossfade`, que já envolve cada estado); **menos a seção das Configurações**
-    (`revealOnChange = false`): ali a troca é navegação com o dado pronto, e a aba nova revelada linha
-    a linha lia como lenta — medido, a troca aquecida custa 50–150 ms de CPU e o resto era animação;
-    fica só o fade de 180 ms; abas, faixa de tempo, cota e
-    conta do Histórico; abas e faixa das Sessões CLI, Codex e do Uso do time; sub-aba, ordem e
-    página do Resumo. O estado é uma cadeia: a linha se registra no escopo e na janela, a janela em
-    movimento manda (abrir e fechar), e parada manda o escopo mais interno que toca. **A chave é do
-    dado carregado, não do clique** (`rememberSettledRevealKey`): trocar a faixa relê o banco, e a
-    chave do clique tocaria sobre o conteúdo antigo esmaecido e de novo na chegada. O tique do laço
-    ao vivo e o filtro digitado **não** repetem — filamento a cada 5 s ou a cada tecla seria pisca.
-    Repete só numa janela que abriu animada (`ModalRevealState.replayEnabled`, o mesmo critério da
-    abertura).
+    500 ms: janela minimizada não recebe quadro e ficaria transparente para sempre) e só então faz o fade da janela (`AppMotion.fast`, 120 ms, `fadeWindow`).
+  - **Sem E9 nem replay (#729, decisão do dono).** Modais abrem com o fade da janela (120 ms, só Windows) e o fade do fundo do diálogo; a troca de conteúdo não repete nada. O cartão do `AppDialog` aparece inteiro, sem animação própria, dentro da janela já esmaecida.
+  - **"Checando" nas Configurações é o `RefreshGlyph` (#729).** Chave de API, rede e passos do time mostram o glifo de atualização no tom de informação, que só gira com `AppMotionPolicy.continuous`; o `CircularProgressIndicator` do Material (giro infinito incondicional) não entra no app.
   - **O esmaecimento é só do Windows** (`shouldAnimateModalWindow`, #340). No X11 a opacidade da
     janela é a propriedade `_NET_WM_WINDOW_OPACITY`, aplicada pelo compositor, e voltar a 1 é apagar
     a propriedade. No elementary OS o modal de Configurações ficou translúcido depois de a opacidade

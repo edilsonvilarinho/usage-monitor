@@ -10,6 +10,7 @@ import androidx.compose.ui.test.runDesktopComposeUiTest
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.ProxySettings
 import com.usagemonitor.presentation.ui.components.NETWORK_HOST_FIELD_TEST_TAG
+import com.usagemonitor.presentation.ui.components.REFRESH_GLYPH_TEST_TAG
 import com.usagemonitor.presentation.ui.components.NETWORK_TEST_CONNECTION_TEST_TAG
 import com.usagemonitor.presentation.ui.components.NETWORK_USE_ENV_SWITCH_TEST_TAG
 import com.usagemonitor.presentation.ui.components.ProxyConnectionFormState
@@ -98,6 +99,18 @@ class NetworkSettingsSectionTest {
         onNodeWithTag(NETWORK_TEST_CONNECTION_TEST_TAG).performClick()
 
         assertEquals(1, clicks)
+    }
+
+    /** Teste em andamento: o glifo de "trabalhando" aparece e a cena fica ociosa. */
+    @Test
+    fun `teste em andamento mostra o glifo de atualizacao`() = runDesktopComposeUiTest {
+        showNetworkTab(
+            settings = ProxySettings(useEnvironmentProxy = false, host = "proxy.empresa.com", port = 8080),
+            connection = ProxyConnectionFormState(status = ProxyConnectionUiStatus.CHECKING)
+        )
+
+        waitForIdle()
+        onNodeWithTag(REFRESH_GLYPH_TEST_TAG).assertIsDisplayed()
     }
 
     @Test

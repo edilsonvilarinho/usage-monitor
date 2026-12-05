@@ -238,8 +238,7 @@ Plano e pontos de situação em `docs/planos/issues-411-412-execucao.md`; galeri
   instalador — o recibo é guarda, não condição (macOS não tem; Linux o escreve depois de subir). A marca
   das Novidades é lida na composição, antes do efeito que a grava. Decide uma vez, com `hudShown`.
 - **Guia** (`OnboardingGuideContent` + `OnboardingGuideWindow`, direção AC4): seis cartões, cada um um
-  `HelpTopic`; ilustração = demo da Ajuda pelo mesmo `HelpMediaFrame`; passo escrito; troca refaz o E9
-  (`AppModalRevealScope`). A marca é gravada **ao abrir**. Reabre do primeiro cartão por "Rever guia de
+  `HelpTopic`; ilustração = demo da Ajuda pelo mesmo `HelpMediaFrame`; passo escrito; troca não repete revelação (#729, decisão do dono). A marca é gravada **ao abrir**. Reabre do primeiro cartão por "Rever guia de
   introdução" (rodapé da Ajuda e menu da bandeja). **Desvio**: o plano previa também a engrenagem; o
   balão dela não ganhou botão (a Ajuda já está nele, e o balão tem dona única — `hud-notch.md`).
 - **Dica do dia** (`StartupTipCatalog`, `StartupTipContent`, `StartupTipWindow`): 24 dicas em roda, cada

@@ -1,6 +1,5 @@
 package com.usagemonitor.presentation.ui
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -31,10 +30,6 @@ import com.usagemonitor.postAwtWindowOperation
 import com.usagemonitor.domain.entity.BreadcrumbCategory
 import com.usagemonitor.domain.repository.BreadcrumbRecorder
 import com.usagemonitor.isWindowOpacitySupported
-import com.usagemonitor.presentation.ui.components.LocalModalReveal
-import com.usagemonitor.presentation.ui.components.ModalRevealPhase
-import com.usagemonitor.presentation.ui.components.ModalRevealState
-import com.usagemonitor.presentation.ui.components.modalFilamentWindowAlpha
 import com.usagemonitor.presentation.ui.theme.AppGargantuaTokens
 import com.usagemonitor.presentation.ui.theme.AppMotion
 import com.usagemonitor.presentation.ui.theme.AppMotionPolicy
@@ -92,19 +87,15 @@ internal data class ModalWindowEnvironment(
  * liberada não é pré-aquecida de novo — a próxima abertura paga a criação.
  *
  * **A entrada espera o primeiro quadro pintado.** A janela aparece
- * **transparente**, o host aguarda dois quadros e só então toca o E9
- * (filamentos de plasma, [AppGargantuaTokens.filamentOpenMillis]): a moldura
- * esmaece em ~50 ms e um filamento corre sob cada linha marcada com
- * `appModalRevealRow`, em ordem de leitura, revelando o texto atrás da cabeça.
+ * **transparente**, o host aguarda dois quadros e então esmaece por
+ * [fadeWindow] em [AppMotion.fast]. O conteúdo entra inteiro, sem replay.
  * A opacidade é a da janela AWT, e não do conteúdo: conteúdo esmaecendo numa
- * janela opaca mostraria o fundo dela, não o que está atrás. A escala de 0,96
- * que a entrada fazia saiu com o E9 — o dado não se move, só é revelado.
+ * janela opaca mostraria o fundo dela, não o que está atrás.
  *
  * **Todo fechamento passa pelo mesmo caminho**: ×, Alt+F4, Esc e os botões
  * "Fechar" do conteúdo só chamam [onCloseRequest], quem chama baixa [visible], e
- * é a queda de [visible] que recolhe os filamentos
- * ([AppGargantuaTokens.filamentCloseMillis]), esmaece e esconde (ver
- * [ModalWindowHost]).
+ * é a queda de [visible] que esmaece a janela por [fadeWindow] em
+ * [AppMotion.fast] e esconde (ver [ModalWindowHost]).
  *
  * Com "Reduzir animações", fora do Windows ou sem translucidez de janela, abre e
  * fecha na hora ([shouldAnimateModalWindow]).
@@ -307,7 +298,6 @@ private fun WindowScope.ModalWindowBody(
 ) {
     val opacitySupported = remember { isWindowOpacitySupported() }
     val platform = remember { AutoStartManager.currentPlatform() }
-    val reveal = remember { ModalRevealState() }
     val currentEnvironment by rememberUpdatedState(environment)
     val currentDiagnosticName by rememberUpdatedState(diagnosticName)
 
@@ -322,14 +312,11 @@ private fun WindowScope.ModalWindowBody(
             awaitAwtEventTurn()
             val motion = currentEnvironment.motion
             val animated = shouldAnimateModalWindow(motion, opacitySupported, platform)
-            // Aba, faixa e dado novo só repetem o E9 numa janela que abriu com ele.
-            reveal.replayEnabled = animated
             when (modalRequestAction(request.visible, host.onScreen)) {
                 ModalRequestAction.REFOCUS -> {
                     // Já na tela, ou saindo: volta à opacidade cheia e vem para a
                     // frente, sem refazer a entrada.
                     host.contentOnScreen = true
-                    reveal.settle()
                     if (animated) {
                         fadeWindow(window, target = 1f, durationMillis = AppMotion.fast, motion)
                     } else {
@@ -340,13 +327,7 @@ private fun WindowScope.ModalWindowBody(
                 }
                 ModalRequestAction.OPEN -> {
                     val requestedAt = System.nanoTime()
-                    if (animated) {
-                        setWindowOpacity(window, 0f)
-                        reveal.begin(ModalRevealPhase.OPENING)
-                    } else {
-                        setWindowOpacity(window, 1f)
-                        reveal.settle()
-                    }
+                    setWindowOpacity(window, if (animated) 0f else 1f)
                     if (!showUncloaked(host.cloak) { host.onScreen = true }) {
                         currentEnvironment.breadcrumbs.record(
                             BreadcrumbCategory.NAVIGATION,
@@ -374,12 +355,12 @@ private fun WindowScope.ModalWindowBody(
                     )
                     activateWindow(window)
                     if (animated) {
-                        playFilaments(window, reveal, ModalRevealPhase.OPENING, AppGargantuaTokens.filamentOpenMillis, motion)
+                        fadeWindow(window, target = 1f, durationMillis = AppMotion.fast, motion)
                     }
                 }
                 ModalRequestAction.CLOSE -> {
                     if (animated) {
-                        playFilaments(window, reveal, ModalRevealPhase.CLOSING, AppGargantuaTokens.filamentCloseMillis, motion)
+                        fadeWindow(window, target = 0f, durationMillis = AppMotion.fast, motion)
                     }
                     // O conteúdo larga os laços próprios enquanto a janela ainda
                     // recompõe: escondida, a recomposição que os desligaria não vem.
@@ -415,10 +396,7 @@ private fun WindowScope.ModalWindowBody(
             windowState = windowState,
             onCloseRequest = onCloseRequest
         ) {
-            CompositionLocalProvider(
-                LocalModalWindowOnScreen provides host.contentOnScreen,
-                LocalModalReveal provides reveal
-            ) {
+            CompositionLocalProvider(LocalModalWindowOnScreen provides host.contentOnScreen) {
                 content()
             }
         }
@@ -513,37 +491,6 @@ private suspend fun fadeWindow(
     }
 }
 
-/**
- * Toca uma fase do E9: o relógio vai de 0 a 1 em [durationMillis], linear — a
- * curva de cada linha está no quadro puro — e a opacidade da janela segue
- * [modalFilamentWindowAlpha] no mesmo quadro. A abertura termina parada mesmo
- * cancelada (um fechar no meio): a saída parte do conteúdo inteiro.
- */
-private suspend fun playFilaments(
-    window: java.awt.Window,
-    reveal: ModalRevealState,
-    phase: ModalRevealPhase,
-    durationMillis: Int,
-    motion: AppMotionPolicy
-) {
-    reveal.begin(phase)
-    try {
-        animate(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = appTweenSpec(durationMillis, motion, LinearEasing)
-        ) { value, _ ->
-            reveal.progress = value
-            val alpha = modalFilamentWindowAlpha(phase, value)
-            postAwtWindowOperation { if (window.isDisplayable) setWindowOpacity(window, alpha) }
-        }
-    } finally {
-        if (phase == ModalRevealPhase.OPENING) {
-            reveal.settle()
-        }
-    }
-}
-
 private fun setWindowOpacity(window: java.awt.Window, value: Float) {
     // Plataforma sem translucidez lança aqui; ficar opaca é melhor que não abrir.
     runCatching { window.opacity = value.coerceIn(0f, 1f) }
@@ -554,6 +501,6 @@ private fun setWindowOpacity(window: java.awt.Window, value: Float) {
  * a folga para o esconder chegar à janela AWT. Quem precisa da tela limpa — a
  * captura do relatório de bug — espera isto.
  */
-internal const val MODAL_CLOSE_SETTLE_MILLIS = AppGargantuaTokens.filamentCloseMillis + 80L
+internal const val MODAL_CLOSE_SETTLE_MILLIS = AppMotion.fast.toLong() + 80L
 
 private const val FIRST_FRAME_TIMEOUT_MILLIS = 500L

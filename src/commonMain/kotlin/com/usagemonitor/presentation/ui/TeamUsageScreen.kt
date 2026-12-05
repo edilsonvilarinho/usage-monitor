@@ -8,13 +8,8 @@ import com.usagemonitor.presentation.nextCliSessionSort
 import com.usagemonitor.presentation.sortCliSessions
 import com.usagemonitor.presentation.ui.components.appItemMotion
 import com.usagemonitor.presentation.ui.components.AppStateCrossfade
-import com.usagemonitor.presentation.ui.components.AppModalRevealScope
-import com.usagemonitor.presentation.ui.components.rememberSettledRevealKey
 import androidx.compose.foundation.VerticalScrollbar
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,14 +39,9 @@ import com.usagemonitor.domain.entity.CliSessionRange
 import com.usagemonitor.domain.entity.CliSessionSummary
 import com.usagemonitor.domain.entity.TeamMemberUsage
 import com.usagemonitor.presentation.ui.components.AppLoadingState
-import com.usagemonitor.presentation.ui.components.AppErrorState
 import com.usagemonitor.presentation.ui.components.AppEmptyState
-import com.usagemonitor.presentation.ui.components.AppButton
-import com.usagemonitor.presentation.ui.components.AppDialog
-import com.usagemonitor.presentation.ui.components.AppButtonTone
 import com.usagemonitor.presentation.ui.components.color
 import com.usagemonitor.presentation.ui.components.AppWindowScaffold
-import com.usagemonitor.presentation.ui.components.ModalDialogText
 import com.usagemonitor.presentation.ui.components.appNestedGroupItem
 import com.usagemonitor.presentation.ui.theme.AppSpacing
 import com.usagemonitor.presentation.viewmodel.TeamUsageUiState
@@ -408,16 +398,13 @@ private fun TeamUsageList(
                 onExpandedChange = onTeamMenuExpandedChange
             )
         }
-        val revealKey = rememberSettledRevealKey(state.range, settled = !state.isRefreshing)
-        AppModalRevealScope(replayKey = revealKey) {
-            TeamUsageHeader(
-                state = state,
-                language = language,
-                onSelectRange = onSelectRange,
-                onSelectView = onSelectView,
-                onExportReport = onExportReport
-            )
-        }
+        TeamUsageHeader(
+            state = state,
+            language = language,
+            onSelectRange = onSelectRange,
+            onSelectView = onSelectView,
+            onExportReport = onExportReport
+        )
 
         // Sem este aviso a diferença para o modal de uma conta parece defeito:
         // lá a janela de 5h começa no reset da quota daquela conta, e aqui não
@@ -456,25 +443,21 @@ private fun TeamUsageList(
 
         if (view == TeamUsageView.TREND) {
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                AppModalRevealScope(replayKey = revealKey) {
-                    TeamTrendPane(trend = state.trend, language = language)
-                }
+                TeamTrendPane(trend = state.trend, language = language)
             }
             return@AppWindowScaffold
         }
 
         if (view == TeamUsageView.BREAKDOWN) {
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                AppModalRevealScope(replayKey = revealKey) {
-                    CliUsageBreakdownPane(
-                        breakdown = state.breakdown,
-                        errorMessage = null,
-                        language = language,
-                        // Sem orçamento nem créditos: os dois são da máquina e da conta
-                        // desta instalação, não do time que a janela mostra.
-                        hint = TeamUsageLabels.breakdownHint(language)
-                    )
-                }
+                CliUsageBreakdownPane(
+                    breakdown = state.breakdown,
+                    errorMessage = null,
+                    language = language,
+                    // Sem orçamento nem créditos: os dois são da máquina e da conta
+                    // desta instalação, não do time que a janela mostra.
+                    hint = TeamUsageLabels.breakdownHint(language)
+                )
             }
             return@AppWindowScaffold
         }
@@ -495,107 +478,105 @@ private fun TeamUsageList(
 
         // A lista de integrantes refaz o E9 quando a aba volta para ela (o
         // escopo nasce) e quando a leitura de uma janela nova chega.
-        AppModalRevealScope(replayKey = revealKey) {
-            TeamColumnHeader(
-                language = language,
-                hasStatusColumn = hasStatusColumn,
-                hasActionColumn = state.isAdminOverview
-            )
+        TeamColumnHeader(
+            language = language,
+            hasStatusColumn = hasStatusColumn,
+            hasActionColumn = state.isAdminOverview
+        )
 
-            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                val listState = rememberLazyListState()
-                var clickedHeaderIndex by remember { mutableStateOf<Int?>(null) }
-                ScrollToIndexOnSortChange(listState = listState, sort = sessionSort, targetIndex = clickedHeaderIndex)
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            val listState = rememberLazyListState()
+            var clickedHeaderIndex by remember { mutableStateOf<Int?>(null) }
+            ScrollToIndexOnSortChange(listState = listState, sort = sessionSort, targetIndex = clickedHeaderIndex)
 
-                // Sem espaço entre itens, como na lista da máquina: cada linha traz a
-                // própria divisória, e o vão de 8dp entre elas era justamente o que
-                // desfazia a leitura de tabela — conta, integrante e sessão viravam
-                // três blocos soltos do mesmo peso.
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize().padding(end = SCROLLBAR_GUTTER)
-                ) {
-                    for (emailGroup in state.emailGroups) {
-                        // Cabeçalho só na visão global: no modal de uma conta só, a
-                        // conta já é a da janela e repeti-la aqui seria ruído.
-                        if (state.isAdminOverview) {
-                            item(key = "email:${emailGroup.groupKey}") {
+            // Sem espaço entre itens, como na lista da máquina: cada linha traz a
+            // própria divisória, e o vão de 8dp entre elas era justamente o que
+            // desfazia a leitura de tabela — conta, integrante e sessão viravam
+            // três blocos soltos do mesmo peso.
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().padding(end = SCROLLBAR_GUTTER)
+            ) {
+                for (emailGroup in state.emailGroups) {
+                    // Cabeçalho só na visão global: no modal de uma conta só, a
+                    // conta já é a da janela e repeti-la aqui seria ruído.
+                    if (state.isAdminOverview) {
+                        item(key = "email:${emailGroup.groupKey}") {
+                            Box(modifier = appItemMotion()) {
+                                TeamAccountGroupHeader(
+                                    group = emailGroup,
+                                    share = state.tokenShareOf(emailGroup),
+                                    expanded = state.isEmailExpanded(emailGroup),
+                                    language = language,
+                                    hasStatusColumn = hasStatusColumn,
+                                    hasActionColumn = state.isAdminOverview,
+                                    onToggle = { onToggleAccount(emailGroup.groupKey) }
+                                )
+                            }
+                        }
+                    }
+
+                    if (!state.isEmailExpanded(emailGroup)) {
+                        continue
+                    }
+
+                    for (account in emailGroup.accounts) {
+                        // Um degrau por nível que existe acima do integrante: a
+                        // faixa da conta só é desenhada na visão global, e a
+                        // sub-faixa de uuid só quando o mesmo e-mail tem mais de
+                        // uma conta. No modal de uma conta os dois somem e o
+                        // recuo é zero, que é a geometria de sempre.
+                        val hasUuidHeader = emailGroup.accounts.size > 1
+                        val memberIndent = when {
+                            !state.isAdminOverview -> 0.dp
+                            hasUuidHeader -> TEAM_NEST_INDENT * 2
+                            else -> TEAM_NEST_INDENT
+                        }
+                        val sessionIndent = memberIndent + TEAM_SESSION_INDENT
+
+                        if (hasUuidHeader) {
+                            item(key = "uuid:${account.accountKey}") {
                                 Box(modifier = appItemMotion()) {
-                                    TeamAccountGroupHeader(
-                                        group = emailGroup,
-                                        share = state.tokenShareOf(emailGroup),
-                                        expanded = state.isEmailExpanded(emailGroup),
+                                    TeamAccountUuidHeader(
+                                        account = account,
                                         language = language,
-                                        hasStatusColumn = hasStatusColumn,
-                                        hasActionColumn = state.isAdminOverview,
-                                        onToggle = { onToggleAccount(emailGroup.groupKey) }
+                                        indent = TEAM_NEST_INDENT
                                     )
                                 }
                             }
                         }
 
-                        if (!state.isEmailExpanded(emailGroup)) {
-                            continue
-                        }
-
-                        for (account in emailGroup.accounts) {
-                            // Um degrau por nível que existe acima do integrante: a
-                            // faixa da conta só é desenhada na visão global, e a
-                            // sub-faixa de uuid só quando o mesmo e-mail tem mais de
-                            // uma conta. No modal de uma conta os dois somem e o
-                            // recuo é zero, que é a geometria de sempre.
-                            val hasUuidHeader = emailGroup.accounts.size > 1
-                            val memberIndent = when {
-                                !state.isAdminOverview -> 0.dp
-                                hasUuidHeader -> TEAM_NEST_INDENT * 2
-                                else -> TEAM_NEST_INDENT
-                            }
-                            val sessionIndent = memberIndent + TEAM_SESSION_INDENT
-
-                            if (hasUuidHeader) {
-                                item(key = "uuid:${account.accountKey}") {
-                                    Box(modifier = appItemMotion()) {
-                                        TeamAccountUuidHeader(
-                                            account = account,
-                                            language = language,
-                                            indent = TEAM_NEST_INDENT
-                                        )
-                                    }
-                                }
-                            }
-
-                        for (member in account.members) {
-                            teamMemberItems(
-                                member = member,
-                                state = state,
-                                language = language,
-                                memberIndent = memberIndent,
-                                sessionIndent = sessionIndent,
-                                sessionSort = sessionSort,
-                                onSessionSortChange = { memberKey, column ->
-                                    clickedHeaderIndex = listState.visibleIndexOf("${memberKey}:sessionHeader")
-                                    onSessionSortChange(column)
-                                },
-                                hasStatusColumn = hasStatusColumn,
-                                localDeviceId = localDeviceId,
-                                onToggleMember = onToggleMember,
-                                onRequestRemoveMember = onRequestRemoveMember,
-                                onOpenSession = onOpenSession,
-                                onRequestRemoveSession = onRequestRemoveSession
-                            )
-                        }
-                        }
+                    for (member in account.members) {
+                        teamMemberItems(
+                            member = member,
+                            state = state,
+                            language = language,
+                            memberIndent = memberIndent,
+                            sessionIndent = sessionIndent,
+                            sessionSort = sessionSort,
+                            onSessionSortChange = { memberKey, column ->
+                                clickedHeaderIndex = listState.visibleIndexOf("${memberKey}:sessionHeader")
+                                onSessionSortChange(column)
+                            },
+                            hasStatusColumn = hasStatusColumn,
+                            localDeviceId = localDeviceId,
+                            onToggleMember = onToggleMember,
+                            onRequestRemoveMember = onRequestRemoveMember,
+                            onOpenSession = onOpenSession,
+                            onRequestRemoveSession = onRequestRemoveSession
+                        )
+                    }
                     }
                 }
-
-                VerticalScrollbar(
-                    adapter = rememberScrollbarAdapter(listState),
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .fillMaxHeight()
-                        .testTag(TEAM_LIST_SCROLLBAR_TAG)
-                )
             }
+
+            VerticalScrollbar(
+                adapter = rememberScrollbarAdapter(listState),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .testTag(TEAM_LIST_SCROLLBAR_TAG)
+            )
         }
     }
 }

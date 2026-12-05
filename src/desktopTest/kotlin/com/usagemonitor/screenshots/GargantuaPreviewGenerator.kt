@@ -33,22 +33,6 @@ import com.usagemonitor.presentation.ui.rememberHudPresence
 import com.usagemonitor.presentation.ui.theme.AppMotionPolicy
 import com.usagemonitor.presentation.ui.theme.AppTheme
 import com.usagemonitor.presentation.ui.theme.LocalAppMotionPolicy
-import androidx.compose.foundation.border
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import com.usagemonitor.presentation.ui.components.AppCellValue
-import com.usagemonitor.presentation.ui.components.AppColumnHeaderLabel
-import com.usagemonitor.presentation.ui.components.AppColumnHeaderRow
-import com.usagemonitor.presentation.ui.components.AppDataRow
-import com.usagemonitor.presentation.ui.components.AppDataSurfaceFlush
-import com.usagemonitor.presentation.ui.components.AppDivider
-import com.usagemonitor.presentation.ui.components.AppMetricBlock
-import com.usagemonitor.presentation.ui.components.LocalModalReveal
-import com.usagemonitor.presentation.ui.components.ModalRevealPhase
-import com.usagemonitor.presentation.ui.components.ModalRevealState
-import com.usagemonitor.presentation.ui.components.modalFilamentWindowAlpha
-import com.usagemonitor.presentation.ui.theme.AppGargantuaTokens
-import com.usagemonitor.presentation.ui.theme.AppShapes
 import com.usagemonitor.presentation.ui.HudCountdown
 import org.jetbrains.skia.EncodedImageFormat
 import kotlin.time.Duration.Companion.seconds
@@ -90,7 +74,6 @@ fun main(args: Array<String>) {
     recordRefresh(output)
     recordBalloon(output)
     recordRetract(output)
-    recordModal(output)
     println("Prévia Gargantua: ${output.absolutePath}")
 }
 
@@ -243,74 +226,6 @@ private fun recordRetract(output: File) {
         GifEncoder.write(File(output, "hud-gargantua-retract.gif"), recorder.frames)
     } finally {
         recorder.close()
-    }
-}
-
-/**
- * E9 · filamentos de plasma: um modal de sessões montado com as primitivas de
- * verdade abre (a moldura esmaece e cada linha é revelada atrás do filamento,
- * em ordem de leitura), fica parado e fecha. O relógio é o mesmo
- * [ModalRevealState] que o host da janela modal dirige.
- */
-private fun recordModal(output: File) {
-    val reveal = ModalRevealState(ModalRevealPhase.OPENING)
-    val recorder = SceneRecorder(widthDp = 640, heightDp = 400, frameMillis = 20L)
-    try {
-        recorder.setContent {
-            CompositionLocalProvider(LocalModalReveal provides reveal) {
-                PreviewModal(alpha = { modalFilamentWindowAlpha(reveal.phase, reveal.progress) })
-            }
-        }
-        reveal.begin(ModalRevealPhase.OPENING)
-        recorder.animate(AppGargantuaTokens.filamentOpenMillis.toLong()) { t -> reveal.progress = t }
-        reveal.settle()
-        recorder.animate(1_200) { }
-        reveal.begin(ModalRevealPhase.CLOSING)
-        recorder.animate(AppGargantuaTokens.filamentCloseMillis.toLong()) { t -> reveal.progress = t }
-        recorder.animate(400) { }
-        GifEncoder.write(File(output, "modal-gargantua-filaments.gif"), recorder.frames)
-    } finally {
-        recorder.close()
-    }
-}
-
-@Composable
-private fun PreviewModal(alpha: () -> Float) {
-    Box(Modifier.fillMaxSize().padding(20.dp)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { this.alpha = alpha() }
-                .clip(AppShapes.large)
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, AppShapes.large)
-        ) {
-            Text(
-                "Sessões CLI — Anthropic · Padrão",
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-            )
-            AppDivider()
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppMetricBlock("Sessões", "12", Modifier.weight(1f))
-                    AppMetricBlock("Tokens (com cache)", "18,4 M", Modifier.weight(1f))
-                    AppMetricBlock("Custo estimado", "US$ 22,31", Modifier.weight(1f))
-                }
-                AppDataSurfaceFlush {
-                    AppColumnHeaderRow {
-                        listOf("Sessão", "Projeto", "Tokens", "Custo").forEach { label ->
-                            AppColumnHeaderLabel(label, Modifier.weight(1f))
-                        }
-                    }
-                    PREVIEW_SESSIONS.forEach { row ->
-                        AppDataRow {
-                            row.forEach { cell -> AppCellValue(cell, Modifier.weight(1f)) }
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

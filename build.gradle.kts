@@ -439,6 +439,19 @@ tasks.register<JavaExec>("probePrewarmFlash") {
     args(providers.gradleProperty("prewarmFlashFirst").orElse("window").get())
 }
 
+// Sonda da expansão do HUD (#729). Abre janela na tela do dono: nunca rodar em máquina de dev sem aviso.
+tasks.register<JavaExec>("probeHudExpansion") {
+    group = "verification"
+    description = "Mede o tempo de quadro na expansão da barra HUD e do balão flutuante (#729)."
+    mainClass.set("com.usagemonitor.HudExpansionProbe")
+    systemProperty("skiko.renderApi", providers.gradleProperty("hudProbeRenderApi").orElse("DIRECT3D").get())
+    classpath = files(desktopTestCompilation.output.allOutputs, desktopTestCompilation.runtimeDependencyFiles)
+    args(providers.gradleProperty("hudProbeMode").orElse("bar").get())
+    args(providers.gradleProperty("hudProbeStarfield").orElse("on").get())
+    args(providers.gradleProperty("hudProbeExpansions").orElse("6").get())
+    args(providers.gradleProperty("hudProbeOutputDir").orElse("build/issue729-probe").get())
+}
+
 tasks.register<JavaExec>("generateScreenshots") {
     group = "documentation"
     description = "Renderiza offscreen os prints do README com dados sinteticos."

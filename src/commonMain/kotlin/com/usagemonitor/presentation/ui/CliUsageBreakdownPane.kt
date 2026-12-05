@@ -36,7 +36,6 @@ import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.CliUsageBreakdown
 import com.usagemonitor.domain.entity.MonthlyBudgetStatus
 import com.usagemonitor.presentation.ui.components.AppLoadingState
-import com.usagemonitor.presentation.ui.components.AppModalRevealScope
 import com.usagemonitor.presentation.ui.components.AppErrorState
 import com.usagemonitor.presentation.ui.components.AppEmptyState
 import com.usagemonitor.presentation.ui.components.AppPager
@@ -201,17 +200,15 @@ internal fun CliUsageBreakdownPane(
         // paginar nela, e oferecer os controles desligados seria pior que
         // escondê-los.
         if (axis == BreakdownAxis.ACTIVITY) {
-            AppModalRevealScope(replayKey = axis) {
-                BreakdownList(
-                    isEmpty = false,
-                    query = "",
-                    language = language,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    summary()
-                    item(key = "activity") {
-                        ActivityPanel(breakdown = breakdown, language = language)
-                    }
+            BreakdownList(
+                isEmpty = false,
+                query = "",
+                language = language,
+                modifier = Modifier.weight(1f)
+            ) {
+                summary()
+                item(key = "activity") {
+                    ActivityPanel(breakdown = breakdown, language = language)
                 }
             }
             return@Column
@@ -300,17 +297,15 @@ internal fun CliUsageBreakdownPane(
 
         // Sub-aba, ordem, direção e página refazem o E9 na lista; o filtro não —
         // tocar a cada tecla seria pisca, não apresentação.
-        AppModalRevealScope(replayKey = listOf(axis, sort, descending, pageIndex, pageSize)) {
-            BreakdownList(
-                isEmpty = page.items.isEmpty(),
-                query = query,
-                language = language,
-                modifier = Modifier.weight(1f),
-                header = summary,
-                scrollKey = listOf(sort, descending)
-            ) {
-                rows()
-            }
+        BreakdownList(
+            isEmpty = page.items.isEmpty(),
+            query = query,
+            language = language,
+            modifier = Modifier.weight(1f),
+            header = summary,
+            scrollKey = listOf(sort, descending)
+        ) {
+            rows()
         }
     }
 }

@@ -36,6 +36,7 @@ import com.usagemonitor.presentation.ui.TEAM_KEYS_ROW_TAG_PREFIX
 import com.usagemonitor.presentation.ui.TEAM_KEYS_UNAUTHORIZED_TAG_PREFIX
 import com.usagemonitor.presentation.ui.TEAM_KEYS_UNBLOCK_TAG_PREFIX
 import com.usagemonitor.presentation.ui.TeamKeysAdminContent
+import com.usagemonitor.presentation.ui.components.REFRESH_GLYPH_TEST_TAG
 import com.usagemonitor.presentation.ui.components.TEAM_ADMIN_EXIT_TEST_TAG
 import com.usagemonitor.presentation.ui.components.TEAM_ADMIN_KEYS_TEST_TAG
 import com.usagemonitor.presentation.ui.components.TEAM_ADMIN_SWITCH_TEST_TAG
@@ -92,6 +93,19 @@ class TeamAdminSectionTest {
             onNodeWithTag(TEAM_ADMIN_VALIDATE_TEST_TAG).assertIsEnabled()
             onNodeWithTag(TEAM_ADMIN_KEYS_TEST_TAG).assertIsEnabled()
         }
+
+    /** Validação do token de admin em andamento: o glifo aparece e a cena fica ociosa. */
+    @Test
+    fun `validacao do token em andamento mostra o glifo de atualizacao`() = runDesktopComposeUiTest {
+        renderSection(
+            TeamIntegrationSettings(enabled = true, serverUrl = "https://time.local", adminToken = "token-de-admin"),
+            adminConnection = TeamConnectionFormState(status = TeamConnectionUiStatus.CHECKING)
+        )
+
+        onNodeWithTag("${TEAM_STEP_TAG_PREFIX}3").performClick()
+        waitForIdle()
+        onNodeWithTag(REFRESH_GLYPH_TEST_TAG).assertIsDisplayed()
+    }
 
     @Test
     fun `sem servidor os botoes de admin ficam desabilitados`() = runDesktopComposeUiTest {

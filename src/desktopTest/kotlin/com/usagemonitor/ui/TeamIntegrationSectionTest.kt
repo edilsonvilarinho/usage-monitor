@@ -26,6 +26,7 @@ import com.usagemonitor.presentation.ui.components.AnthropicProfileUiModel
 import com.usagemonitor.presentation.ui.components.AnthropicProfileUiStatus
 import com.usagemonitor.presentation.ui.components.DEFAULT_COMMIT_DEBOUNCE_MILLIS
 import com.usagemonitor.presentation.ui.components.TEAM_LIST_ROW_TAG_PREFIX
+import com.usagemonitor.presentation.ui.components.REFRESH_GLYPH_TEST_TAG
 import com.usagemonitor.presentation.ui.components.TEAM_NAME_FIELD_TEST_TAG
 import com.usagemonitor.presentation.ui.components.TEAM_REMOVE_TEST_TAG
 import com.usagemonitor.presentation.ui.components.TEAM_STEP_TAG_PREFIX
@@ -119,6 +120,27 @@ class TeamIntegrationSectionTest {
         onAllNodesWithTag(TEAM_NAME_FIELD_TEST_TAG).assertCountEquals(0)
         onNodeWithTag("${TEAM_STEP_TAG_PREFIX}1").performClick()
         onNodeWithTag(TEAM_NAME_FIELD_TEST_TAG).assertIsDisplayed()
+    }
+
+    /** Teste de conexão em andamento: o glifo aparece e a cena fica ociosa. */
+    @Test
+    fun `teste de conexao em andamento mostra o glifo de atualizacao`() = runDesktopComposeUiTest {
+        val time = TeamIntegrationSettings(
+            id = "pessoal", name = "Pessoal", enabled = true,
+            serverUrl = "https://time.local", alias = "edilson", deviceId = "dispositivo", apiKey = "chave"
+        )
+        setContent {
+            Section(
+                settings = time,
+                teams = listOf(time),
+                connection = TeamConnectionFormState(status = TeamConnectionUiStatus.CHECKING),
+                teamConnections = emptyMap()
+            )
+        }
+
+        onNodeWithTag("${TEAM_STEP_TAG_PREFIX}1").performClick()
+        waitForIdle()
+        onNodeWithTag(REFRESH_GLYPH_TEST_TAG).assertIsDisplayed()
     }
 
     @Test

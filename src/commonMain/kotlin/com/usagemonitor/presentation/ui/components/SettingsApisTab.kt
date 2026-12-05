@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -239,10 +238,7 @@ private fun ApiKeyDialog(
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)
                     ) {
                         if (isChecking) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
-                            )
+                            RefreshGlyph(refreshing = true, tint = AppTone.INFO.color(), size = 16.dp)
                         }
                         if (checkMessage != null) {
                             AppStatusIndicator(

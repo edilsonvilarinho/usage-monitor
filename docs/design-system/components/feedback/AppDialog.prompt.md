@@ -20,12 +20,7 @@ desktop it has no transition at all. The card popping in over a scrim that darke
 "abrupt" opening the modals were blamed for. The Compose API keeps the `AlertDialog` slots (`title`,
 `text`, `confirmButton`, `dismissButton`) so every call site migrated mechanically.
 
-**Entry: the scrim fades in (`--dur-select`) and the card plays E9, the plasma filaments** of every
-modal window (`--dur-gargantua-filament-open`, 340ms): the card fades in within ~50ms and a filament
-runs under the title, the text and the action row in turn, revealing each one left to right behind
-its head. The card never scales — the text sits in its final place from the first frame and is only
-clipped. The card has its own clock (`ModalRevealState`), so inside a modal window it does not join
-the window's cascade. With reduced motion the card appears whole at once.
+**Entry: the scrim fades in (`--dur-select`) and the card appears whole.** The modal window fades in first (120 ms, Windows only; see `AppWindowFrame`), so inside it the card needs no animation of its own: no E9 plasma filaments, no row-by-row reveal and no replay on content change (#729, the owner's decision). The card never scales. With reduced motion the scrim appears at once.
 
 **The exit is dry, on purpose.** The caller removes the dialog in the same click that fires the
 action; holding it composed to animate out would force every caller to keep content it already

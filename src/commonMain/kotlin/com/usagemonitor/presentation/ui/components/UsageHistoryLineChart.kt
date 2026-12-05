@@ -224,7 +224,7 @@ internal fun UsageHistoryLineChart(
     }
 
     Column(
-        modifier = modifier.fillMaxWidth().appModalRevealRow(),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (overlays.isNotEmpty()) {

@@ -63,13 +63,15 @@ internal fun HudFloatingColumn(
                 onClick = { position -> hudRingKeyAt(ringItemBounds, accounts, position)?.let(onRingClicked) },
             )
     ) {
-        HudStarfieldCanvas(
-            rings = { ringItemBounds.rings() },
-            running = { hudStarRunningRings(accounts) },
-            forbidden = { hudStarfieldForbidden(ringItemBounds.boxes, ringItemBounds.rings()) },
-            holeIndex = holeIndex,
-            modifier = Modifier.fillMaxSize().clip(shape)
-        )
+        if (LocalHudStarfieldEnabled.current) {
+            HudStarfieldCanvas(
+                rings = { ringItemBounds.rings() },
+                running = { hudStarRunningRings(accounts) },
+                forbidden = { hudStarfieldForbidden(ringItemBounds.boxes, ringItemBounds.rings()) },
+                holeIndex = holeIndex,
+                modifier = Modifier.fillMaxSize().clip(shape)
+            )
+        }
         HudRingStrip(
             accounts = accounts,
             edge = HudEdge.LEFT,
