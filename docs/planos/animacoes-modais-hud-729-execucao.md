@@ -51,6 +51,27 @@ pelos números, numa issue seguinte.
 | A02 | `gradlew.bat desktopTest --tests "*AppDialog*" --tests "*AppStructureTest*" --tests "*ArchitectureRulesTest*"`; `grep -rn "ModalReveal\|appModalRevealRow\|rememberSettledRevealKey\|filamentOpenMillis\|filamentCloseMillis\|playFilaments" src` | remoção sem vermelho discriminante: o teste de pixel proposto (cartão/título no 1º quadro × assentado) falhou igual em `origin/main` (`be53164d`, `expected:<0> but was:<2256>`) e no branch — não separa E9 de não-E9, foi descartado. Validação: grep vazio; verde `AppDialogTest` 5/0, `AppDialogWindowTest` 11/0, `AppStructureTest` 11/0, `ArchitectureRulesTest` 41/0, `CancellationArchitectureRulesTest` 13/0, `ProseArchitectureRulesTest` 23/0; antes/depois das telas pelo `screen-diff` do PR. Design system e protótipo: `grep -rn "AppModalRevealRow\|appModalRevealRow" docs/design-system docs/presentation.md docs/planos/prototipo-visual-opencode.html` vazio. Fade de 120 ms da janela e fade do fundo do `AppDialog` mantidos |
 | A03 | `gradlew.bat desktopTest --tests "*NetworkSettingsSectionTest*" --tests "*TeamIntegrationSectionTest*" --tests "*ApiKeyDialogTest*" --tests "*TeamAdminSectionTest*" --tests "*ArchitectureRulesTest*"`; depois `gradlew.bat allTests` | vermelho na asserção (`isDisplayed`: nenhum nó com a marca do glifo) em `ApiKeyDialogTest.kt:168`, `NetworkSettingsSectionTest.kt:106`, `TeamIntegrationSectionTest.kt:127`; verde: `NetworkSettingsSectionTest` 8/0, `TeamIntegrationSectionTest` 23/0, `ApiKeyDialogTest` 7/0, `TeamAdminSectionTest` 11/0; `allTests` 535 XMLs, 5088 testes, 0 falhas, 0 erros (inclui A02 e A04). `grep -rn "CircularProgressIndicator" src/commonMain` vazio. Aba de APIs mantém 16 dp |
 | A04 | `gradlew.bat desktopTest --tests "com.usagemonitor.HudExpansionProbeStatsTest"`; depois `gradlew.bat desktopTestClasses desktopTest --tests "*ArchitectureRulesTest*" --tests "*HudExpansionProbeStatsTest*"` | vermelho na asserção com stub devolvendo zeros (`AssertionError` em `HudExpansionProbeStatsTest.kt:15, :23, :32, :44`; texto esperado/obtido não preservado no log); vermelho real `ArchitectureRulesTest.kt:638` (referência a issue no KDoc do desvio), corrigido. Verde: `HudExpansionProbeStatsTest` 5/0, `ArchitectureRulesTest` 41/0, `CancellationArchitectureRulesTest` 13/0, `ProseArchitectureRulesTest` 23/0. Sonda sem harness (abre janela): validada por revisão — janela `transparent`/`undecorated` como `HudWindowFrame.kt:83-84`, CPU ociosa por delta de `processCpuTime`, ocioso sem `withFrameNanos`. Desvio `LocalHudStarfieldEnabled` com padrão `true`: produção inalterada |
+| A05 | `gradlew.bat probeHudExpansion -PhudProbeRenderApi={DIRECT3D,SOFTWARE_FAST} -PhudProbeMode={bar,floating} -PhudProbeStarfield={on,off}`, Windows 11, 8 processos novos, 6 expansões cada, uma execução por célula | ver "Medição A05" abaixo |
+
+### Medição A05 (2026-12-05, `c975f2df`)
+
+Pior quadro (ms) por expansão, 1ª → 6ª; quadros > 33 ms somados; CPU ociosa normalizada por núcleo (5 s, HUD fechada).
+
+| renderApi | modo | estrelas | pior quadro por expansão | > 33 ms | CPU ociosa |
+|---|---|---|---|---|---|
+| DIRECT3D | barra | on | 282 · 75 · 75 · 47 · 17 · 23 | 9 | 0,03 |
+| DIRECT3D | barra | off | 219 · 65 · 42 · 17 · 20 · 17 | 9 | 0,03 |
+| DIRECT3D | flutuante | on | 433 · 341 · 123 · 90 · 28 · 17 | 10 | 0,02 |
+| DIRECT3D | flutuante | off | 219 · 203 · 174 · 48 · 17 · 17 | 8 | 0,01 |
+| SOFTWARE_FAST | barra | on | 121 · 23 · 19 · 19 · 20 · 19 | 1 | 0,04 |
+| SOFTWARE_FAST | barra | off | 113 · 23 · 21 · 19 · 20 · 18 | 1 | 0,05 |
+| SOFTWARE_FAST | flutuante | on | 131 · 28 · 16 · 16 · 16 · 17 | 1 | 0,01 |
+| SOFTWARE_FAST | flutuante | off | 138 · 20 · 17 · 17 · 16 · 16 | 1 | 0,03 |
+
+- Direct3D: engasgo nas 4 primeiras expansões nos dois modos; o flutuante é o pior (1ª expansão com 4 quadros em 800 ms). Lisas da 5ª em diante.
+- SOFTWARE_FAST: uma pausa só, na 1ª expansão (113–138 ms); da 2ª em diante, 16–23 ms.
+- Fundo estrelado: piora a 1ª expansão no Direct3D (282 × 219, 433 × 219), mas é uma amostra por célula; CPU ociosa não muda de forma mensurável.
+- Não medido: CPU e tempo de quadro do SOFTWARE_FAST nas outras janelas (gráficos, modais) e variância entre execuções.
 
 ## Problemas em aberto e riscos
 
