@@ -56,6 +56,9 @@ const val UI_SCALE_VALUE_TEST_TAG = "uiScaleValue"
 
 /** O rótulo é traduzido; buscar por texto amarraria o teste ao idioma. */
 const val REDUCED_MOTION_SWITCH_TEST_TAG = "reducedMotionSwitch"
+
+/** Só aparece no Windows (`showHardwareAccelerationToggle`); o rótulo é traduzido. */
+const val HARDWARE_ACCELERATION_SWITCH_TEST_TAG = "hardwareAccelerationSwitch"
 const val TRAY_USAGE_RING_SWITCH_TEST_TAG = "trayUsageRingSwitch"
 const val AUTO_UPDATE_SWITCH_TEST_TAG = "autoUpdateSwitch"
 const val AUTO_UPDATE_TEXT_BLOCK_TEST_TAG = "autoUpdateTextBlock"
@@ -133,6 +136,10 @@ fun SettingsDialogContent(
     reducedMotion: Boolean = false,
     /** Default vazio pela mesma razão de [onAutoUpdateChange]. */
     onReducedMotionChange: (Boolean) -> Unit = {},
+    /** Default ligada: é o comportamento sem preferência gravada. */
+    hardwareAcceleration: Boolean = true,
+    showHardwareAcceleration: Boolean = false,
+    onHardwareAccelerationChange: (Boolean) -> Unit = {},
     trayUsageRing: Boolean = false,
     onTrayUsageRingChange: (Boolean) -> Unit = {},
     /** Dica do dia ao abrir (#411). */
@@ -283,6 +290,9 @@ fun SettingsDialogContent(
                                 onWindowOpacityChange = onWindowOpacityChange,
                                 onUiScaleChange = onUiScaleChange,
                                 onReducedMotionChange = onReducedMotionChange,
+                                hardwareAcceleration = hardwareAcceleration,
+                                showHardwareAcceleration = showHardwareAcceleration,
+                                onHardwareAccelerationChange = onHardwareAccelerationChange,
                                 preview = appearancePreview
                             )
 

@@ -30,6 +30,11 @@ internal fun AppearanceSettingsTab(
     onWindowOpacityChange: (Int) -> Unit,
     onUiScaleChange: (Int) -> Unit,
     onReducedMotionChange: (Boolean) -> Unit,
+    /** Padrão ligada: é o comportamento sem preferência gravada. */
+    hardwareAcceleration: Boolean = true,
+    /** Falso fora do Windows: a preferência não vale ali, então o interruptor some. */
+    showHardwareAcceleration: Boolean = false,
+    onHardwareAccelerationChange: (Boolean) -> Unit = {},
     /**
      * A prévia da barra HUD (#399, direção X10). Slot porque o notch mora em
      * `desktopMain`; `null` (testes, geradores de captura) não desenha o painel.
@@ -105,7 +110,15 @@ internal fun AppearanceSettingsTab(
             enabled = reducedMotion,
             language = currentLanguage,
             onToggle = onReducedMotionChange,
-            showDivider = false
+            showDivider = showHardwareAcceleration
         )
+        if (showHardwareAcceleration) {
+            HardwareAccelerationToggle(
+                enabled = hardwareAcceleration,
+                language = currentLanguage,
+                onToggle = onHardwareAccelerationChange,
+                showDivider = false
+            )
+        }
     }
 }

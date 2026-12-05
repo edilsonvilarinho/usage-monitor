@@ -42,6 +42,9 @@ internal class AppShellState(
 
     var reducedMotion by mutableStateOf(readPersistedReducedMotion(settings))
 
+    /** Só grava: o `skiko.renderApi` já foi definido no arranque, então vale depois de reiniciar. */
+    var hardwareAcceleration by mutableStateOf(readPersistedHardwareAcceleration(settings))
+
     var trayUsageRing by mutableStateOf(readPersistedTrayUsageRing(settings))
         private set
 
@@ -88,6 +91,11 @@ internal class AppShellState(
     fun changeReducedMotion(enabled: Boolean) {
         reducedMotion = enabled
         persistReducedMotion(settings, enabled)
+    }
+
+    fun changeHardwareAcceleration(enabled: Boolean) {
+        hardwareAcceleration = enabled
+        persistHardwareAcceleration(settings, enabled)
     }
 
     fun changeTrayUsageRing(enabled: Boolean) {

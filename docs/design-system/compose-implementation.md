@@ -44,6 +44,10 @@ quadros, um percentual que não é verdade.
   `snap()` em `appSpringSpec`/`appTweenSpec`: o valor chega ao alvo no mesmo quadro, e quem lê o
   estado final não precisa saber que a preferência existe. As duas funções são puras para a regra ser
   testável sem composição.
+- **"Aceleração por hardware"** (Configurações → Aparência, só Windows, `HardwareAccelerationPreferences.kt`, #731):
+  escolhe `skiko.renderApi` no `main()`, antes do Skiko — desligada, `SOFTWARE_FAST`; ligada, o Direct3D padrão. Nasce
+  desligada pela medição em `docs/planos/aceleracao-hardware-731-execucao.md` (1ª expansão da HUD 105–140 ms contra
+  201–301 ms). O Skiko lê a property uma vez: a chave avisa que vale depois de reiniciar e não muda a janela aberta.
 - **Campo de estrelas no notch (#586, #590).** O fundo é `HudStarfieldCanvas`, atrás dos anéis, com o quadro puro de
   `HudStarfield.kt` (156 estrelas em três camadas 60/56/40, laço de 240 s, anéis como poços, cintilação e brilho
   em cruz). `HudStarCapture.kt` calcula as capturas (#592: anel ocioso a cada 30 s; anel em execução, fluxo de 1,5 estrela/s) da

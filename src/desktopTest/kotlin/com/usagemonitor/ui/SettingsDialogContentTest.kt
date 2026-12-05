@@ -33,6 +33,7 @@ import com.usagemonitor.presentation.ui.components.CODEX_ACCOUNTS_ADD_TEST_TAG
 import com.usagemonitor.presentation.ui.components.CodexAccountsSettings
 import com.usagemonitor.presentation.ui.components.CodexProfileUiModel
 import com.usagemonitor.presentation.ui.components.codexAccountSwitchTestTag
+import com.usagemonitor.presentation.ui.components.HARDWARE_ACCELERATION_SWITCH_TEST_TAG
 import com.usagemonitor.presentation.ui.components.REDUCED_MOTION_SWITCH_TEST_TAG
 import com.usagemonitor.presentation.ui.components.SETTINGS_TOAST_HOST_TEST_TAG
 import com.usagemonitor.presentation.ui.components.SettingsDialogContent
@@ -427,6 +428,80 @@ class SettingsDialogContentTest {
         onNodeWithTag(REDUCED_MOTION_SWITCH_TEST_TAG).performScrollTo().performClick()
 
         assertEquals(true, enabled)
+    }
+
+    /** Aceleração por hardware: no Windows, o interruptor é ligado e o clique manda o valor invertido. */
+    @Test
+    fun `SettingsDialogContent emits the hardware acceleration change when shown`() = runDesktopComposeUiTest {
+        var enabled: Boolean? = null
+
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                SettingsDialogContent(
+                    currentTheme = AppThemePreset.OBSIDIANA_DARK,
+                    currentLanguage = AppLanguage.PT,
+                    enabledApis = setOf(ApiSource.ANTHROPIC),
+                    autoStartEnabled = false,
+                    hardwareAcceleration = true,
+                    showHardwareAcceleration = true,
+                    onHardwareAccelerationChange = { value -> enabled = value },
+                    onThemeChange = {},
+                    onLanguageChange = {},
+                    onAutoStartChange = {},
+                    onApiToggle = { _, _ -> }
+                )
+            }
+        }
+
+        onNodeWithText("Aceleração por hardware").assertExists()
+        onNodeWithTag(HARDWARE_ACCELERATION_SWITCH_TEST_TAG).performScrollTo().assertIsOn().performClick()
+
+        assertEquals(false, enabled)
+    }
+
+    /** Fora do Windows a preferência não vale: o interruptor nem existe na aba. */
+    @Test
+    fun `SettingsDialogContent hides the hardware acceleration switch outside windows`() = runDesktopComposeUiTest {
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                SettingsDialogContent(
+                    currentTheme = AppThemePreset.OBSIDIANA_DARK,
+                    currentLanguage = AppLanguage.PT,
+                    enabledApis = setOf(ApiSource.ANTHROPIC),
+                    autoStartEnabled = false,
+                    showHardwareAcceleration = false,
+                    onThemeChange = {},
+                    onLanguageChange = {},
+                    onAutoStartChange = {},
+                    onApiToggle = { _, _ -> }
+                )
+            }
+        }
+
+        onAllNodesWithTag(HARDWARE_ACCELERATION_SWITCH_TEST_TAG).assertCountEquals(0)
+        onAllNodesWithText("Aceleração por hardware").assertCountEquals(0)
+    }
+
+    /** O texto diz que a troca só vale depois de reiniciar: sem isso o interruptor parece imediato. */
+    @Test
+    fun `SettingsDialogContent shows the restart notice with the hardware acceleration switch`() = runDesktopComposeUiTest {
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                SettingsDialogContent(
+                    currentTheme = AppThemePreset.OBSIDIANA_DARK,
+                    currentLanguage = AppLanguage.PT,
+                    enabledApis = setOf(ApiSource.ANTHROPIC),
+                    autoStartEnabled = false,
+                    showHardwareAcceleration = true,
+                    onThemeChange = {},
+                    onLanguageChange = {},
+                    onAutoStartChange = {},
+                    onApiToggle = { _, _ -> }
+                )
+            }
+        }
+
+        onNodeWithText("Vale depois de reiniciar o Usage Monitor.", substring = true).assertExists()
     }
 
     /** Contas Codex extras (issue #329): seção própria na aba Contas, abaixo das da Anthropic. */

@@ -136,6 +136,26 @@ class HardwareAccelerationPreferencesTest {
         assertEquals(0, countPreferenceReads(AutoStartManager.Platform.OTHER, linuxWayland = false))
     }
 
+    @Test
+    fun `hardware acceleration toggle shows on windows`() {
+        assertTrue(showHardwareAccelerationToggle(AutoStartManager.Platform.WINDOWS))
+    }
+
+    @Test
+    fun `hardware acceleration toggle hides on linux`() {
+        assertFalse(showHardwareAccelerationToggle(AutoStartManager.Platform.LINUX))
+    }
+
+    @Test
+    fun `hardware acceleration toggle hides on macos`() {
+        assertFalse(showHardwareAccelerationToggle(AutoStartManager.Platform.MACOS))
+    }
+
+    @Test
+    fun `hardware acceleration toggle hides on other platform`() {
+        assertFalse(showHardwareAccelerationToggle(AutoStartManager.Platform.OTHER))
+    }
+
     private fun countPreferenceReads(platform: AutoStartManager.Platform, linuxWayland: Boolean): Int {
         var reads = 0
         skikoRenderApiFor(platform, linuxWayland) {

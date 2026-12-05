@@ -35,3 +35,8 @@ internal fun skikoRenderApiFor(
         else -> null
     }
 }
+
+/** Interruptor da aba Aparência: só no Windows, a única plataforma em que a preferência vale. */
+internal fun showHardwareAccelerationToggle(platform: AutoStartManager.Platform): Boolean {
+    return platform == AutoStartManager.Platform.WINDOWS
+}

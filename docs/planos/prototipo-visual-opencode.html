@@ -2626,12 +2626,13 @@ embaixo, com o máximo dela. "pp" virou "%".</p>
         <div class="row"><span class="v sm">Opacidade da janela</span><span class="sp"></span><span class="v sm">92%</span><div class="track" style="width:150px"><i style="width:92%"></i></div></div>
         <div class="row"><span class="v sm">Tamanho da interface</span><span class="sp"></span><span class="v sm">100%</span><div class="track" style="width:150px"><i style="width:29%"></i></div><!-- padrão = escala do sistema (#477) --></div>
         <div class="row"><div class="stack" style="gap:0;flex:1"><span class="v sm">Reduzir animações</span><span style="font-family:var(--sans);font-size:var(--t12);color:var(--muted)">Troca telas, barras e menus de uma vez, sem transição, e desliga o que gira ou pulsa para indicar sessão ativa.</span></div><span class="sw"></span></div>
+        <div class="row"><div class="stack" style="gap:0;flex:1"><span class="v sm">Aceleração por hardware</span><span style="font-family:var(--sans);font-size:var(--t12);color:var(--muted)">Usa a placa de vídeo para desenhar as janelas. Desligada, o processador desenha e a barra HUD abre sem engasgar desde a primeira vez. Vale depois de reiniciar o Usage Monitor.</span></div><span class="sw"></span></div><!-- só Windows; nasce desligada (#731) -->
       </div></div>
     </div>
   </div>
 </div>
 
-<p class="note"><b>Aparência e Sistema no lugar de Geral (issue #399, direção X1).</b> A aba Geral juntava dez controles, e as 26 paletas empurravam Sistema e Diagnóstico para fora da primeira tela. Aparência é o que a janela mostra (tema, idioma, opacidade, tamanho, animações); Sistema é o que o app faz fora dela (inicialização, bandeja, atualizações, diagnóstico). Os dois valores entraram em <code>SettingsTab</code> por exceção aprovada à regra do enum: ele não é persistido. A aba abre com a <b>prévia da barra HUD</b> (X10): o próprio notch, fechado e sem gesto, com as contas da última leitura; tema e tamanho vêm da janela, a opacidade é aplicada na prévia.</p>
+<p class="note"><b>Aparência e Sistema no lugar de Geral (issue #399, direção X1).</b> A aba Geral juntava dez controles, e as 26 paletas empurravam Sistema e Diagnóstico para fora da primeira tela. Aparência é o que a janela mostra (tema, idioma, opacidade, tamanho, animações e, só no Windows, a aceleração por hardware — nasce desligada pela medição da #731 e vale depois de reiniciar); Sistema é o que o app faz fora dela (inicialização, bandeja, atualizações, diagnóstico). Os dois valores entraram em <code>SettingsTab</code> por exceção aprovada à regra do enum: ele não é persistido. A aba abre com a <b>prévia da barra HUD</b> (X10): o próprio notch, fechado e sem gesto, com as contas da última leitura; tema e tamanho vêm da janela, a opacidade é aplicada na prévia.</p>
 
 <div class="win">
   <div class="titlebar"><span class="t">Configurações › Sistema</span><span class="wbtn">×</span></div>

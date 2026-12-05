@@ -15,6 +15,7 @@ import com.usagemonitor.domain.entity.AppUpdateReceipt
 import com.usagemonitor.domain.entity.AppUpdateReceiptStatus
 import com.usagemonitor.domain.repository.AppUpdateSupport
 import com.usagemonitor.domain.repository.UPDATE_FEED_URL_ENV_VAR
+import com.usagemonitor.presentation.ui.localized
 
 /**
  * [available] falso: o processo roda com `--user-data-dir` (issue #419). A
@@ -77,6 +78,36 @@ fun ReducedMotionToggle(
             checked = enabled,
             onCheckedChange = { onToggle(it) },
             modifier = Modifier.testTag(REDUCED_MOTION_SWITCH_TEST_TAG)
+        )
+    }
+}
+
+/**
+ * "Aceleração por hardware": só aparece no Windows (`showHardwareAccelerationToggle`).
+ * Vale depois de reiniciar, porque o Skiko lê `skiko.renderApi` uma vez, no arranque.
+ */
+@Composable
+fun HardwareAccelerationToggle(
+    enabled: Boolean,
+    language: AppLanguage = AppLanguage.PT,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    showDivider: Boolean = true
+) {
+    SettingsOptionRow(
+        label = localized(language, "Aceleração por hardware", "Hardware acceleration"),
+        description = localized(
+            language,
+            "Usa a placa de vídeo para desenhar as janelas. Desligada, o processador desenha e a barra HUD abre sem engasgar desde a primeira vez. Vale depois de reiniciar o Usage Monitor.",
+            "Uses the graphics card to draw the windows. Turned off, the processor draws and the HUD bar opens smoothly from the first time. Applies after restarting Usage Monitor."
+        ),
+        showDivider = showDivider,
+        modifier = modifier
+    ) {
+        AppSwitch(
+            checked = enabled,
+            onCheckedChange = { onToggle(it) },
+            modifier = Modifier.testTag(HARDWARE_ACCELERATION_SWITCH_TEST_TAG)
         )
     }
 }
