@@ -41,6 +41,7 @@ Estender a chave "Aceleração por hardware" (#731, só Windows) ao Linux X11 e 
 | Atividade | Comando | Resultado |
 |---|---|---|
 | A01 | sem harness de teste (plano) | fatos medidos pelos comandos citados acima |
+| A02 | `gradlew.bat desktopTest --tests "com.usagemonitor.HardwareAccelerationPreferencesTest" --tests "*SettingsDialogContentTest*" --tests "*ArchitectureRulesTest*"` | vermelho na asserção: `HardwareAccelerationPreferencesTest.kt:86` e `:101` `expected:<SOFTWARE> but was:<null>` (Linux X11, macOS desligada); `:136` e `:141` `expected:<1> but was:<0>` (leitura da preferência no Linux X11 e macOS); `:156` e `:161` `Expected value to be true.` (chave no macOS e no Linux X11). Verde (XML 2026-12-05T17:22Z): `HardwareAccelerationPreferencesTest` 24/0, `SettingsDialogContentTest` 22/0, `ArchitectureRulesTest` 41/0, `CancellationArchitectureRulesTest` 13/0, `ProseArchitectureRulesTest` 23/0. Docs sem harness no mesmo commit: `compose-implementation.md`, `Settings.jsx`, protótipo (comentário do painel Janela), `hud-notch.md`; texto visível inalterado, sem cena nova |
 
 ## Problemas em aberto e riscos
 

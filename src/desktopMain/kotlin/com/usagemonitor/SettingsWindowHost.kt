@@ -96,7 +96,7 @@ internal fun SettingsWindowHost(
             reducedMotion = shell.reducedMotion,
             onReducedMotionChange = actions::changeReducedMotion,
             hardwareAcceleration = shell.hardwareAcceleration,
-            showHardwareAcceleration = showHardwareAccelerationToggle(AutoStartManager.currentPlatform()),
+            showHardwareAcceleration = showHardwareAccelerationToggle(AutoStartManager.currentPlatform(), isLinuxWayland()),
             onHardwareAccelerationChange = actions::changeHardwareAcceleration,
             trayUsageRing = shell.trayUsageRing,
             onTrayUsageRingChange = actions::changeTrayUsageRing,

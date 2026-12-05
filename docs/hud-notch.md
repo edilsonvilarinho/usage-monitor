@@ -752,9 +752,10 @@ GPU, não JIT. Medições no plano `docs/planos/hud-aquecimento-gpu-627-execucao
   apareceu aberta por inteiro, visível, nos ciclos. Usabilidade recusada pelo dono do produto; código revertido.
 - **Não repetir sem conferir a tela.** A validação mediu só a cadência dos quadros. Aquecimento futuro precisa provar,
   por captura de tela no app empacotado, que nada aparece. Por que o alfa 0,01 não valeu não foi investigado.
-- **Renderizador por preferência (#731).** "Aceleração por hardware" (Configurações → Aparência, só Windows) nasce
-  desligada: `skiko.renderApi=SOFTWARE_FAST` no arranque. Medição repetida (3× por célula) em
-  `docs/planos/aceleracao-hardware-731-execucao.md`; ligá-la volta ao Direct3D depois de reiniciar.
+- **Renderizador por preferência (#731, #735).** "Aceleração por hardware" (Configurações → Aparência) nasce
+  desligada: `skiko.renderApi=SOFTWARE_FAST` no Windows (medição repetida, 3× por célula, em
+  `docs/planos/aceleracao-hardware-731-execucao.md`) e `SOFTWARE` no Linux X11 e no macOS (#735, sem medição); some no
+  Wayland, que já força `SOFTWARE`. Ligá-la volta ao renderizador nativo depois de reiniciar.
 
 ## Fora do alcance dos testes
 

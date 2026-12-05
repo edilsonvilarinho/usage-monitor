@@ -83,7 +83,7 @@ fun ReducedMotionToggle(
 }
 
 /**
- * "Aceleração por hardware": só aparece no Windows (`showHardwareAccelerationToggle`).
+ * "Aceleração por hardware": some só no Wayland (`showHardwareAccelerationToggle`).
  * Vale depois de reiniciar, porque o Skiko lê `skiko.renderApi` uma vez, no arranque.
  */
 @Composable
