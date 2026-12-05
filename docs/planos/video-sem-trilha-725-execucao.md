@@ -36,6 +36,7 @@ a voz, ainda normalizada a −14 LUFS.
 |---|---|---|
 | A01 | `gh issue create` | #725 |
 | A02 | vermelho: `node --test …/scripts/test/mix.test.mjs` | `actual: [ '/tmp/silent.mp4', '/tmp/a.wav', undefined ], expected: [ '/tmp/silent.mp4', '/tmp/a.wav' ]`; verde: skill 125/125; `grep -in music make-video.mjs mix.mjs` vazio; mixagem real com 2 falas sintéticas: −13,5 LUFS, pico −8,0 dBFS, faixas video+audio |
+| A03 | `grep -n -i "trilha\|music" SKILL.md` | linha "Sem trilha" no vídeo de release; seções do tour (trilha própria) intactas (sem teste: texto) |
 
 ## Problemas em aberto e riscos
 
