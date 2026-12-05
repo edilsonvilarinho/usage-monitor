@@ -98,6 +98,10 @@ internal class SettingsActions(
         shell.changeReducedMotion(enabled)
     }
 
+    fun changeHardwareAcceleration(enabled: Boolean) {
+        shell.changeHardwareAcceleration(enabled)
+    }
+
     fun changeTrayUsageRing(enabled: Boolean) {
         shell.changeTrayUsageRing(enabled)
     }

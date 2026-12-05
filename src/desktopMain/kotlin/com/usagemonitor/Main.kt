@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.toPainter
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.application
+import com.russhwolf.settings.PreferencesSettings
 import com.usagemonitor.data.AppDataDirectory
 import com.usagemonitor.data.diagnostics.AppLogFile
 import com.usagemonitor.data.diagnostics.LocalBreadcrumbRecorder
@@ -35,6 +36,7 @@ import com.usagemonitor.terminal.TerminalConsole
 import com.usagemonitor.terminal.TerminalReader
 import com.usagemonitor.terminal.quietPreferencesLog
 import java.io.File
+import java.util.prefs.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -127,16 +129,17 @@ fun main(args: Array<String>) {
     }
     // Antes de qualquer arquivo aberto: a raiz de dados só pode ser trocada uma vez (#419).
     val dataRoot = configureDataRoot(launch.userDataDir)
-    // Fix tela preta no Wayland com GPU NVIDIA (issue #421): o Skiko lê a
-    // property ANTES da primeira inicialização, então ela tem de valer aqui, no
-    // arranque, e não na composição. Cobre quem executa o binário direto, sem o
-    // launcher estável. WAYLAND_DISPLAY="" e GDK_BACKEND=x11 -- o resto do
-    // workaround validado -- são variáveis de ambiente lidas por código nativo
-    // (AWT/GTK), sem equivalente Java: elas entram pelo launcher estável
-    // (`install-usage-monitor.sh`), que é o caminho do update e do menu.
-    val softwareRenderingFallback = isLinuxWayland()
-    if (softwareRenderingFallback) {
-        System.setProperty("skiko.renderApi", "SOFTWARE")
+    // Fix tela preta no Wayland com GPU NVIDIA (issue #421) e Windows sem aceleração: o Skiko lê
+    // `skiko.renderApi` ANTES da primeira inicialização, então a property vale aqui, no arranque.
+    // WAYLAND_DISPLAY="" e GDK_BACKEND=x11 são variáveis de ambiente: entram pelo launcher estável.
+    val linuxWayland = isLinuxWayland()
+    val renderApi = skikoRenderApiFor(AutoStartManager.currentPlatform(), linuxWayland) {
+        readPersistedHardwareAcceleration(
+            PreferencesSettings(Preferences.userRoot().node(AppDataDirectory.preferencesNodeName))
+        )
+    }
+    if (renderApi != null) {
+        System.setProperty("skiko.renderApi", renderApi)
     }
     for (option in launch.unknownOptions) {
         System.err.println(unknownOptionWarning(option))
@@ -163,8 +166,11 @@ fun main(args: Array<String>) {
     val appLog = AppLogFile()
     // Rastro do fallback da issue #421: sem ele, a execução direta do binário em
     // Wayland renderiza por CPU sem deixar nada no log para diagnosticar.
-    if (softwareRenderingFallback) {
+    if (linuxWayland) {
         appLog.info("skiko-render", "Wayland detectado; renderização por software forçada")
+    }
+    if (renderApi != null) {
+        appLog.info("skiko-render", "skiko.renderApi=$renderApi")
     }
     // O exe GUI do Windows não tem console: o aviso acima só chega ao usuário por aqui.
     for (option in launch.unknownOptions) {

@@ -45,4 +45,20 @@ class HudExpansionProbeStatsTest {
         assertEquals(12.0, stats.p95Ms, 1e-9)
         assertEquals(0, stats.framesOver33Ms)
     }
+
+    @Test
+    fun `fracao de cpu e cpu dividido por parede vezes nucleos`() {
+        // 2 s de CPU em 1 s de parede com 4 núcleos: 2 / (1 * 4) = 0,5 do tempo total de núcleos.
+        assertEquals(0.5, processCpuFraction(cpuNanos = 2_000_000_000L, wallNanos = 1_000_000_000L, processors = 4), 1e-9)
+    }
+
+    @Test
+    fun `parede zero devolve zero sem dividir`() {
+        assertEquals(0.0, processCpuFraction(cpuNanos = 1_000L, wallNanos = 0L, processors = 4), 1e-9)
+    }
+
+    @Test
+    fun `zero nucleos devolve zero sem dividir`() {
+        assertEquals(0.0, processCpuFraction(cpuNanos = 1_000L, wallNanos = 1_000_000_000L, processors = 0), 1e-9)
+    }
 }

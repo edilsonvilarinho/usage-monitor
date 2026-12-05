@@ -80,6 +80,9 @@ export function Settings() {
               </span>
               <AppSwitch checked={false} label="Reduzir animações"
                 hint="Troca telas, barras e menus de uma vez, sem transição, e desliga o que gira ou pulsa para indicar sessão ativa." />
+              {/* Issue #731: só no Windows; nasce desligada; a troca vale depois de reiniciar. */}
+              <AppSwitch checked={false} label="Aceleração por hardware"
+                hint="Usa a placa de vídeo para desenhar as janelas. Desligada, o processador desenha e a barra HUD abre sem engasgar desde a primeira vez. Vale depois de reiniciar o Usage Monitor." />
             </React.Fragment>
           ) : null}
 
