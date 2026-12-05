@@ -27,10 +27,10 @@ test('formato: pcm so para google/*-tts, mp3 nos demais', () => {
     assert.equal(speechFormat('google/gemini-3.1-flash-image'), 'mp3')
 })
 
-test('fala: POST em /audio/speech com Bearer e corpo {model,input,voice,response_format}', async () => {
+test('fala: POST em /audio/speech com Bearer e corpo {model,input,voice,response_format,provider}', async () => {
     const audio = Buffer.from('ID3-fake-mp3')
     const { fn, calls } = fakeFetch(200, audio, 'audio/mpeg')
-    const result = await synthesizeSpeech({ text: 'Usage Monitor 42.', fetch: fn, apiKey: KEY })
+    const result = await synthesizeSpeech({ text: 'Usage Monitor 42.', language: 'pt', fetch: fn, apiKey: KEY })
     assert.equal(calls.length, 1)
     assert.equal(calls[0].url, 'https://openrouter.ai/api/v1/audio/speech')
     assert.equal(calls[0].init.method, 'POST')
@@ -40,9 +40,32 @@ test('fala: POST em /audio/speech com Bearer e corpo {model,input,voice,response
         input: 'Usage Monitor 42.',
         voice: 'george',
         response_format: 'mp3',
+        provider: { options: { elevenlabs: { language_code: 'pt' } } },
     })
     assert.equal(result.format, 'mp3')
     assert.deepEqual(Buffer.from(result.bytes), audio)
+})
+
+test('fala: eleven-v4 leva provider.options.elevenlabs.language_code com o idioma da fala (pt e en)', async () => {
+    for (const language of ['pt', 'en']) {
+        const { fn, calls } = fakeFetch(200, Buffer.from('ID3-fake-mp3'), 'audio/mpeg')
+        await synthesizeSpeech({ text: 'oi', language, fetch: fn, apiKey: KEY })
+        assert.equal(JSON.parse(calls[0].init.body).provider.options.elevenlabs.language_code, language)
+    }
+})
+
+test('fala: modelo que nao e elevenlabs nao recebe o campo provider', async () => {
+    const { fn, calls } = fakeFetch(200, Buffer.from([1, 2, 3, 4]), 'audio/pcm')
+    await synthesizeSpeech({
+        text: 'oi', model: 'google/gemini-2.5-flash-tts', voice: 'Kore', language: 'pt', fetch: fn, apiKey: KEY,
+    })
+    assert.equal('provider' in JSON.parse(calls[0].init.body), false)
+})
+
+test('fala: eleven-v4 sem idioma lanca erro, sem chamar a rede', async () => {
+    const { fn, calls } = fakeFetch(200, Buffer.from('x'))
+    await assert.rejects(() => synthesizeSpeech({ text: 'oi', fetch: fn, apiKey: KEY }), /idioma/)
+    assert.equal(calls.length, 0)
 })
 
 test('fala: google/*-tts pede pcm e devolve pcm', async () => {

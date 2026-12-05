@@ -33,12 +33,17 @@ const project = {
     ],
 }
 
-test('assinatura muda com modelo, voz ou texto e fica igual com os mesmos dados', () => {
-    const base = { model: 'm', voice: 'v', text: 't' }
+test('assinatura muda com modelo, voz, texto ou idioma e fica igual com os mesmos dados', () => {
+    const base = { model: 'm', voice: 'v', text: 't', language: 'pt' }
     assert.equal(speechSignature(base), speechSignature({ ...base }))
-    for (const change of [{ model: 'x' }, { voice: 'x' }, { text: 'x' }]) {
+    for (const change of [{ model: 'x' }, { voice: 'x' }, { text: 'x' }, { language: 'en' }]) {
         assert.notEqual(speechSignature(base), speechSignature({ ...base, ...change }))
     }
+})
+
+test('assinatura difere so pelo idioma quando o texto e a voz sao iguais', () => {
+    const base = { model: 'elevenlabs/eleven-v4', voice: 'george', text: 'Usage Monitor 42.' }
+    assert.notEqual(speechSignature({ ...base, language: 'pt' }), speechSignature({ ...base, language: 'en' }))
 })
 
 test('plano de voz: padrao do openrouter sem bloco voice; sobrescrito pelo roteiro', () => {
@@ -80,6 +85,28 @@ test('speakScenes: uma chamada por cena e idioma, durations.json no formato do s
     assert.deepEqual(JSON.parse(readFileSync(join(dir, 'durations.json'), 'utf8')), durations)
     assert.ok(existsSync(join(dir, 'pt', 'title.wav')))
     assert.ok(existsSync(join(dir, 'en', 'status.sig')))
+})
+
+test('speakScenes: cada fala leva o idioma dela ao pedido e a assinatura', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'speak-test-'))
+    const calls = []
+    const synthesize = async (args) => {
+        calls.push(args)
+        return { bytes: Buffer.from(args.text), format: 'mp3' }
+    }
+    const convert = ({ bytes, target }) => writeFileSync(target, makeWav(bytes.length / 10))
+    await speakScenes({ project, outDir: dir, synthesize, convert })
+    const sayCall = calls.find((call) => call.text === 'Usage Monitor, quarenta e dois.')
+    assert.equal(sayCall.language, 'pt')
+    assert.equal(calls.find((call) => call.text === 'Every quota in one command.').language, 'en')
+    assert.equal(
+        readFileSync(join(dir, 'pt', 'title.sig'), 'utf8'),
+        speechSignature({ model: 'elevenlabs/eleven-v4', voice: 'george', text: 'Usage Monitor, quarenta e dois.', language: 'pt' }),
+    )
+    assert.equal(
+        readFileSync(join(dir, 'en', 'status.sig'), 'utf8'),
+        speechSignature({ model: 'elevenlabs/eleven-v4', voice: 'george', text: 'Every quota in one command.', language: 'en' }),
+    )
 })
 
 test('cache: segunda execucao nao chama a API; so a cena com texto novo e sintetizada de novo', async () => {

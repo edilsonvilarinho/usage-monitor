@@ -39,6 +39,7 @@ idioma está.
 | ID | Comando | Resultado |
 |---|---|---|
 | A01 | `gh issue create` | #727 |
+| A02 | vermelho: `node --test …/scripts/test/{openrouter,speak}.test.mjs` | 6 falhas de asserção ("eleven-v4 leva language_code com o idioma (pt e en)": `undefined`; "assinatura difere só pelo idioma": `Expected actual to be strictly unequal`; speakScenes sem idioma); verde: skill 130/130. Sem chamada real pela skill (adiada pelo dono); o corpo é o da amostra 2 aprovada (`george` + `language_code: pt`, HTTP 200) |
 
 ## Problemas em aberto e riscos
 
