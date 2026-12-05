@@ -6,7 +6,8 @@
 <!--
   Renderizador do vídeo de lançamento, 1080×1920. renderFrame(t) é pura: o mesmo t desenha
   sempre o mesmo quadro, e o render.mjs captura um quadro por vez. Nada aqui usa relógio,
-  requestAnimationFrame ou transição CSS — tudo sai de t.
+  requestAnimationFrame ou transição CSS — tudo sai de t. A promessa de renderFrame(t) só resolve com a imagem
+  do quadro da vez decodificada; a cena de quadros usa um pool pequeno de <img>, nunca uma imagem por quadro.
   Cores, raios e fontes: docs/design-system/tokens/ (colors.css, terminal.css, shape.css).
 -->
 <style>
@@ -279,6 +280,12 @@ function kickerHtml(scene) {
   return `<div class="kicker">${tag}${escape(pick(scene.kicker))}</div>`
 }
 
+// Cena de quadros (sequence): o pool tem FRAME_POOL <img> fixos, nunca uma imagem por quadro. Um deles é o visível
+// (o último quadro carregado); os outros guardam a janela da vez (o quadro da vez e os FRAME_AHEAD seguintes).
+// Assim o quadro antigo segue na tela enquanto o novo não carrega.
+const FRAME_AHEAD = 2
+const FRAME_POOL = FRAME_AHEAD + 2
+
 function buildScene(scene) {
   const element = document.createElement('div')
   element.className = scene.kind === 'screen' ? 'scene screen' : 'scene'
@@ -292,9 +299,9 @@ function buildScene(scene) {
   } else {
     let visual = ''
     if (scene.kind === 'screen') {
-      // Com sequence (cena de quadros), todos os quadros são carregados no setup e só o da vez fica visível.
+      // Com sequence (cena de quadros), só o pool de FRAME_POOL <img> começa carregado no setup; assignFrames troca o src conforme a vez.
       const shots = scene.sequence
-        ? scene.sequence.map((frame) => `<img src="${escape(frame.src)}">`).join('')
+        ? scene.sequence.slice(0, FRAME_POOL).map((frame, index) => `<img src="${escape(frame.src)}" data-frame="${index}">`).join('')
         : `<img src="${escape(pick(scene.image))}">`
       const focus = scene.focus ? '<div class="focus"></div>' : ''
       // Tamanho e posição saem de placeCapture (depois das fontes): ela mede o título e a legenda na página.
@@ -530,7 +537,31 @@ function setStyle(element, { opacity, offset = 0, transform = '', blur = 0, radi
   element.style.filter = blur > 0 ? `blur(${blur.toFixed(2)}px)` : 'none'
 }
 
-function renderScene(node, index, t, transition) {
+// Põe no pool os quadros da vez e os FRAME_AHEAD seguintes, em <img> livres: nunca mexe no visível (keep).
+// Devolve a posição do <img> do quadro da vez.
+function assignFrames(imgs, sequence, shown, keep) {
+  const last = Math.min(shown + FRAME_AHEAD, sequence.length - 1)
+  const wanted = []
+  for (let index = shown; index <= last; index += 1) wanted.push(index)
+  const holds = (index) => imgs.findIndex((img) => img.dataset.frame === String(index))
+  for (const index of wanted) {
+    if (holds(index) !== -1) continue
+    const free = imgs.findIndex((img, position) => position !== keep && !wanted.includes(Number(img.dataset.frame)))
+    imgs[free].dataset.frame = String(index)
+    imgs[free].src = sequence[index].src
+  }
+  return holds(shown)
+}
+
+// Deixa visível só a posição `slot` do pool e guarda-a como a visível.
+function showSlot(parts, slot) {
+  parts.visibleSlot = slot
+  parts.imgs.forEach((img, position) => {
+    img.style.visibility = position === slot ? 'visible' : 'hidden'
+  })
+}
+
+function renderScene(node, index, t, transition, pending) {
   const timing = video.timeline.scenes[index]
   const last = index === video.timeline.scenes.length - 1
   const leaving = transition?.from === index
@@ -572,9 +603,19 @@ function renderScene(node, index, t, transition) {
     const ox = (width - rl * k) / 2
     const oy = (height - ra * k) / 2
     const shown = scene.sequence ? frameIndexAt(scene.sequence, local, scene.loop) : 0
-    node.parts.imgs.forEach((img, position) => {
+    if (scene.sequence) {
+      // O quadro da vez só aparece depois de decodificado; até lá, continua visível o último quadro carregado.
+      const target = assignFrames(node.parts.imgs, scene.sequence, shown, node.parts.visibleSlot)
+      const img = node.parts.imgs[target]
+      if (img.complete && img.naturalWidth > 0) showSlot(node.parts, target)
+      else {
+        pending.push(img.decode().then(() => {
+          if (img.dataset.frame === String(shown)) showSlot(node.parts, target)
+        }))
+      }
+    } else showSlot(node.parts, 0)
+    node.parts.imgs.forEach((img) => {
       img.style.transform = `translate(${ox}px, ${oy}px) scale(${k}) translate(${-rx}px, ${-ry}px)`
-      img.style.visibility = position === shown ? 'visible' : 'hidden'
     })
     if (node.parts.focus) {
       const [fx, fy, fl, fa] = scene.focus
@@ -615,8 +656,9 @@ function renderFrame(t) {
   const transition = transitionAt(video.timeline, t)
   drawStars(t, transition ? transitionPhases(transition.progress).streak : 0)
   let current = 0
+  const pending = []
   nodes.forEach((node, index) => {
-    if (renderScene(node, index, t, transition)) current = index
+    if (renderScene(node, index, t, transition, pending)) current = index
   })
   drawHole(transition, t, video.scenes[0].kind === 'title' ? video.timeline.scenes[0].end : Infinity)
   const kind = video.scenes[current].kind
@@ -638,6 +680,7 @@ function renderFrame(t) {
   } else {
     box.parentElement.style.opacity = '0'
   }
+  return Promise.all(pending).then(() => undefined)
 }
 
 // Medidas da página (com as fontes carregadas): a legenda de duas linhas é o pior caso, então a zona da captura não muda por cena.

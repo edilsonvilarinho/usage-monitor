@@ -68,12 +68,12 @@ for (const [key, source] of Object.entries(project.sources ?? {})) {
     const target = join(stage, key)
     mkdirSync(target, { recursive: true })
     if (source.gif) {
-        execFileSync('ffmpeg', ['-v', 'error', '-i', join(root, source.gif), '-fps_mode', 'passthrough', join(target, '%03d.png')])
+        execFileSync('ffmpeg', ['-v', 'error', '-i', join(root, source.gif), '-fps_mode', 'passthrough', join(target, '%04d.png')])
     } else {
         for (const file of source.files) copyFileSync(join(root, file), join(target, basename(file)))
     }
 }
-// Cena screen com "frames": demo de cada idioma (build/video-media/{lang}/<demo>) vai para o palco como <chave>/<lang>/NNN.png.
+// Cena screen com "frames": demo de cada idioma (build/video-media/{lang}/<demo>) vai para o palco como <chave>/<lang>/NNNN.png.
 const sequences = copyFrameSequences({ root, stage, sources: project.sources })
 
 // Voz: a duração medida de cada fala decide a linha do tempo; com --estimate, a estimativa (sem API).

@@ -124,6 +124,7 @@ no setup: mantém só o quadro da vez e alguns adiante; `renderFrame(t)` espera 
 | A05 | vermelho: `node --test …/scripts/test/*.test.mjs` com hole/mix/estimate/music novos | falhas de asserção (`expected /function holdSize\(|corner/`); verde: 116/116; `SKILL.md` sem "espiral" (grep vazio) |
 | A05 (correção) | `make-video.mjs v42.4.2 --preview --estimate` sem chave | antes: ENOENT em `build/release-video/v42.4.2/timeline.json` e `-pattern_type glob` recusado pelo ffmpeg do Windows; depois: 141,6 s, `sheet.jpg` com 8 quadros (sem teste: execução real) |
 | A08 | vermelho: `desktopTest --tests "*SceneRecorder*"` | `SceneRecorderCadenceTest.kt:28` `expected [17, 16, 17, 17, 16, 17]` e asserções de hold/steps/fluxo; `holdFrameAt` em `:125`, `:146`, `:170`; falha de escrita `:190` (fixture com diretório vazio não falhava: `ImageIO` o sobrescreve; corrigido para diretório não vazio); verde: `desktopTest --tests "*VideoDemos*" --tests "*SceneRecorder*" --tests "*FrameSequence*" --tests "*HelpMedia*" --tests "*ArchitectureRulesTest*"` 117 testes, 0 falhas (test-runner) |
+| A09 | vermelho: `node --test …/scripts/test/*.test.mjs` | "após setup: 1000 <img> para 1000 quadros (máximo 4)", "renderFrame(t) devolve promessa (then)", "capture espera page.evaluate(renderFrame) com await", "make-video.mjs ainda tem %03d", "o <img> visível (quadro 312) está vazio: ainda não carregou"; verde: 121/121 (test-runner) |
 
 ## Problemas em aberto e riscos
 
