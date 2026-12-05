@@ -137,6 +137,8 @@ qualquer uma sai ≠ 0. `SKILL.md`, passo 3, passa a mandar gravar por ele.
 | A10 | `generateVideoMedia` (video-hud-agents pt) e JVMs paralelas para as outras 9 | 10 demos a 60 fps, `max delay` 17 ms em todas; luas 1188 quadros/19,8 s, minimizada 1392/23,2 s, flutuante 1146/19,1 s, CLI 1650/27,5 s; quadros 30→31 PSNR 51 dB e 30→90 37,8 dB (animação viva na pausa); 12 escritores de PNG: 544 s contra 562 s com 2 (gargalo é o render; revertido); `SKILL.md` com a regra (sem teste: texto) |
 | A11 | vermelho: `node --test …/scripts/test/*.test.mjs` | `actual: [], expected: [ { lang: 'pt', topic: 'video-a' }…]`, `actual: 0, expected: 8` (concorrência), `actual: 0, expected: 2` (pico); verde: 127/127; real: `record-demos.mjs --lang pt --topic video-tui-subagents` → `exit 0 em 2.2 s`; 8 JVMs paralelas: 1968 s contra ~2 h em série |
 | A05 (trilha) | render real `make-video.mjs v42.4.2` | antes: `audio.py` sai com "harmonia nao muda entre os beats 5 e 6" (8 cenas: E7(9) seguido do clímax E maj7(9), mesmas classes de altura); vermelho: `music.test.mjs` `actual: [], expected: [ 4 ]`; verde: `node --test` 130/130; `renderMusic` com a linha do tempo real: 135,91 s, 8 beats |
+| A06 | `make-video.mjs v42.4.2 --preview --estimate` e MP4 mudo do renderizador real; `checkSocial` | 136,0 s estimados, 8 cenas; MP4 mudo PT 1080×1920 60 fps em 892 s, 300/300 quadros distintos em 5 s; `checkSocial` sem erros; aprovado pelo dono em 2026-12-04 |
+| A07 | `make-video.mjs v42.4.2` com a chave por variável; `ffprobe`; `ebur128` | voz real recusou 2 falas EN (15,5/s e 15,1/s), pontuadas; 135,9 s PT/EN, h264 1080×1920 60/1 + aac 48 kHz, −14,9 LUFS, pico −1,4/−1,5 dBFS; render em 1 756 s; nenhum `sk-or-` nas saídas; arquivo da chave apagado |
 
 ## Problemas em aberto e riscos
 

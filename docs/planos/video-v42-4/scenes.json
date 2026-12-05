@@ -1,0 +1,489 @@
+{
+  "version": "v42.4.2",
+  "label": "42.4.2",
+  "voice": {
+    "model": "elevenlabs/eleven-v4",
+    "voice": {
+      "en": "george",
+      "pt": "george"
+    }
+  },
+  "sources": {
+    "agents": {
+      "frames": "build/video-media/{lang}/video-hud-agents"
+    },
+    "minimized": {
+      "frames": "build/video-media/{lang}/video-hud-agents-minimized"
+    },
+    "floating": {
+      "frames": "build/video-media/{lang}/video-hud-agents-floating"
+    },
+    "cli": {
+      "frames": "build/video-media/{lang}/video-cli-subagents"
+    },
+    "tui": {
+      "frames": "build/video-media/{lang}/video-tui-subagents"
+    }
+  },
+  "scenes": [
+    {
+      "id": "title",
+      "kind": "title",
+      "headline": {
+        "en": "Your agents, in orbit",
+        "pt": "Seus agentes, em órbita"
+      },
+      "lines": {
+        "en": {
+          "text": "Usage Monitor 42.4.2. Watch your subagents at work.",
+          "say": "Usage Monitor forty-two point four point two. Watch your subagents at work."
+        },
+        "pt": {
+          "text": "Usage Monitor 42.4.2. Veja seus subagentes trabalhando.",
+          "say": "Usage Monitor quarenta e dois ponto quatro ponto dois. Veja seus subagentes trabalhando."
+        }
+      }
+    },
+    {
+      "id": "agents",
+      "kind": "screen",
+      "frames": "agents",
+      "surface": "hud",
+      "tag": "#710",
+      "kicker": {
+        "en": "hud",
+        "pt": "hud"
+      },
+      "headline": {
+        "en": "One moon per agent",
+        "pt": "Uma lua por agente"
+      },
+      "crop": [
+        180,
+        140,
+        2500,
+        2070
+      ],
+      "focus": [
+        560,
+        190,
+        330,
+        330
+      ],
+      "focusAt": 0.4,
+      "focusFor": 7,
+      "lines": {
+        "en": [
+          {
+            "at": 0,
+            "text": "Each running subagent becomes a moon... on its account ring."
+          },
+          {
+            "at": 5,
+            "text": "Three agents, three moons."
+          },
+          {
+            "at": 11.8,
+            "text": "Open the account: it lists every agent in parallel."
+          },
+          {
+            "at": 14.3,
+            "text": "When one finishes, its moon goes away."
+          }
+        ],
+        "pt": [
+          {
+            "at": 0,
+            "text": "Cada subagente rodando vira uma lua no anel da conta."
+          },
+          {
+            "at": 5,
+            "text": "Três agentes, três luas."
+          },
+          {
+            "at": 11.8,
+            "text": "Abra a conta: ela lista os agentes em paralelo."
+          },
+          {
+            "at": 14.3,
+            "text": "Quando um termina, a lua dele some."
+          }
+        ]
+      }
+    },
+    {
+      "id": "minimized",
+      "kind": "screen",
+      "frames": "minimized",
+      "surface": "hud",
+      "tag": "#714",
+      "kicker": {
+        "en": "black hole",
+        "pt": "buraco negro"
+      },
+      "headline": {
+        "en": "Minimized, still counted",
+        "pt": "Minimizada, ainda contada"
+      },
+      "crop": [
+        180,
+        120,
+        2530,
+        2070
+      ],
+      "focus": [
+        1980,
+        220,
+        280,
+        260
+      ],
+      "focusAt": 7,
+      "lines": {
+        "en": [
+          {
+            "at": 0,
+            "text": "Minimize an account that has agents running."
+          },
+          {
+            "at": 6.8,
+            "text": "In the black hole, its moon shows how many are working."
+          },
+          {
+            "at": 10.9,
+            "text": "Open the list. Then pick the account."
+          },
+          {
+            "at": 17.7,
+            "text": "The agents are all there."
+          }
+        ],
+        "pt": [
+          {
+            "at": 0,
+            "text": "Minimize uma conta com agentes rodando."
+          },
+          {
+            "at": 6.8,
+            "text": "No buraco negro, a lua mostra quantos estão trabalhando."
+          },
+          {
+            "at": 10.9,
+            "text": "Abra a lista e escolha a conta."
+          },
+          {
+            "at": 17.7,
+            "text": "Os agentes estão todos lá."
+          }
+        ]
+      }
+    },
+    {
+      "id": "floating",
+      "kind": "screen",
+      "frames": "floating",
+      "surface": "hud",
+      "tag": "#710",
+      "kicker": {
+        "en": "floating hud",
+        "pt": "hud flutuante"
+      },
+      "headline": {
+        "en": "Floating HUD too",
+        "pt": "Na HUD flutuante também"
+      },
+      "crop": [
+        200,
+        0,
+        1968,
+        2068
+      ],
+      "lines": {
+        "en": [
+          {
+            "at": 0,
+            "text": "The floating HUD rests as a black hole."
+          },
+          {
+            "at": 6.8,
+            "text": "Point at it: the moons are already on the rings."
+          },
+          {
+            "at": 13.6,
+            "text": "Open the account to see each agent."
+          }
+        ],
+        "pt": [
+          {
+            "at": 0,
+            "text": "A HUD flutuante descansa como um buraco negro."
+          },
+          {
+            "at": 6.8,
+            "text": "Aponte: as luas já estão nos anéis."
+          },
+          {
+            "at": 13.6,
+            "text": "Abra a conta para ver cada agente."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cli",
+      "kind": "screen",
+      "frames": "cli",
+      "tag": "#714",
+      "kicker": {
+        "en": "cli sessions",
+        "pt": "sessões cli"
+      },
+      "headline": {
+        "en": "Every agent, in detail",
+        "pt": "Cada agente, em detalhe"
+      },
+      "crop": [
+        0,
+        0,
+        4384,
+        3424
+      ],
+      "maxZoom": 1.8,
+      "camera": [
+        {
+          "at": 0,
+          "rect": [
+            0,
+            0,
+            4384,
+            3424
+          ]
+        },
+        {
+          "at": 2.5,
+          "rect": [
+            100,
+            700,
+            2440,
+            1906
+          ]
+        },
+        {
+          "at": 9.6,
+          "rect": [
+            100,
+            700,
+            2440,
+            1906
+          ]
+        },
+        {
+          "at": 11.2,
+          "rect": [
+            150,
+            1000,
+            2440,
+            1906
+          ]
+        },
+        {
+          "at": 12.8,
+          "rect": [
+            800,
+            1000,
+            2440,
+            1906
+          ]
+        },
+        {
+          "at": 19.6,
+          "rect": [
+            800,
+            1000,
+            2440,
+            1906
+          ]
+        },
+        {
+          "at": 21.1,
+          "rect": [
+            400,
+            1050,
+            2440,
+            1906
+          ]
+        }
+      ],
+      "lines": {
+        "en": [
+          {
+            "at": 0,
+            "text": "CLI sessions now count agents per session."
+          },
+          {
+            "at": 6.8,
+            "text": "Expand one to see its agent tree."
+          },
+          {
+            "at": 10.9,
+            "text": "The detail lists each agent: type, time and tokens."
+          },
+          {
+            "at": 17.7,
+            "text": "Sort by any column."
+          },
+          {
+            "at": 24.5,
+            "text": "And choose how many per page."
+          }
+        ],
+        "pt": [
+          {
+            "at": 0,
+            "text": "As sessões CLI agora contam os agentes de cada sessão."
+          },
+          {
+            "at": 6.8,
+            "text": "Expanda uma para ver a árvore de agentes."
+          },
+          {
+            "at": 10.9,
+            "text": "O detalhe lista cada agente: tipo, tempo e tokens."
+          },
+          {
+            "at": 17.7,
+            "text": "Ordene por qualquer coluna."
+          },
+          {
+            "at": 24.5,
+            "text": "E escolha quantos por página."
+          }
+        ]
+      }
+    },
+    {
+      "id": "tui",
+      "kind": "screen",
+      "frames": "tui",
+      "tag": "#710",
+      "kicker": {
+        "en": "terminal",
+        "pt": "terminal"
+      },
+      "headline": {
+        "en": "In the terminal too",
+        "pt": "No terminal também"
+      },
+      "crop": [
+        0,
+        0,
+        880,
+        578
+      ],
+      "maxZoom": 1.3,
+      "lines": {
+        "en": [
+          {
+            "at": 0,
+            "text": "In terminal mode, the sessions tab shows the same agent tree."
+          }
+        ],
+        "pt": [
+          {
+            "at": 0,
+            "text": "No modo terminal, a aba de sessões mostra a mesma árvore."
+          }
+        ]
+      },
+      "camera": [
+        {
+          "at": 0,
+          "rect": [
+            0,
+            0,
+            880,
+            578
+          ]
+        },
+        {
+          "at": 3,
+          "rect": [
+            0,
+            100,
+            700,
+            460
+          ]
+        }
+      ]
+    },
+    {
+      "id": "more",
+      "kind": "list",
+      "stagger": 0.9,
+      "kicker": {
+        "en": "also in 42.4.2",
+        "pt": "também na 42.4.2"
+      },
+      "headline": {
+        "en": "And more",
+        "pt": "E mais"
+      },
+      "items": [
+        {
+          "en": "Moons update within seconds",
+          "pt": "Luas atualizam em segundos"
+        },
+        {
+          "en": "Team presence shows active agents",
+          "pt": "Presença do time com agentes"
+        },
+        {
+          "en": "Clearer pace marker",
+          "pt": "Marca de ritmo mais visível"
+        },
+        {
+          "en": "New key, no stale reading",
+          "pt": "Chave nova sem leitura antiga"
+        },
+        {
+          "en": "Linux: clicks pass through the HUD",
+          "pt": "Linux: clique atravessa a HUD"
+        },
+        {
+          "en": "Team server rate limit",
+          "pt": "Servidor de time com limite"
+        },
+        {
+          "en": "Fix: black hole list shows the accounts",
+          "pt": "Correção: lista do buraco negro"
+        }
+      ],
+      "lines": {
+        "en": {
+          "text": "Also: faster moons, agents in team presence, a clearer pace marker, and more."
+        },
+        "pt": {
+          "text": "E mais: luas mais rápidas, agentes na presença do time, ritmo mais visível e mais."
+        }
+      }
+    },
+    {
+      "id": "closing",
+      "kind": "closing",
+      "headline": {
+        "en": "Get it on GitHub",
+        "pt": "Baixe no GitHub"
+      },
+      "link": "github.com/edilsonvilarinho/usage-monitor",
+      "lines": {
+        "en": {
+          "text": "Usage Monitor 42.4.2. Free and open source.",
+          "say": "Usage Monitor forty-two point four point two. Free and open source."
+        },
+        "pt": {
+          "text": "Usage Monitor 42.4.2. Grátis e de código aberto.",
+          "say": "Usage Monitor quarenta e dois ponto quatro ponto dois. Grátis e de código aberto."
+        }
+      }
+    }
+  ]
+}

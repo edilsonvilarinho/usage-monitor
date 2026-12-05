@@ -1,0 +1,14 @@
+{
+  "x": {
+    "pt": "Usage Monitor 42.4.2: veja seus subagentes do Claude Code trabalhando. Luas no anel da HUD, contagem no buraco negro e na HUD flutuante, árvore de agentes nas sessões CLI e no terminal. Open source (MIT).\nhttps://github.com/edilsonvilarinho/usage-monitor/releases/tag/v42.4.2",
+    "en": "Usage Monitor 42.4.2: watch your Claude Code subagents at work. Moons on the HUD ring, a count in the black hole and the floating HUD, and an agent tree in CLI sessions and the terminal. Open source (MIT).\nhttps://github.com/edilsonvilarinho/usage-monitor/releases/tag/v42.4.2"
+  },
+  "instagram": {
+    "pt": "Usage Monitor 42.4.2: seus agentes, em órbita.\n\nO que chegou:\n• Cada subagente em execução vira uma lua no anel da conta, quase em tempo real\n• O balão mostra quantos agentes rodam em paralelo, com tipo e tempo ativo\n• Conta minimizada no buraco negro e HUD flutuante também contam os agentes\n• Sessões CLI abrem a árvore de subagentes; o detalhe tem tabela ordenável e paginada\n• O modo terminal mostra os agentes na aba de sessões\n• E mais: presença do time com agentes ativos, marca de ritmo mais visível, troca de chave sem leitura velha, cliques atravessam a HUD vazia no Linux e servidor de time mais protegido\n\nWindows, Linux e macOS. Open source (MIT). Link na bio.\n\n#ClaudeCode #AIAgents #OpenSource #DevTools #AI",
+    "en": "Usage Monitor 42.4.2: your agents, in orbit.\n\nWhat's new:\n• Every running subagent becomes a moon on its account ring, in near real time\n• The balloon shows how many agents run in parallel, with type and active time\n• Minimized accounts in the black hole and the floating HUD count agents too\n• CLI sessions open into a subagent tree; the detail has a sortable, paged table\n• Terminal mode shows the agents in the sessions tab\n• Plus: team presence with active agents, a clearer pace marker, no stale reading after a key change, clicks pass through the empty HUD on Linux and a better protected team server\n\nWindows, Linux and macOS. Open source (MIT). Link in bio.\n\n#ClaudeCode #AIAgents #OpenSource #DevTools #AI"
+  },
+  "tiktok": {
+    "pt": "Usage Monitor 42.4.2: seus subagentes do Claude Code viram luas na HUD, no buraco negro e na HUD flutuante, com a árvore de agentes nas sessões CLI. Open source. Link no perfil.\n\n#ClaudeCode #AIAgents #OpenSource #DevTools #AI",
+    "en": "Usage Monitor 42.4.2: your Claude Code subagents become moons on the HUD, in the black hole and the floating HUD, with an agent tree in CLI sessions. Open source. Link in bio.\n\n#ClaudeCode #AIAgents #OpenSource #DevTools #AI"
+  }
+}
