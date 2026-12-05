@@ -82,20 +82,30 @@ class HardwareAccelerationPreferencesTest {
     }
 
     @Test
-    fun `linux x11 keeps the native renderer whatever the preference`() {
-        assertNull(
+    fun `linux x11 forces software when hardware acceleration is off`() {
+        assertEquals(
+            "SOFTWARE",
             skikoRenderApiFor(AutoStartManager.Platform.LINUX, linuxWayland = false) { false }
         )
+    }
+
+    @Test
+    fun `linux x11 keeps the native renderer when hardware acceleration is on`() {
         assertNull(
             skikoRenderApiFor(AutoStartManager.Platform.LINUX, linuxWayland = false) { true }
         )
     }
 
     @Test
-    fun `macos keeps the native renderer whatever the preference`() {
-        assertNull(
+    fun `macos forces software when hardware acceleration is off`() {
+        assertEquals(
+            "SOFTWARE",
             skikoRenderApiFor(AutoStartManager.Platform.MACOS, linuxWayland = false) { false }
         )
+    }
+
+    @Test
+    fun `macos keeps the native renderer when hardware acceleration is on`() {
         assertNull(
             skikoRenderApiFor(AutoStartManager.Platform.MACOS, linuxWayland = false) { true }
         )
@@ -122,13 +132,13 @@ class HardwareAccelerationPreferencesTest {
     }
 
     @Test
-    fun `linux x11 never reads the preference`() {
-        assertEquals(0, countPreferenceReads(AutoStartManager.Platform.LINUX, linuxWayland = false))
+    fun `linux x11 reads the preference exactly once`() {
+        assertEquals(1, countPreferenceReads(AutoStartManager.Platform.LINUX, linuxWayland = false))
     }
 
     @Test
-    fun `macos never reads the preference`() {
-        assertEquals(0, countPreferenceReads(AutoStartManager.Platform.MACOS, linuxWayland = false))
+    fun `macos reads the preference exactly once`() {
+        assertEquals(1, countPreferenceReads(AutoStartManager.Platform.MACOS, linuxWayland = false))
     }
 
     @Test
@@ -138,22 +148,27 @@ class HardwareAccelerationPreferencesTest {
 
     @Test
     fun `hardware acceleration toggle shows on windows`() {
-        assertTrue(showHardwareAccelerationToggle(AutoStartManager.Platform.WINDOWS))
+        assertTrue(showHardwareAccelerationToggle(AutoStartManager.Platform.WINDOWS, linuxWayland = false))
     }
 
     @Test
-    fun `hardware acceleration toggle hides on linux`() {
-        assertFalse(showHardwareAccelerationToggle(AutoStartManager.Platform.LINUX))
+    fun `hardware acceleration toggle shows on macos`() {
+        assertTrue(showHardwareAccelerationToggle(AutoStartManager.Platform.MACOS, linuxWayland = false))
     }
 
     @Test
-    fun `hardware acceleration toggle hides on macos`() {
-        assertFalse(showHardwareAccelerationToggle(AutoStartManager.Platform.MACOS))
+    fun `hardware acceleration toggle shows on linux x11`() {
+        assertTrue(showHardwareAccelerationToggle(AutoStartManager.Platform.LINUX, linuxWayland = false))
+    }
+
+    @Test
+    fun `hardware acceleration toggle hides on linux wayland`() {
+        assertFalse(showHardwareAccelerationToggle(AutoStartManager.Platform.LINUX, linuxWayland = true))
     }
 
     @Test
     fun `hardware acceleration toggle hides on other platform`() {
-        assertFalse(showHardwareAccelerationToggle(AutoStartManager.Platform.OTHER))
+        assertFalse(showHardwareAccelerationToggle(AutoStartManager.Platform.OTHER, linuxWayland = false))
     }
 
     private fun countPreferenceReads(platform: AutoStartManager.Platform, linuxWayland: Boolean): Int {

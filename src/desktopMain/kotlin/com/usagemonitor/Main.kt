@@ -129,10 +129,12 @@ fun main(args: Array<String>) {
     }
     // Antes de qualquer arquivo aberto: a raiz de dados só pode ser trocada uma vez (#419).
     val dataRoot = configureDataRoot(launch.userDataDir)
-    // Fix tela preta no Wayland com GPU NVIDIA (issue #421) e Windows sem aceleração: o Skiko lê
+    // Fix tela preta no Wayland com GPU NVIDIA (issue #421) e software por preferência (#735): o Skiko lê
     // `skiko.renderApi` ANTES da primeira inicialização, então a property vale aqui, no arranque.
     // WAYLAND_DISPLAY="" e GDK_BACKEND=x11 são variáveis de ambiente: entram pelo launcher estável.
     val linuxWayland = isLinuxWayland()
+    // Antes da leitura da preferência: o `java.util.prefs` não pode sujar o `stderr` do arranque (#735).
+    quietPreferencesLog()
     val renderApi = skikoRenderApiFor(AutoStartManager.currentPlatform(), linuxWayland) {
         readPersistedHardwareAcceleration(
             PreferencesSettings(Preferences.userRoot().node(AppDataDirectory.preferencesNodeName))
@@ -207,7 +209,7 @@ private fun printAndSucceed(text: String): Int {
  * renderização nativa com GPU NVIDIA. Leitura direta do ambiente do processo,
  * sem kotlinx nem I/O -- roda antes de qualquer arquivo ser aberto.
  */
-private fun isLinuxWayland(): Boolean {
+internal fun isLinuxWayland(): Boolean {
     val os = System.getProperty("os.name").orEmpty().lowercase()
     val waylandDisplay = System.getenv("WAYLAND_DISPLAY").orEmpty()
     return os.contains("linux") && waylandDisplay.isNotBlank()

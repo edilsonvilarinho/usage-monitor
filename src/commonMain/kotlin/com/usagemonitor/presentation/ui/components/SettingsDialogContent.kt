@@ -57,7 +57,7 @@ const val UI_SCALE_VALUE_TEST_TAG = "uiScaleValue"
 /** O rótulo é traduzido; buscar por texto amarraria o teste ao idioma. */
 const val REDUCED_MOTION_SWITCH_TEST_TAG = "reducedMotionSwitch"
 
-/** Só aparece no Windows (`showHardwareAccelerationToggle`); o rótulo é traduzido. */
+/** Some só no Wayland (`showHardwareAccelerationToggle`); Windows, macOS e Linux X11 mostram. O rótulo é traduzido. */
 const val HARDWARE_ACCELERATION_SWITCH_TEST_TAG = "hardwareAccelerationSwitch"
 const val TRAY_USAGE_RING_SWITCH_TEST_TAG = "trayUsageRingSwitch"
 const val AUTO_UPDATE_SWITCH_TEST_TAG = "autoUpdateSwitch"
