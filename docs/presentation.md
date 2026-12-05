@@ -220,7 +220,7 @@ Plano e pontos de situação em `docs/planos/analise-sessao-execucao.md`; galeri
 Plano em `docs/planos/analise-diagonal-legivel-538-execucao.md`; direção P1 em `prototipos/issue-538/p1-diagonal-legivel/index.html`.
 
 - **Período** é tipo de domínio novo (`AnalysisPeriod`: agora, 24 h, 7 d, 30 d, tudo), não valor de `HistoryRange`: tudo lê `HistoryRange.TOTAL`, 30 d lê `LAST_30_DAYS`. "Tudo" (#556) começa na primeira leitura da série, não em agora menos um prazo; por isso o ritmo do período divide pelas horas desde essa leitura, nunca por 2160 h. `buildSessionAnalysis` recebe `period` (padrão agora); o seletor vive no `AnalysisViewModel`.
-- **Diagonal**: a janela aberta é a linha cheia; as janelas fechadas do período (no mínimo três) ficam atrás, em cinza (#556). A opacidade dessas linhas cai com a quantidade (`previousPathAlpha`: 0,45 até três, depois 0,45 × √(3/n), piso 0,12), e a legenda diz quantas foram desenhadas ("N janelas anteriores"). Legenda explícita, marcador "agora" rotulado e valor projetado no reinício.
+- **Diagonal**: a janela aberta é a linha cheia; as janelas fechadas do período (no mínimo três) ficam atrás, em cinza (#556). A opacidade dessas linhas cai com a quantidade (`previousPathAlpha`: 0,45 até três, depois 0,45 × √(3/n), piso 0,12), e a legenda diz quantas foram desenhadas ("N janelas anteriores"). Na janela de Análise o card dispensa legenda desde a #733 (seção abaixo); a legenda segue no Histórico.
 - **Sem janela aberta** (#607; plano `docs/planos/analise-sem-janela-aberta-607-execucao.md`): o card **sempre** desenha a diagonal. Sem início ou reinício conhecido (5h sem sessão), `PaceDiagonalModels.forWindow` não devolve mais `null`: sai sem linha cheia, sem ponto, sem projeção e sem marcador "agora", com as janelas anteriores do período atrás e o eixo relativo do Histórico (início · metade · reinício). A frase diz que não há janela aberta, não que falta a linha. Antes o card 5h ficava só com a frase, mesmo em "Tudo".
 - **Veredito** numa frase que diz o ritmo usado (ex.: "No ritmo da última hora, esgota por volta de 21:20").
 - **Período longo** (30 d e tudo): resumo das janelas fechadas (quantidade, esgotadas, pico médio) e linha do período na tabela (`AnalysisPeriodRate`).
@@ -413,7 +413,22 @@ aviso: a tooltip lista todos, com bullet só a partir do segundo.
   árvore, então é por ela que leitor de tela e testes chegam ao aviso — os dois asserts de notice
   em `ComponentTest` usam `onNodeWithContentDescription(..., substring = true)`.
 
+## Análise: card com rótulo direto (#733)
+
+Plano em `docs/planos/analise-clareza-733-execucao.md`; protótipo escolhido `prototipos/issue-733/m2.html` (M2 entre cinco).
+Substitui o comparador, a lista de fatos, a frase do veredito e a legenda da #610 no card de janela: o print do dono
+mostrava o mesmo dado três vezes por card e legenda de sete itens.
+
+- **Cabeçalho**: título e veredito (`AppStatusIndicator`, ponto + palavra). A frase só aparece sem janela aberta (#607).
+- **Diagonal com rótulo direto**: "seguro" na ponta da diagonal, "você" no ponto atual, "projeção N %" ou "esgota <dia HH:mm>"
+  na ponta da projeção. Zonas só tingidas, sem texto; sem linha nem rótulo "agora"; sem legenda. O Histórico não muda.
+- **Janelas anteriores** escondidas por padrão, atrás do chip "Janelas anteriores (N)"; N = 0 não mostra chip.
+- **Faixa de três números**: Usado ("de N % do tempo"), Ritmo (última hora, palavra acima/abaixo do seguro; sem última
+  hora, ritmo médio) e Reinício ("janela aberta há <decorrido>" ou "esgota X antes"). Valor não medido é "—".
+
 ## Análise: comparador de ritmo (#610)
+
+Substituída no card de janela pela #733 (seção acima); mantida como histórico.
 
 Plano em `docs/planos/analise-comparador-ritmo-610-execucao.md`; protótipo `prototipos/issue-610/p05-comparador-ritmo/index.html`.
 

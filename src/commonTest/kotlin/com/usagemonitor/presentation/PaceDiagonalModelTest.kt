@@ -1,56 +1,54 @@
 package com.usagemonitor.presentation
 
 import com.usagemonitor.domain.entity.AppLanguage
-import com.usagemonitor.presentation.ui.PaceDiagonalLabels
 import com.usagemonitor.presentation.ui.PaceDiagonalModels
-import com.usagemonitor.presentation.ui.PaceLegendEntry
-import com.usagemonitor.presentation.ui.PaceLegendTone
-import com.usagemonitor.presentation.ui.components.AppChartKeyStyle
 import com.usagemonitor.presentation.ui.previousPathAlpha
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
-/** Rótulos do gráfico da diagonal (#538, P1): marcador, ponto final, esgotamento, eixo e legenda. */
+/** Rótulos do gráfico da diagonal (#538, P1; #733 M2): só o que fica na linha, sem legenda nem marcador de agora. */
 class PaceDiagonalModelTest {
 
     private val analysis = AnalysisFixture.analysis
 
     @Test
-    fun `chart labels say where now is and how the window ends`() {
+    fun `open window labels sit on the line, you, safe end and projection, with no legend and no now marker`() {
         // Lida às 12:30 BRT; reinício 14:00; projeção 83% no reinício, sem esgotar.
         val fiveHour = PaceDiagonalModels.forWindow(analysis.fiveHour!!, analysis.generatedAt, AppLanguage.PT, "descrição")
-        assertEquals("agora 12:30", fiveHour.nowLabel)
-        assertEquals("83 % no reinício", fiveHour.endLabel)
+        assertNull(fiveHour.nowLabel)
+        assertNull(fiveHour.pointLabel)
+        assertEquals("você", fiveHour.youLabel)
+        assertEquals("seguro", fiveHour.safeLabel)
+        assertEquals("projeção 83 %", fiveHour.endLabel)
         assertNull(fiveHour.exhaustionLabel)
         assertEquals(100.0, fiveHour.yMax)
-        assertEquals(
-            listOf(
-                PaceLegendEntry("linha segura: 25 %/h (100 % no reinício)", AppChartKeyStyle.DASHED, PaceLegendTone.GOLD),
-                PaceLegendEntry("seu uso até agora", AppChartKeyStyle.SOLID, PaceLegendTone.LINE),
-                PaceLegendEntry("projeção pelo ritmo da última hora", AppChartKeyStyle.DASHED, PaceLegendTone.LINE),
-                PaceLegendEntry("agora (linha pontilhada)", AppChartKeyStyle.DOTTED, PaceLegendTone.MUTED),
-                PaceLegendEntry(PaceDiagonalLabels.above(AppLanguage.PT), AppChartKeyStyle.ZONE, PaceLegendTone.CRITICAL),
-                PaceLegendEntry(PaceDiagonalLabels.below(AppLanguage.PT), AppChartKeyStyle.ZONE, PaceLegendTone.OK),
-                PaceLegendEntry("1 janela anterior", AppChartKeyStyle.FADED, PaceLegendTone.MUTED),
-            ),
-            fiveHour.legend
-        )
+        assertEquals(emptyList(), fiveHour.legend)
+        assertEquals("projection 83%", PaceDiagonalModels.forWindow(analysis.fiveHour!!, analysis.generatedAt, AppLanguage.EN, "description").endLabel)
 
         // Esgota às 13:46: sem ponto final, rótulo no cruzamento dos 100%; a projeção vira crítica.
         val full = PaceDiagonalModels.forWindow(analysis.fiveHour!!.copy(projectedAtReset = 100, paceNow = 30.0), analysis.generatedAt, AppLanguage.PT, "descrição")
         assertEquals("esgota ter 13:46", full.exhaustionLabel)
         assertNull(full.endLabel)
-        assertContains(full.legend, PaceLegendEntry("projeção pelo ritmo da última hora", AppChartKeyStyle.DASHED, PaceLegendTone.CRITICAL))
+        assertTrue(full.projectionCritical)
 
         val english = PaceDiagonalModels.forWindow(analysis.fiveHour!!.copy(projectedAtReset = 100, paceNow = 30.0), analysis.generatedAt, AppLanguage.EN, "description")
         assertEquals("runs out Tue 13:46", english.exhaustionLabel)
-        assertEquals("now 12:30", english.nowLabel)
+        assertEquals("you", english.youLabel)
+        assertEquals("safe", english.safeLabel)
+        assertNull(english.nowLabel)
 
         // Projeção acima de 100%: o eixo Y vai até ela.
         val above = PaceDiagonalModels.forWindow(analysis.fiveHour!!.copy(projectedAtReset = 150), analysis.generatedAt, AppLanguage.PT, "descrição")
         assertEquals(150.0, above.yMax)
+    }
+
+    @Test
+    fun `open window carries the safe pace so the card can draw the safe diagonal`() {
+        // m2:249-250: a diagonal segura é contínua e leva o rótulo "seguro"; o valor vem da janela (fixture: 25 %/h).
+        val fiveHour = PaceDiagonalModels.forWindow(analysis.fiveHour!!, analysis.generatedAt, AppLanguage.PT, "descrição")
+        assertEquals(25.3, fiveHour.safePace)
     }
 
     @Test
@@ -63,14 +61,14 @@ class PaceDiagonalModelTest {
     }
 
     @Test
-    fun `legend counts the previous windows drawn in the chosen language`() {
+    fun `previous windows are drawn behind the line with no legend`() {
+        // A contagem de anteriores vai para o chip do card (AnalysisPanelModel), não para uma legenda no gráfico.
         val previous = analysis.fiveHour!!.previousPaths.single()
         val twelve = analysis.fiveHour!!.copy(previousPaths = List(12) { previous })
         val pt = PaceDiagonalModels.forWindow(twelve, analysis.generatedAt, AppLanguage.PT, "descrição")
-        assertContains(pt.legend, PaceLegendEntry("12 janelas anteriores", AppChartKeyStyle.FADED, PaceLegendTone.MUTED))
-        val en = PaceDiagonalModels.forWindow(twelve, analysis.generatedAt, AppLanguage.EN, "description")
-        assertContains(en.legend, PaceLegendEntry("12 previous windows", AppChartKeyStyle.FADED, PaceLegendTone.MUTED))
-        val one = PaceDiagonalModels.forWindow(analysis.fiveHour!!, analysis.generatedAt, AppLanguage.EN, "description")
-        assertContains(one.legend, PaceLegendEntry("1 previous window", AppChartKeyStyle.FADED, PaceLegendTone.MUTED))
+        assertEquals(12, pt.previous.size)
+        assertEquals(emptyList(), pt.legend)
+        val en = PaceDiagonalModels.forWindow(analysis.fiveHour!!, analysis.generatedAt, AppLanguage.EN, "description")
+        assertEquals(emptyList(), en.legend)
     }
 }

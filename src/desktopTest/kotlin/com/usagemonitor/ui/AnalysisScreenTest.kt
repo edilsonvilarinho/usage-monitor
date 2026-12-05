@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -75,8 +77,13 @@ class AnalysisScreenTest {
         onNodeWithText("4 semanas anteriores · 1 de 4 esgotaram · pico médio 62 %").performScrollTo().assertIsDisplayed()
     }
 
+    /**
+     * briefing §1-§4 (m2:77-82, 141-167): cada card traz cabeçalho com veredito, gráfico com rótulo direto,
+     * chip de janelas anteriores e a faixa de três números. A frase do veredito, a legenda, o comparador e os
+     * fatos saíram do card (briefing §1).
+     */
     @Test
-    fun `panel shows both windows on the pace diagonal, the table and the live time`() = runDesktopComposeUiTest(width = 1100, height = 900) {
+    fun `window card shows verdict, direct chart labels and the three-number strip`() = runDesktopComposeUiTest(width = 1100, height = 900) {
         setContent {
             ScreenTestTheme {
                 Box(Modifier.size(1000.dp, 860.dp)) {
@@ -94,24 +101,45 @@ class AnalysisScreenTest {
         onNodeWithTag(ANALYSIS_LIVE_TAG).assertIsDisplayed()
         onNodeWithText("Ao vivo · 12:30:00").assertIsDisplayed()
         onNodeWithText("Atualizar").assertDoesNotExist()
-        // #463, AH1: a diagonal da 5h com a frase; a semanal da fixture não tem início, só a frase.
+        // briefing §1 (m2:77-82): uma diagonal por card, nas duas janelas.
         onAllNodesWithTag(PACE_DIAGONAL_TAG).assertCountEquals(2)
-        // #538, A05a: a frase do veredito fica abaixo da pílula; a frase da diagonal é só o contentDescription.
-        onNodeWithText("Projeção de 83 % no reinício, abaixo dos 100 %.", substring = true).assertIsDisplayed()
-        onNodeWithText("Projeção de 55 % no reinício, abaixo dos 100 %.", substring = true).assertIsDisplayed()
-        // #538, A05a: o marcador "agora" e a legenda da diagonal, nas duas janelas.
-        onAllNodesWithText("agora 12:30").assertCountEquals(2)
-        onAllNodesWithText("seu uso até agora").assertCountEquals(2)
-        // #610: a frase de cada região entra na legenda (AppChartKey), uma por diagonal aberta; o desenho no Canvas não é nó.
-        onAllNodesWithText("acima da linha: esgota antes").assertCountEquals(2)
+        // briefing §1 (m2:78): veredito "cabe até o reinício" no cabeçalho; 5h projeta 83 %, semanal 55 %, ambas abaixo de 100 %.
+        onAllNodesWithText("cabe até o reinício").assertCountEquals(2)
+        // briefing §2 (m2:216): rótulo na ponta da projeção, "projeção N %".
+        onNodeWithText("projeção 83 %").assertIsDisplayed()
+        onNodeWithText("projeção 55 %").assertIsDisplayed()
+        // briefing §2 (m2:250): rótulo "seguro" à direita da ponta superior da diagonal; (m2:262): "você" junto ao ponto, nas duas.
+        onAllNodesWithText("seguro").assertCountEquals(2)
+        onAllNodesWithText("você").assertCountEquals(2)
+        // briefing §3 (m2:147): chip com a 5h (fixture tem 1 janela anterior); a semanal não tem anteriores, logo sem chip.
+        onNodeWithText("Janelas anteriores (1)").assertIsDisplayed()
+        // briefing §4 (m2:149-151, 163-165): faixa de três números com rótulos em caixa alta.
+        onAllNodesWithText("USADO").assertCountEquals(2)
+        onAllNodesWithText("RITMO").assertCountEquals(2)
+        onAllNodesWithText("REINÍCIO").assertCountEquals(2)
+        // briefing §4 (m2:149): 5h usada 62 %, de 70 % do tempo (3 h 30 min de 5 h), janela aberta há 3 h 30 min (briefing §4, Decorrido de hoje).
+        onNodeWithText("62 %").assertIsDisplayed()
+        onNodeWithText("de 70 % do tempo").assertIsDisplayed()
+        onNodeWithText("janela aberta há 3 h 30 min").assertIsDisplayed()
+        // briefing §1 e §2: "agora" (linha e rótulo), legenda AppChartKey, comparador de ritmo, fatos e frase do veredito saíram do card.
+        onAllNodesWithText("agora 12:30").assertCountEquals(0)
+        onAllNodesWithText("seu uso até agora").assertCountEquals(0)
+        onAllNodesWithText("Decorrido", substring = true).assertCountEquals(0)
+        onAllNodesWithText("Ritmo · mesma escala", substring = true).assertCountEquals(0)
+        onAllNodesWithText("no reinício, abaixo dos 100", substring = true).assertCountEquals(0)
+        // Fora dos cards, a seção de ritmo por intervalo e a vazão continuam.
         onNodeWithText("Ritmo por intervalo · 24 h").performScrollTo().assertIsDisplayed()
         // As anteriores ficam desenhadas atrás da aberta: a tabela "antes × agora" saiu.
         onNodeWithText("Esta janela × anterior").assertDoesNotExist()
         onNodeWithText("tok/s na última hora: claude-sonnet 71 · claude-opus 48").performScrollTo().assertIsDisplayed()
     }
 
+    /**
+     * briefing §3 (m2:147, 253): o chip começa desligado (curvas anteriores escondidas), liga e desliga pelo
+     * estado içado no painel; sem janela anterior, não há chip.
+     */
     @Test
-    fun `pace comparator puts both paces on one scale with the safe marker and says above or below`() = runDesktopComposeUiTest(width = 1100, height = 900) {
+    fun `previous windows chip starts off, toggles on click and exists only when there are previous windows`() = runDesktopComposeUiTest(width = 1100, height = 900) {
         setContent {
             ScreenTestTheme {
                 Box(Modifier.size(1000.dp, 860.dp)) {
@@ -124,12 +152,38 @@ class AnalysisScreenTest {
             }
         }
 
-        // #610, D2/D3: 5h com seguro 25 %/h na escala comum 0 a 30 %/h; semanal com escala 0 a 2 %/h.
-        onNodeWithText("Ritmo · mesma escala · 0 a 30 %/h").assertIsDisplayed()
-        onNodeWithText("seguro 25 %/h").assertIsDisplayed()
-        onNodeWithText("Ritmo · mesma escala · 0 a 2 %/h").assertIsDisplayed()
-        // Média e última hora de cada janela estão abaixo do seguro: quatro palavras, sem depender da cor.
-        onAllNodesWithText("abaixo do seguro").assertCountEquals(4)
+        onNodeWithText("Janelas anteriores (1)").assertIsNotSelected()
+        onNodeWithText("Janelas anteriores (1)").performClick()
+        onNodeWithText("Janelas anteriores (1)").assertIsSelected()
+        // Só a 5h tem janela anterior na fixture; a semanal não mostra chip (briefing §3: N = 0, sem chip).
+        onAllNodesWithText("Janelas anteriores", substring = true).assertCountEquals(1)
+    }
+
+    /**
+     * briefing §4 (m2:149-151, 163-165): o ritmo da faixa diz "abaixo do seguro" ou "acima do seguro" em palavra,
+     * não só na cor. O comparador de ritmo em escala comum saiu do card (briefing §1).
+     */
+    @Test
+    fun `pace strip says above or below the safe pace in words, without the shared-scale comparator`() = runDesktopComposeUiTest(width = 1100, height = 900) {
+        setContent {
+            ScreenTestTheme {
+                Box(Modifier.size(1000.dp, 860.dp)) {
+                    AnalysisContent(
+                        state = AnalysisUiState.Success(analysisFor(AnalysisPeriod.HOURS_24)),
+                        accountLabel = "Anthropic · Padrão",
+                        language = AppLanguage.PT
+                    )
+                }
+            }
+        }
+
+        // briefing §4 (m2:150): "<palavra> · última hora, seguro X %/h"; 5h com seguro 25 %/h (fixture 25,3).
+        onAllNodesWithText("última hora, seguro 25 %/h", substring = true).assertCountEquals(1)
+        // Ritmo das duas janelas abaixo do seguro: uma palavra por card, sem depender da cor.
+        onAllNodesWithText("abaixo do seguro", substring = true).assertCountEquals(2)
+        onAllNodesWithText("acima do seguro", substring = true).assertCountEquals(0)
+        // briefing §1: o comparador "Ritmo · mesma escala" saiu do card.
+        onAllNodesWithText("Ritmo · mesma escala", substring = true).assertCountEquals(0)
     }
 
     /** A hora sob o ponteiro: pontos e vazão numa bolha; a hora sem leitura diz que não foi medida. */
@@ -167,9 +221,9 @@ class AnalysisScreenTest {
             }
         }
         onNodeWithText("Failed at 12:31:00 · reading from 12:30:00").assertIsDisplayed()
-        // #538, A05a: a frase "X% used with Y% gone" saiu da tela (é só o contentDescription); a tela mostra o veredito.
-        // #610, D5: a frase curta do veredito cabe nas duas janelas (5h 83%, semanal 55%).
-        onAllNodesWithText("Projection of", substring = true).assertCountEquals(2)
+        // Releitura falha: os números da última leitura continuam, uma vez cada (5h 62%, semanal 41%; tela em inglês).
+        onNodeWithText("62%").assertIsDisplayed()
+        onNodeWithText("41%").assertIsDisplayed()
     }
 
     /** B21b: com exportação, o botão "Relatório PDF" aparece e o resultado vira faixa com o caminho. */

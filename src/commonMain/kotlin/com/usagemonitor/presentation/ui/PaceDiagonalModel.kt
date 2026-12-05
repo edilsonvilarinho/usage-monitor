@@ -46,7 +46,13 @@ internal data class PaceDiagonalModel(
     /** Teto do eixo Y: 100, ou a projeção quando ela passa de 100. */
     val yMax: Double = 100.0,
     /** Legenda na ordem de leitura; cada entrada leva o estilo do traço que ela explica. */
-    val legend: List<PaceLegendEntry> = emptyList()
+    val legend: List<PaceLegendEntry> = emptyList(),
+    /** Ritmo seguro da janela (100 % no reinício); `null` quando a janela não o informa. Desenha a diagonal segura no card. */
+    val safePace: Double? = null,
+    /** Rótulo do ponto atual na diagonal ("você"); `null` sem janela aberta. */
+    val youLabel: String? = null,
+    /** Rótulo da ponta da diagonal segura ("seguro"); `null` sem janela aberta. */
+    val safeLabel: String? = null
 )
 
 /** Uma linha da legenda: o rótulo e o traço (estilo e tom) que a amostra desenha igual ao gráfico. */
@@ -109,20 +115,23 @@ internal object PaceDiagonalModels {
         }
         val previous = window.previousPaths.map { previousPath -> previousPath.points }
         val critical = eta != null || (projected ?: 0) >= 100
-        val legend = openWindowLegend(window, projection.isNotEmpty(), critical, previous.size, language)
+        // #733: sem legenda, sem rótulo de agora e sem rótulo de ponto; só o que fica na linha.
         return PaceDiagonalModel(
             current = current,
             previous = previous,
             projection = projection,
             projectionCritical = critical,
-            pointLabel = "${window.percent}% · ${(fraction * 100).roundToInt()}% " + localized(language, "do tempo", "of time"),
+            pointLabel = null,
             axisLabels = axisLabels(startsAt, resetsAt),
             description = description,
-            nowLabel = localized(language, "agora ${TelegramBotMessages.clock(now)}", "now ${TelegramBotMessages.clock(now)}"),
-            endLabel = if (eta == null && projected != null) localized(language, "$projected % no reinício", "$projected% at reset") else null,
+            nowLabel = null,
+            endLabel = if (eta == null && projected != null) localized(language, "projeção $projected %", "projection $projected%") else null,
             exhaustionLabel = eta?.let { at -> localized(language, "esgota ${weekdayClock(at, language)}", "runs out ${weekdayClock(at, language)}") },
             yMax = maxOf(100.0, (projected ?: 0).toDouble()),
-            legend = legend
+            safePace = window.safePace,
+            youLabel = localized(language, "você", "you"),
+            safeLabel = if (window.safePace != null) localized(language, "seguro", "safe") else null,
+            legend = emptyList()
         )
     }
 
@@ -141,7 +150,7 @@ internal object PaceDiagonalModels {
             pointLabel = null,
             axisLabels = relativeAxisLabels(lengthMillis, language),
             description = description,
-            legend = previousLegend(previous.size, language)
+            legend = emptyList()
         )
     }
 
@@ -198,43 +207,6 @@ internal object PaceDiagonalModels {
         val name = localized(language, TelegramBotMessages.weekday(day, true), TelegramBotMessages.weekday(day, false))
         return "$name ${TelegramBotMessages.clock(at)}"
     }
-
-    /** Quantas janelas anteriores a diagonal desenha de fato, para o leitor saber o que está atrás. */
-    private fun previousWindowsLegend(count: Int, language: AppLanguage): String =
-        if (count == 1) localized(language, "1 janela anterior", "1 previous window")
-        else localized(language, "$count janelas anteriores", "$count previous windows")
-
-    private fun projectionLegend(window: AnalysisWindowView, language: AppLanguage): String =
-        if (window.paceNow != null) localized(language, "projeção pelo ritmo da última hora", "projection at the last hour's pace")
-        else localized(language, "projeção pelo ritmo médio da janela", "projection at the window's average pace")
-
-    /**
-     * Legenda da janela aberta, na ordem de leitura do gráfico: a linha segura, o uso até agora, a
-     * projeção (vermelha quando esgota), o marcador de agora, as duas regiões e as anteriores.
-     */
-    private fun openWindowLegend(window: AnalysisWindowView, hasProjection: Boolean, critical: Boolean, previousCount: Int, language: AppLanguage): List<PaceLegendEntry> = buildList {
-        add(PaceLegendEntry(safeLineLabel(window.safePace, language), AppChartKeyStyle.DASHED, PaceLegendTone.GOLD))
-        add(PaceLegendEntry(localized(language, "seu uso até agora", "your usage so far"), AppChartKeyStyle.SOLID, PaceLegendTone.LINE))
-        if (hasProjection) {
-            add(PaceLegendEntry(projectionLegend(window, language), AppChartKeyStyle.DASHED, if (critical) PaceLegendTone.CRITICAL else PaceLegendTone.LINE))
-        }
-        add(PaceLegendEntry(localized(language, "agora (linha pontilhada)", "now (dotted line)"), AppChartKeyStyle.DOTTED, PaceLegendTone.MUTED))
-        add(PaceLegendEntry(PaceDiagonalLabels.above(language), AppChartKeyStyle.ZONE, PaceLegendTone.CRITICAL))
-        add(PaceLegendEntry(PaceDiagonalLabels.below(language), AppChartKeyStyle.ZONE, PaceLegendTone.OK))
-        addAll(previousLegend(previousCount, language))
-    }
-
-    /** Rótulo da linha segura: com o ritmo quando a janela o informa, sem ele quando não. */
-    private fun safeLineLabel(safePace: Double?, language: AppLanguage): String {
-        val head = localized(language, "linha segura", "safe line")
-        val reset = localized(language, "100 % no reinício", "100% at reset")
-        return if (safePace == null) "$head ($reset)" else "$head: ${paceLabel(safePace, language)} ($reset)"
-    }
-
-    /** A linha das janelas anteriores atrás; vazia sem nenhuma. */
-    private fun previousLegend(count: Int, language: AppLanguage): List<PaceLegendEntry> =
-        if (count == 0) emptyList()
-        else listOf(PaceLegendEntry(previousWindowsLegend(count, language), AppChartKeyStyle.FADED, PaceLegendTone.MUTED))
 
     private fun dayMonth(at: Instant): String {
         val local = at.toLocalDateTime(TimeZone.of(ACTIVITY_TIME_ZONE_ID))

@@ -29,6 +29,8 @@ import com.usagemonitor.domain.repository.UsageHistoryRepository
 import com.usagemonitor.domain.usecase.ComputeCliSessionAnalyticsUseCase
 import com.usagemonitor.domain.usecase.CliSessionDetailResult
 import com.usagemonitor.domain.usecase.GetUsageHistoryUseCase
+import com.usagemonitor.presentation.AnalysisFixture
+import com.usagemonitor.presentation.ui.AnalysisContent
 import com.usagemonitor.presentation.ui.CliSessionsContent
 import com.usagemonitor.presentation.ui.HistoryScreen
 import com.usagemonitor.presentation.ui.TeamPresenceContent
@@ -41,6 +43,7 @@ import com.usagemonitor.presentation.ui.components.ThemePresetPicker
 import com.usagemonitor.presentation.ui.theme.AppSpacing
 import com.usagemonitor.presentation.ui.theme.AppTheme
 import com.usagemonitor.presentation.viewmodel.CliSessionDetailUiState
+import com.usagemonitor.presentation.viewmodel.AnalysisUiState
 import com.usagemonitor.presentation.viewmodel.CliSessionsUiState
 import com.usagemonitor.presentation.viewmodel.DashboardViewModelConfig
 import com.usagemonitor.presentation.viewmodel.HistoryUiState
@@ -129,6 +132,7 @@ fun main(args: Array<String>) {
     generator.hudRest()
     generator.newIntegrations()
     generator.history()
+    generator.analysis()
     generator.settings()
     generator.themePresets()
     generator.settingsTeam()
@@ -306,6 +310,21 @@ private class ScreenshotGenerator(private val outputDir: File) {
             onBack = {},
             focusedSource = ApiSource.ANTHROPIC
         )
+    }
+
+    /** A janela "Análise" com a leitura sintética da sessão, nos dois temas (#733). */
+    fun analysis() {
+        for (isDark in listOf(true, false)) {
+            val name = if (isDark) "analysis-dark" else "analysis-light"
+            capture(name, widthDp = 1_100, heightDp = 900, isDark = isDark) {
+                AnalysisContent(
+                    state = AnalysisUiState.Success(AnalysisFixture.analysis),
+                    accountLabel = "Anthropic · Padrão",
+                    language = AppLanguage.PT,
+                    onExportPdf = {}
+                )
+            }
+        }
     }
 
     fun historyBaseline() {
