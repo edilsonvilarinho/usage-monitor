@@ -17,10 +17,12 @@ narradas passo a passo. O padrão foi aprovado pelo dono na v42.3.0 (#633; refer
 | Voz pela API do OpenRouter, mesma voz nos dois idiomas | `elevenlabs/eleven-v4`, voz `george` (`openrouter.mjs`, `speak.mjs`); escolhida pelo dono em audição de 27 amostras |
 | **Sem pressa** | ≤ 15 caracteres/s por fala (a voz fala ~13,5/s e o OpenRouter recusa `speed`), 1,8 s de respiro, ≤ 150 s; a cena dura no mínimo a demo + 1,5 s (`RELEASE_PACING`). Conserto é cortar texto ou pontuar pausas, **nunca** acelerar a voz |
 | **Uma fala por passo** | `lines[lang]` como lista de beats `{ at, text, say? }`: cada fala toca quando o passo acontece na demo |
+| Demos **sempre a 60 fps**, contínuas | `SceneRecorder` no formato de quadros: um quadro a cada 1/60 s, também nas pausas (a animação nunca congela), PNG gravado em fluxo para o disco; pedido do dono no #717 (as de 10 fps "travavam"). O GIF da ajuda segue a 10 fps |
 | Demo no ritmo de quem assiste | `VideoDemoPace`: 2,5 s antes da 1ª ação, cursor anda 1,4 s (nunca teleporta), 0,9 s parado antes do clique, 2,5 s por resultado, animações ≥ 1,6 s, margem de 48 dp |
 | **Sem moldura de janela** | nenhuma barra "● ● ● usage-monitor". HUD: `"surface": "hud"`, quadros com fundo transparente direto sobre as estrelas, sem caixa, clip nem câmera. Janela do app (Codex, análise): cartão raio 10, sem barra |
 | Zoom contido | câmera só em telas de janela; `maxZoom` padrão 1,35 (tela densa pode declarar mais); chaves a ≥ 1,5 s (`scene-check.mjs` recusa) |
-| Transição | 1,8 s no respiro: a cena é puxada em espiral pelo **Gargantua da abertura** (disco girando, anel de fótons, rastros de estrelas) e a próxima nasce do centro |
+| Transição | Depois do título, o **Gargantua desliza uma vez** para o canto superior direito e fica ali, pequeno e animando, até o fim, inclusive no fechamento; nunca cresce de novo (#686). A troca de cena no respiro de 1,8 s não usa buraco negro |
+| Trilha | `audio.py` da social-video (Pulso de sonda), pelo python do venv (`toolPaths().python`), com o roteiro `<v>.js` de `music.mjs`; **sem sfx** e **sem som de transição ou abertura**; loudnorm **−14 LUFS, TP −1,5 dBTP, LRA 11, em duas passadas** (medir, depois aplicar), como o `render.mjs` da social-video |
 | Legenda | queimada (2 linhas × 26 caracteres) e `.srt`; por beat; entra 150 ms antes da fala, sai 300 ms depois |
 | Todas as mudanças da versão | cada issue de `collect-changes.mjs` tem cena ou item; nada além do que está nos commits (commit só de teste não é novidade) |
 | Tema do app | tokens de `docs/design-system/tokens/`, Plex Mono/Sans do app |
@@ -48,22 +50,25 @@ Todo o trabalho segue o fluxo do `CLAUDE.md` (issue, worktree, PR): roteiro e de
 3. **Demos reais.** Cada novidade visível vira uma demo de vídeo em `src/desktopTest/.../screenshots/` (registro
    `VideoDemos.kt`, ritmo `VideoDemoPace`, ids `video-*`; `HelpTopic` é enum e **não** ganha valor). Composable de
    produção com estado sintético, motion `AppMotionPolicy.Live`, escala 4×, HUD com `transparent = true`. Grave PT e
-   EN: `gradlew.bat generateVideoMedia -PvideoMediaLanguage=pt -PhelpMediaTopic=<ids>` (e `en`). Confira início,
-   meio e fim de cada demo; a soma de `frames.json` dá a duração, e os quadros longos (≥ 0,8 s) marcam os passos.
+   EN com `node .claude/skills/usage-monitor-release-video/scripts/record-demos.mjs --lang pt,en --topic <ids>` (JVMs em
+   paralelo; `gradlew.bat generateVideoMedia -PvideoMediaLanguage=pt -PhelpMediaTopic=<ids>` grava uma por vez). Confira início,
+   meio e fim de cada demo; a soma de `frames.json` dá a duração, e o `steps.json` dá o início de cada pausa (os passos).
    Novidade sem tela (memória, correção interna) vai na cena `list` "E mais" com os **rótulos reais** do app.
 4. **Roteiro.** `scenes.json` (formato abaixo): abertura, uma cena `screen` por demo, `list` "E mais", fechamento.
-   Um beat por passo, com `at` no instante do passo (os quadros longos do `frames.json`). Recorte (`crop`) na caixa
-   do conteúdo: `ffmpeg -i <demo>/%03d.png -vf "alphaextract,bbox=min_val=8" -f null -` dá a caixa da HUD; tela de
+   Um beat por passo, com `at` no instante do passo (os instantes do `steps.json`). Recorte (`crop`) na caixa
+   do conteúdo: `ffmpeg -i <demo>/%04d.png -vf "alphaextract,bbox=min_val=8" -f null -` dá a caixa da HUD; tela de
    janela densa recorta a região de interesse até o texto de 13 dp ficar ≥ 18 px no vídeo. Número escrito na legenda
    (`42.3`) e por extenso no `say`.
-5. **Prévia.** `OPENROUTER_API_KEY=… node .claude/skills/usage-monitor-release-video/scripts/make-video.mjs vX.Y.Z
-   --preview --out prototipos/video-v<M>-<m>/final`. Se o ritmo recusar, corte ou pontue a fala apontada. **Olhe**
-   antes de mostrar: capture `preview.html?t=<s>` no Chrome via puppeteer esperando 4 s (o `--virtual-time-budget`
-   do Edge fotografa antes das imagens carregarem e dá quadro vazio). Confira foco no alvo, legenda, nada cortado.
-   Abra a prévia para o dono e só siga com a aprovação dele.
+5. **Estimativa e aprovação.** `node .claude/skills/usage-monitor-release-video/scripts/make-video.mjs vX.Y.Z
+   --preview --estimate --out <pasta>`, **sem** `OPENROUTER_API_KEY` (não gasta nada): confere duração, ritmo e custo.
+   Se o ritmo recusar, corte ou pontue a fala apontada. Só siga para a voz com o ok do dono no roteiro e na estimativa.
 6. **Descrições.** `social.json` (PT e EN para `x`, `instagram`, `tiktok`): o X leva o link da release; Instagram e
    TikTok dizem "link na bio" / "link in bio"; até 5 hashtags.
-7. **Vídeos.** `make-video.mjs vX.Y.Z` (render a 60 fps; ~5 s de parede por segundo de vídeo por idioma). Saída em
+7. **Voz, prévia e render.** Com o ok do dono: `OPENROUTER_API_KEY=… node .claude/skills/usage-monitor-release-video/scripts/make-video.mjs
+   vX.Y.Z --preview --out prototipos/video-v<M>-<m>/final` gera a voz e a prévia (cache por assinatura). **Olhe** antes de mostrar:
+   capture `preview.html?t=<s>` no Chrome via puppeteer esperando 4 s (o `--virtual-time-budget` do Edge fotografa antes das
+   imagens carregarem e dá quadro vazio). Depois, `make-video.mjs vX.Y.Z` (voz, trilha do audio.py, loudnorm −14 LUFS em duas
+   passadas; render a 60 fps, ~5 s de parede por segundo de vídeo por idioma). Saída em
    `~/Videos/usage-monitor/vX.Y.Z/`: `usage-monitor-<label>-{en,pt}.mp4`, `.srt` e `social.md`. Confira o `ffprobe`
    (1080×1920, 60 fps, h264 + aac) e extraia quadros do MP4 final.
 8. **Roteiro escrito.** `roteiro.md` na mesma pasta: fonte (tags e issues), parâmetros medidos e a tabela de cenas.
@@ -139,9 +144,10 @@ de 1000×420 da ajuda; várias capturas dividem o capítulo. `steps` e `commands
 | `scripts/scene-check.mjs` | validador do roteiro: câmera, `surface`, beats (testado) |
 | `scripts/preview.mjs` | `preview.html` que dirige o `video.html` com a trilha (testado) |
 | `scripts/social.mjs` | limites das redes e `social.md` (testado) |
-| `assets/video.html` | renderizador: `renderFrame(t)` puro — câmera, foco, superfície, transição Gargantua |
+| `assets/video.html` | renderizador: `renderFrame(t)` puro — câmera, foco, superfície, buraco Gargantua (`drawHole`, `holeRestAt`) |
 | `scripts/render.mjs` | Chrome sem tela → ffmpeg; `RELEASE_ENCODE`/`DEFAULT_ENCODE`; `--stills` |
-| `scripts/make-video.mjs` | orquestra: palco, fala, linha do tempo, prévia, render e áudio (`loudnorm` −16 LUFS) |
+| `scripts/make-video.mjs` | orquestra: palco, fala, linha do tempo, prévia, render e áudio |
+| `scripts/music.mjs`, `scripts/mix.mjs` | trilha do `audio.py` da social-video e mixagem loudnorm −14 LUFS em duas passadas (testados) |
 | `src/desktopTest/.../screenshots/VideoDemos.kt`, `Video*Demo*.kt` | demos de vídeo gravadas com as telas reais |
 | `scripts/make-tour.mjs`, `assets/tour.html`, `scripts/soundtrack.py`, `scripts/synthesize.py` | tour 16:9 |
 | `scripts/setup-tools.mjs` | instala as ferramentas fora de `build/` |

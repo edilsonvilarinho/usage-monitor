@@ -30,10 +30,10 @@ async function openPage(nodeModules, stageDir, data, frame = VERTICAL) {
     return { browser, page }
 }
 
-function capture(page, t) {
-    return page
-        .evaluate((time) => window.renderFrame(time), t)
-        .then(() => page.screenshot({ type: 'jpeg', quality: 92, optimizeForSpeed: true }))
+// renderFrame devolve promessa: o evaluate só volta com o quadro da vez decodificado, e só então sai a captura.
+async function capture(page, t) {
+    await page.evaluate((time) => window.renderFrame(time), t)
+    return page.screenshot({ type: 'jpeg', quality: 92, optimizeForSpeed: true })
 }
 
 export async function renderVideo({ nodeModules, stageDir, data, output, onProgress, frame, encode = DEFAULT_ENCODE }) {

@@ -24,6 +24,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.usagemonitor.presentation.ui.theme.AppTheme
 import java.awt.image.BufferedImage
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Semaphore
+import java.util.concurrent.atomic.AtomicReference
+import javax.imageio.ImageIO
 
 /**
  * Gravador de quadros de uma cena Compose renderizada offscreen.
@@ -47,10 +55,58 @@ internal class SceneRecorder(
     /** Densidade da cena; o vídeo grava a 4× porque a câmera dá zoom (#633), a ajuda fica em 2×. */
     private val scale: Int = SCALE,
     /** `true` não pinta o fundo da cena: o quadro sai com alfa, só os composables reais opacos (HUD sobre o céu do vídeo). */
-    private val transparent: Boolean = false
+    private val transparent: Boolean = false,
+    /** `true` grava no ritmo do vídeo: 60 fps exatos, com o arredondamento acumulado (#717). */
+    private val sixtyFps: Boolean = false,
+    /** Pasta de gravação em fluxo; sem ela os quadros ficam em [frames]. */
+    private val sequenceDir: File? = null
 ) {
 
     val frames = mutableListOf<GifFrame>()
+
+    /** Quadros produzidos, retidos ou não: em fluxo [frames] fica vazio e a contagem continua valendo. */
+    private var producedFrames = 0
+    private var producedMillis = 0L
+
+    /** Atraso de cada quadro produzido; [cutAfter] rebobina a soma a partir daqui. */
+    private val delays = mutableListOf<Int>()
+
+    /** Linhas de `frames.json` em fluxo, na ordem da gravação; a linha nasce no [enqueue], nunca na escrita. */
+    private val manifest = mutableListOf<String>()
+
+    /** Instante (ms da cena) em que começou cada pausa. */
+    private val starts = mutableListOf<Long>()
+
+    /** Escritores de PNG em fluxo: poucos, porque cada quadro a 4x ocupa dezenas de MB na memória. */
+    private val writers: ExecutorService? =
+        if (sequenceDir == null) null else Executors.newFixedThreadPool(WRITER_THREADS) { runnable -> daemonThread(runnable) }
+
+    /** Fila limitada: cada escrita pendente guarda uma vaga, e [enqueue] espera quando não há mais. */
+    private val queueSlots = Semaphore(WRITE_QUEUE_LIMIT)
+
+    /** Primeira falha de escrita; [finish] a relança. */
+    private val writeFailure = AtomicReference<Throwable?>(null)
+
+    val holdStarts: List<Long> get() = starts
+
+    val frameCount: Int get() = producedFrames
+
+    val elapsedMillis: Long get() = producedMillis
+
+    init {
+        // Uma tomada nova apaga os quadros da anterior antes de gravar.
+        if (sequenceDir != null) clearFrameSequence(sequenceDir)
+    }
+
+    /** Em fluxo espera as escritas, relança a primeira falha e grava `frames.json` e `steps.json`; em memória não faz nada. */
+    fun finish() {
+        if (sequenceDir == null) return
+        awaitWrites()
+        val failure = writeFailure.get()
+        if (failure != null) throw failure
+        File(sequenceDir, FRAMES_MANIFEST).writeText(manifest.joinToString(prefix = "[", postfix = "]", separator = ","))
+        writeHoldSteps(sequenceDir, starts)
+    }
 
     @OptIn(ExperimentalComposeUiApi::class)
     private val scene = ImageComposeScene(
@@ -85,19 +141,59 @@ internal class SceneRecorder(
 
     /** Grava [durationMillis] de movimento, com [onFrame] recebendo 0..1. */
     fun animate(durationMillis: Long, onFrame: (Float) -> Unit) {
-        val count = (durationMillis / frameMillis).toInt().coerceAtLeast(1)
+        val count = framesFor(durationMillis).coerceAtLeast(1)
         for (index in 1..count) {
             onFrame(index.toFloat() / count)
-            frames += GifFrame(step(), frameMillis.toInt())
+            recordFrame()
         }
     }
 
-    /** Uma pausa: [SETTLE_FRAMES] quadros normais e um quadro longo. */
+    /**
+     * Uma pausa. No GIF: [SETTLE_FRAMES] quadros normais e um quadro longo. No vídeo (60 fps) são só quadros
+     * de até 17 ms; o `steps.json` marca onde a pausa começou.
+     */
     fun hold(durationMillis: Long) {
-        repeat(SETTLE_FRAMES) {
-            frames += GifFrame(step(), frameMillis.toInt())
+        starts += producedMillis
+        if (sixtyFps) {
+            repeat(framesFor(durationMillis)) { recordFrame() }
+            return
         }
-        frames += GifFrame(step(), durationMillis.toInt())
+        repeat(SETTLE_FRAMES) { recordFrame() }
+        emit(step(frameMillis), durationMillis.toInt())
+    }
+
+    /**
+     * Troca o que vem depois do quadro [index] por uma espera de [holdMillis]: o quadro fica com o seu atraso e, em
+     * fluxo, a espera vira cópias do PNG dele a 60 fps. É o que segura o "Copiado" do vídeo (#717).
+     */
+    fun holdFrameAt(index: Int, holdMillis: Long) {
+        require(index in 0 until producedFrames) { "Quadro $index fora da gravação de $producedFrames." }
+        cutAfter(index)
+        starts += producedMillis
+        if (sequenceDir == null) {
+            frames += GifFrame(frames[index].image, holdMillis.toInt())
+            account(holdMillis.toInt())
+            return
+        }
+        val source = File(sequenceDir, frameFileName(index))
+        repeat(framesFor(holdMillis)) {
+            enqueue(nextDelay()) { target -> Files.copy(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING) }
+        }
+    }
+
+    /** Descarta os quadros depois de [index] e rebobina a contagem e o tempo até ele. */
+    private fun cutAfter(index: Int) {
+        if (sequenceDir == null) {
+            while (frames.size > index + 1) frames.removeAt(frames.size - 1)
+        } else {
+            // Só depois de esperar as escritas: um PNG ainda em voo sairia do disco por baixo dela.
+            awaitWrites()
+            for (stale in index + 1 until producedFrames) File(sequenceDir, frameFileName(stale)).delete()
+            while (manifest.size > index + 1) manifest.removeAt(manifest.size - 1)
+        }
+        while (delays.size > index + 1) delays.removeAt(delays.size - 1)
+        producedFrames = index + 1
+        producedMillis = delays.sumOf { delay -> delay.toLong() }
     }
 
     /** Leva o ponteiro a ([xDp], [yDp]) da cena, para hover que só o mouse abre. */
@@ -133,29 +229,100 @@ internal class SceneRecorder(
         scene.sendPointerEvent(PointerEventType.Move, from * scale.toFloat())
         scene.sendPointerEvent(PointerEventType.Press, from * scale.toFloat(), buttons = primary)
         // A pressão longa é só tempo: nenhum evento chega à cena enquanto ela dura.
-        repeat((holdMillis / frameMillis).toInt()) {
-            frames += GifFrame(step(), frameMillis.toInt())
-        }
-        val count = (moveMillis / frameMillis).toInt().coerceAtLeast(1)
+        repeat(framesFor(holdMillis)) { recordFrame() }
+        val count = framesFor(moveMillis).coerceAtLeast(1)
         for (index in 1..count) {
             val position = from + (to - from) * smoothStep(index.toFloat() / count)
             onPointer(position)
             scene.sendPointerEvent(PointerEventType.Move, position * scale.toFloat(), buttons = primary)
-            frames += GifFrame(step(), frameMillis.toInt())
+            recordFrame()
         }
         scene.sendPointerEvent(PointerEventType.Release, to * scale.toFloat())
         // Um quadro depois de soltar: a vaga nova começa a assentar.
-        frames += GifFrame(step(), frameMillis.toInt())
+        recordFrame()
     }
 
     @OptIn(ExperimentalComposeUiApi::class)
-    fun close() = scene.close()
+    fun close() {
+        writers?.shutdown()
+        scene.close()
+    }
 
-    /** Um quadro adiante. */
+    /** Quantos quadros cobrem [durationMillis] no ritmo da gravação. */
+    private fun framesFor(durationMillis: Long): Int =
+        if (sixtyFps) ((durationMillis * 60L + 500L) / 1_000L).toInt() else (durationMillis / frameMillis).toInt()
+
+    /** Um quadro adiante, com o atraso dele na cadência da gravação. */
+    private fun recordFrame() {
+        val delay = nextDelay()
+        emit(step(delay.toLong()), delay)
+    }
+
+    /** 60 fps: a diferença entre os ms arredondados acumulados (17, 16, 17...); no GIF, [FRAME_MILLIS]. */
+    private fun nextDelay(): Int {
+        if (!sixtyFps) return frameMillis.toInt()
+        return (cumulativeMillis(producedFrames + 1) - cumulativeMillis(producedFrames)).toInt()
+    }
+
+    /** Ms da cena no quadro [index] a 60 fps, arredondado meio para cima. */
+    private fun cumulativeMillis(index: Int): Long = (index * 1_000L + 30L) / 60L
+
+    /** Guarda o quadro na memória ou, em fluxo, manda o PNG para o pool de escrita. */
+    private fun emit(image: BufferedImage, delayMillis: Int) {
+        if (sequenceDir == null) {
+            frames += GifFrame(image, delayMillis)
+            account(delayMillis)
+        } else {
+            enqueue(delayMillis) { target -> ImageIO.write(image, "png", target) }
+        }
+    }
+
+    /** Conta um quadro produzido, retido ou não. */
+    private fun account(delayMillis: Int) {
+        delays += delayMillis
+        producedFrames++
+        producedMillis += delayMillis
+    }
+
+    /**
+     * Em fluxo: reserva uma vaga, dá nome e linha de manifesto ao quadro no momento do envio e entrega [write] ao pool.
+     * A falha de uma escrita vai para [writeFailure] e a vaga volta mesmo assim, para a fila não travar.
+     */
+    private fun enqueue(delayMillis: Int, write: (File) -> Unit) {
+        val pool = checkNotNull(writers) { "Escrita em fluxo sem pool." }
+        val name = frameFileName(producedFrames)
+        val target = File(checkNotNull(sequenceDir) { "Escrita em fluxo sem pasta." }, name)
+        queueSlots.acquire()
+        manifest += """{"file":"$name","delayMillis":$delayMillis}"""
+        account(delayMillis)
+        pool.execute {
+            try {
+                write(target)
+            } catch (failure: Throwable) {
+                writeFailure.compareAndSet(null, failure)
+            } finally {
+                queueSlots.release()
+            }
+        }
+    }
+
+    /** Espera todas as escritas pendentes: tomar todas as vagas só volta quando nenhuma escrita está em voo. */
+    private fun awaitWrites() {
+        queueSlots.acquire(WRITE_QUEUE_LIMIT)
+        queueSlots.release(WRITE_QUEUE_LIMIT)
+    }
+
+    private fun daemonThread(runnable: Runnable): Thread {
+        val thread = Thread(runnable)
+        thread.isDaemon = true
+        return thread
+    }
+
+    /** Avança [advanceMillis] no relógio da cena e renderiza. */
     @OptIn(ExperimentalComposeUiApi::class)
-    private fun step(): BufferedImage {
-        Thread.sleep(frameMillis)
-        sceneNanos += frameMillis * 1_000_000L
+    private fun step(advanceMillis: Long): BufferedImage {
+        Thread.sleep(advanceMillis)
+        sceneNanos += advanceMillis * 1_000_000L
         // A mutação de estado veio de fora de qualquer snapshot; sem isto o
         // recompositor só a enxergaria no quadro seguinte, ou em nenhum.
         Snapshot.sendApplyNotifications()
@@ -178,6 +345,12 @@ internal class SceneRecorder(
          * que ainda estava assentando seria cortada no meio.
          */
         const val SETTLE_FRAMES = 2
+
+        /** Escritores de PNG em paralelo na gravação em fluxo. */
+        const val WRITER_THREADS = 2
+
+        /** PNG pendentes no máximo; passou disso, o quadro novo espera a escrita andar. */
+        const val WRITE_QUEUE_LIMIT = 4
     }
 }
 

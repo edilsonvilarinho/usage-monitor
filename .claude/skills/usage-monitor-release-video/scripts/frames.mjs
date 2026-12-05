@@ -1,4 +1,4 @@
-// Cena `screen` com sequência de quadros (#633): um demo gravado vira NNN.png + frames.json (file, delayMillis).
+// Cena `screen` com sequência de quadros (#633): um demo gravado vira NNNN.png + frames.json (file, delayMillis).
 // As funções de tempo são puras; o video.html tem a mesma frameIndexAt (testada em scripts/test/frames.test.mjs).
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
