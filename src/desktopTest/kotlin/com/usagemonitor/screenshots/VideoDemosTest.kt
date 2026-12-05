@@ -45,7 +45,7 @@ class VideoDemosTest {
             VideoDemos.recorders.getValue(id)(options)
             val framesDir = options.framesDir(id)
             assertTrue(File(framesDir, "frames.json").isFile, "a demo tem de gravar frames.json")
-            assertTrue(File(framesDir, "000.png").isFile, "a demo tem de gravar o primeiro quadro PNG")
+            assertTrue(File(framesDir, "0000.png").isFile, "a demo tem de gravar o primeiro quadro PNG")
         } finally {
             dir.deleteRecursively()
         }
@@ -73,7 +73,7 @@ class VideoDemosTest {
             val options = HelpMediaOptions(dir, AppLanguage.PT, HelpMediaFormat.FRAMES, setOf(id))
             assertTrue(id in VideoDemos.recorders, "$id: a demo tem de estar no registro de vídeo")
             VideoDemos.recorders.getValue(id)(options)
-            return ImageIO.read(File(options.framesDir(id), "000.png"))
+            return ImageIO.read(File(options.framesDir(id), "0000.png"))
         } finally {
             dir.deleteRecursively()
         }

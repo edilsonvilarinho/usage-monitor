@@ -62,12 +62,12 @@ class HelpMediaOptionsTest {
 
         FrameSequenceWriter.write(dir, frames)
 
-        assertEquals(listOf("000.png", "001.png", "frames.json"), dir.list()!!.sorted())
-        val second = ImageIO.read(File(dir, "001.png"))
+        assertEquals(listOf("0000.png", "0001.png", "frames.json"), dir.list()!!.sorted())
+        val second = ImageIO.read(File(dir, "0001.png"))
         assertEquals(40 to 20, second.width to second.height)
         assertEquals(0x00FF00, second.getRGB(5, 5) and 0xFFFFFF)
         assertEquals(
-            """[{"file":"000.png","delayMillis":100},{"file":"001.png","delayMillis":1800}]""",
+            """[{"file":"0000.png","delayMillis":100},{"file":"0001.png","delayMillis":1800}]""",
             File(dir, "frames.json").readText()
         )
     }
@@ -79,7 +79,7 @@ class HelpMediaOptionsTest {
 
         FrameSequenceWriter.write(dir, listOf(GifFrame(solid(4, 4, 0), 100)))
 
-        assertEquals(listOf("000.png", "frames.json"), dir.list()!!.sorted())
+        assertEquals(listOf("0000.png", "frames.json"), dir.list()!!.sorted())
     }
 
     private fun solid(width: Int, height: Int, rgb: Int): BufferedImage {

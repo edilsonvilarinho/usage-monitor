@@ -639,18 +639,20 @@ internal fun recordMedia(
     val recorder = SceneRecorder(
         widthDp = sceneWidthDp, heightDp = sceneHeightDp, downsample = !frames,
         scale = if (frames) videoScale else SceneRecorder.SCALE,
-        transparent = frames && transparent
+        transparent = frames && transparent, sixtyFps = frames,
+        // Vídeo grava cada quadro direto no disco: a 60 fps e 4× a demo não cabe na memória.
+        sequenceDir = if (frames) options.framesDir(mediaId) else null
     )
     try {
         state.cursor.pose = state.cursor.pose.copy(visible = false)
         script(recorder)
 
-        val seconds = recorder.frames.sumOf { frame -> frame.delayMillis } / 1_000.0
         if (frames) {
-            val dir = options.framesDir(mediaId)
-            FrameSequenceWriter.write(dir, recorder.frames)
-            println("  $dir (${recorder.frames.size} quadros, %.1fs)".format(seconds))
+            recorder.finish()
+            val seconds = recorder.elapsedMillis / 1_000.0
+            println("  ${options.framesDir(mediaId)} (${recorder.frameCount} quadros, %.1fs)".format(seconds))
         } else {
+            val seconds = recorder.frames.sumOf { frame -> frame.delayMillis } / 1_000.0
             val file = File(options.outputDir, "$mediaId.gif")
             GifEncoder.write(file, recorder.frames)
             println(

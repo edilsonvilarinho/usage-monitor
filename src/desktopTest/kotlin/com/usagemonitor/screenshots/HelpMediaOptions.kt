@@ -38,20 +38,38 @@ internal fun parseHelpMediaArgs(args: Array<String>): HelpMediaOptions {
     return HelpMediaOptions(outputDir, language, format, topics)
 }
 
-/** Grava `NNN.png` e `frames.json` (`[{"file","delayMillis"}]`); uma tomada nova apaga os quadros da anterior. */
+/** Nome do quadro [index] na sequência; quatro dígitos, porque a 60 fps uma demo passa de mil quadros. */
+internal fun frameFileName(index: Int): String = "%04d.png".format(index)
+
+internal const val FRAMES_MANIFEST = "frames.json"
+internal const val STEPS_MANIFEST = "steps.json"
+
+/** Apaga os quadros e os manifestos de uma tomada anterior; a pasta fica. */
+internal fun clearFrameSequence(dir: File) {
+    dir.mkdirs()
+    dir.listFiles()
+        ?.filter { file -> file.name.endsWith(".png") || file.name == FRAMES_MANIFEST || file.name == STEPS_MANIFEST }
+        ?.forEach { file -> file.delete() }
+}
+
+/** Grava `steps.json` (`[{"atMillis"}]`): o instante, em ms da cena, em que cada pausa começou. */
+internal fun writeHoldSteps(dir: File, holdStarts: List<Long>) {
+    File(dir, STEPS_MANIFEST).writeText(
+        holdStarts.joinToString(prefix = "[", postfix = "]", separator = ",") { atMillis -> """{"atMillis":$atMillis}""" }
+    )
+}
+
+/** Grava `NNNN.png` e `frames.json` (`[{"file","delayMillis"}]`); uma tomada nova apaga os quadros da anterior. */
 internal object FrameSequenceWriter {
 
     fun write(dir: File, frames: List<GifFrame>) {
         require(frames.isNotEmpty()) { "Sequência sem quadros." }
-        dir.mkdirs()
-        dir.listFiles()?.filter { file -> file.name.endsWith(".png") || file.name == MANIFEST }?.forEach { it.delete() }
+        clearFrameSequence(dir)
         val entries = frames.mapIndexed { index, frame ->
-            val name = "%03d.png".format(index)
+            val name = frameFileName(index)
             ImageIO.write(frame.image, "png", File(dir, name))
             """{"file":"$name","delayMillis":${frame.delayMillis}}"""
         }
-        File(dir, MANIFEST).writeText(entries.joinToString(prefix = "[", postfix = "]", separator = ","))
+        File(dir, FRAMES_MANIFEST).writeText(entries.joinToString(prefix = "[", postfix = "]", separator = ","))
     }
-
-    private const val MANIFEST = "frames.json"
 }

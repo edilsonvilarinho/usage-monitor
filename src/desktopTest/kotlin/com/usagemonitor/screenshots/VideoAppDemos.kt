@@ -52,15 +52,6 @@ private const val CODEX_SCENE_HEIGHT_DP = 1_000 + 2 * APP_MARGIN_DP
  */
 private const val COPIED_FRAME_OFFSET = 1
 
-/** Mantém só os quadros até o do "Copiado" ([copiedIndex]) e dá a ele a espera [holdMillis]. */
-private fun holdCopiedFrame(frames: MutableList<GifFrame>, copiedIndex: Int, holdMillis: Long) {
-    val copied = frames[copiedIndex]
-    while (frames.size > copiedIndex) {
-        frames.removeAt(frames.size - 1)
-    }
-    frames += GifFrame(copied.image, holdMillis.toInt())
-}
-
 private const val ANALYSIS_SCENE_WIDTH_DP = 1_000 + 2 * APP_MARGIN_DP
 private const val ANALYSIS_SCENE_HEIGHT_DP = 1_320 + 2 * APP_MARGIN_DP
 
@@ -112,9 +103,9 @@ internal fun recordCodexSessions(options: HelpMediaOptions) {
         recorder.hold(VideoDemoPace.INTRO_HOLD)
         recorder.moveCursor(state.cursor, targetX.dp, targetY.dp, VideoDemoPace.CURSOR_TRAVEL)
         recorder.hold(VideoDemoPace.DWELL_BEFORE_CLICK)
-        val framesBeforeClick = recorder.frames.size
+        val framesBeforeClick = recorder.frameCount
         recorder.click(state.cursor) { recorder.clickMouse(targetX, targetY) }
-        holdCopiedFrame(recorder.frames, framesBeforeClick + COPIED_FRAME_OFFSET, VideoDemoPace.STEP_HOLD)
+        recorder.holdFrameAt(framesBeforeClick + COPIED_FRAME_OFFSET, VideoDemoPace.STEP_HOLD)
         recorder.hold(VideoDemoPace.OUTRO_HOLD)
     }, CODEX_SCENE_WIDTH_DP, CODEX_SCENE_HEIGHT_DP, APP_DEMO_SCALE)
 }
