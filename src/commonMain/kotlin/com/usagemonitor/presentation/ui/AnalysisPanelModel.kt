@@ -8,6 +8,7 @@ import com.usagemonitor.domain.entity.AnalysisWindowView
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.PeriodType
 import com.usagemonitor.domain.entity.SessionAnalysis
+import com.usagemonitor.domain.entity.elapsedFractionOf
 import com.usagemonitor.domain.entity.exhaustionTimeOf
 import com.usagemonitor.presentation.ui.components.AppTone
 import kotlinx.datetime.TimeZone
@@ -25,19 +26,21 @@ internal data class AnalysisWindowCardModel(
     val title: String,
     val verdict: String,
     val verdictTone: AppTone,
-    /** Frase curta do veredito (#610, D5): a projeção, ou quando esgota; o `verdict` curto é a pílula. */
-    val verdictSentence: String,
-    val resetLabel: String?,
+    /** Frase do veredito (#610, D5), só sem janela aberta (#733); com janela aberta a projeção vai na ponta da diagonal. */
+    val verdictSentence: String?,
     /** O que a diagonal mostra, em frase: onde a janela está em relação à linha e como termina. */
     val sentence: String,
     /** Sem início e reinício conhecidos a diagonal não tem linha de agora nem projeção: só as anteriores e o eixo de duração. */
     val diagonal: PaceDiagonalModel,
-    /** Fatos da janela (#610, D4): uso, tempo, reinício, esgota só quando esgota, e janelas anteriores. Os ritmos ficam no comparador. */
-    val facts: List<AnalysisFact> = emptyList()
+    /** Faixa de três números do card (M2): USADO, RITMO e REINÍCIO. */
+    val strip: List<AnalysisStripCell> = emptyList(),
+    /** Rótulo do chip "Janelas anteriores (N)"; `null` sem janela anterior. */
+    val chipLabel: String? = null,
+    val previousCount: Int = 0
 )
 
-/** Um fato do card: rótulo e valor já em texto; `null` medido vira "—". */
-internal data class AnalysisFact(val label: String, val value: String)
+/** Uma célula da faixa: rótulo, valor e apoio já em texto; o tom colore só a palavra do apoio. */
+internal data class AnalysisStripCell(val label: String, val value: String, val support: String?, val supportTone: AppTone? = null)
 
 internal data class AnalysisIntervalRowModel(val span: String, val pace: String, val tokensPerSecond: String, val ratio: String, val ratioTone: AppTone)
 
@@ -53,7 +56,10 @@ internal object AnalysisPanelModel {
             projected >= 100 -> localized(language, "esgota antes do reinício", "runs out before the reset") to AppTone.CRITICAL
             else -> localized(language, "cabe até o reinício", "fits until the reset") to AppTone.OK
         }
+        // Janela aberta: a frase do veredito sai do card (#733); a projeção vai na ponta da diagonal.
+        val open = elapsedFractionOf(window.startsAt, window.resetsAt, now) != null
         val verdictSentence = when {
+            open -> null
             projected == null -> verdict
             projected >= 100 -> overLimitVerdict(window, now, language)
             else -> fitsVerdict(projected, language)
@@ -64,11 +70,57 @@ internal object AnalysisPanelModel {
             verdict = verdict,
             verdictTone = tone,
             verdictSentence = verdictSentence,
-            resetLabel = window.resetsAt?.let { at -> localized(language, "reinicia ", "resets ") + resetClock(at, now, language) },
             sentence = sentence,
             diagonal = PaceDiagonalModels.forWindow(window, now, language, sentence),
-            facts = windowFacts(window, now, language)
+            strip = windowStrip(window, now, language),
+            chipLabel = if (window.previousPaths.isEmpty()) null else localized(language, "Janelas anteriores (${window.previousPaths.size})", "Previous windows (${window.previousPaths.size})"),
+            previousCount = window.previousPaths.size
         )
+    }
+
+    /** Faixa de três números do card (M2:104-108): USADO, RITMO e REINÍCIO; medido ausente vira "—", nunca zero. */
+    private fun windowStrip(window: AnalysisWindowView, now: Instant, language: AppLanguage): List<AnalysisStripCell> =
+        listOf(usedCell(window, now, language), paceCell(window, language), resetCell(window, now, language))
+
+    private fun usedCell(window: AnalysisWindowView, now: Instant, language: AppLanguage): AnalysisStripCell {
+        val gap = PaceDiagonalModels.gapNow(window, now)
+        val support = gap?.let { value -> localized(language, "de ${window.percent - value} % do tempo", "of ${window.percent - value}% of the time") }
+        return AnalysisStripCell(localized(language, "USADO", "USED"), localized(language, "${window.percent} %", "${window.percent}%"), support)
+    }
+
+    /** Ritmo da última hora (ou média, sem última hora); o seguro vira palavra e tom, nunca cor sozinha. */
+    private fun paceCell(window: AnalysisWindowView, language: AppLanguage): AnalysisStripCell {
+        val label = localized(language, "RITMO", "PACE")
+        val lastHour = window.paceNow
+        val value = lastHour ?: window.paceAverage ?: return AnalysisStripCell(label, "—", null)
+        val source = if (lastHour != null) localized(language, "última hora", "last hour") else localized(language, "média da janela", "window average")
+        val text = paceText(value, language)
+        val safe = window.safePace ?: return AnalysisStripCell(label, text, source)
+        val above = value > safe
+        val word = if (above) localized(language, "acima do seguro", "above safe") else localized(language, "abaixo do seguro", "below safe")
+        val tone = if (above) AppTone.CRITICAL else AppTone.OK
+        return AnalysisStripCell(label, text, "$word · $source, " + localized(language, "seguro ", "safe ") + paceLabel(safe, language), tone)
+    }
+
+    /** Uma casa decimal (vírgula em PT, ponto em EN), também para 10 ou mais: "10,0 %/h". */
+    private fun paceText(value: Double, language: AppLanguage): String {
+        val tenths = kotlin.math.round(value * 10).toLong()
+        return "${tenths / 10}${localized(language, ",", ".")}${kotlin.math.abs(tenths % 10)} %/h"
+    }
+
+    /** Reinício: o relógio; o apoio diz quanto antes do reinício esgota, ou há quanto a janela está aberta. */
+    private fun resetCell(window: AnalysisWindowView, now: Instant, language: AppLanguage): AnalysisStripCell {
+        val label = localized(language, "REINÍCIO", "RESET")
+        val resetsAt = window.resetsAt ?: return AnalysisStripCell(label, "—", null)
+        val value = resetClock(resetsAt, now, language)
+        val eta = if ((window.projectedAtReset ?: 0) >= 100) exhaustionTimeOf(window.percent, window.paceNow ?: window.paceAverage, now, resetsAt) else null
+        if (eta != null) {
+            val before = PaceDiagonalModels.durationLabel((resetsAt - eta).inWholeMilliseconds)
+            return AnalysisStripCell(label, value, localized(language, "esgota $before antes", "runs out $before before"), AppTone.CRITICAL)
+        }
+        val startsAt = window.startsAt ?: return AnalysisStripCell(label, value, null)
+        val open = PaceDiagonalModels.durationLabel((now - startsAt).inWholeMilliseconds)
+        return AnalysisStripCell(label, value, localized(language, "janela aberta há ", "window open for ") + open)
     }
 
     /** Frase de quem cabe (#610, D5): a projeção no reinício, curta; o ritmo usado fica no comparador. */
@@ -83,39 +135,6 @@ internal object AnalysisPanelModel {
         val before = PaceDiagonalModels.durationLabel((resetsAt - eta).inWholeMilliseconds)
         val at = PaceDiagonalModels.weekdayClock(eta, language)
         return localized(language, "Esgota $at, $before antes do reinício.", "Runs out $at, $before before the reset.")
-    }
-
-    /**
-     * Fatos do card (#610, D4): uso com o quanto do tempo já passou, tempo decorrido, reinício, "Esgota"
-     * só quando a projeção chega a 100%, e a contagem de janelas anteriores. Medido ausente vira "—".
-     */
-    private fun windowFacts(window: AnalysisWindowView, now: Instant, language: AppLanguage): List<AnalysisFact> {
-        val startsAt = window.startsAt
-        val resetsAt = window.resetsAt
-        val gap = PaceDiagonalModels.gapNow(window, now)
-        val used = if (gap == null) "${window.percent}%" else {
-            val elapsed = window.percent - gap
-            localized(language, "${window.percent}% · $elapsed% do tempo", "${window.percent}% · $elapsed% of the time")
-        }
-        val fixed = listOf(
-            AnalysisFact(localized(language, "Uso", "Used"), used),
-            AnalysisFact(localized(language, "Decorrido", "Elapsed"), if (startsAt == null) "—" else PaceDiagonalModels.durationLabel((now - startsAt).inWholeMilliseconds)),
-            AnalysisFact(localized(language, "Reinício", "Reset"), if (resetsAt == null) "—" else resetClock(resetsAt, now, language))
-        )
-        val previous = AnalysisFact(localized(language, "Janelas anteriores", "Previous windows"), window.previousPaths.size.toString())
-        return fixed + listOfNotNull(runsOutFact(window, now, language), previous)
-    }
-
-    /** "Esgota" só quando a projeção chega a 100%: o instante e quanto falta para o reinício. */
-    private fun runsOutFact(window: AnalysisWindowView, now: Instant, language: AppLanguage): AnalysisFact? {
-        val resetsAt = window.resetsAt ?: return null
-        if ((window.projectedAtReset ?: 0) < 100) return null
-        val eta = exhaustionTimeOf(window.percent, window.paceNow ?: window.paceAverage, now, resetsAt) ?: return null
-        val before = PaceDiagonalModels.durationLabel((resetsAt - eta).inWholeMilliseconds)
-        return AnalysisFact(
-            localized(language, "Esgota", "Runs out"),
-            "${PaceDiagonalModels.weekdayClock(eta, language)} · " + localized(language, "$before antes", "$before before")
-        )
     }
 
     /**

@@ -35,6 +35,7 @@ Stateless. Itens em coluna, espaçamento `AppSpacing.xs`; cada linha é amostra 
 - Tag de teste da amostra: `appChartKeySampleTag(style)`, valor `appChartKey-sample-<ESTILO>`.
 
 **Quem usa**
-- `PaceDiagonalChart` (legenda da diagonal do ritmo, janela de Análise; #610). Os itens vêm de `PaceDiagonalModel.legend` mapeados por `legendToneColor`.
+- `PaceDiagonalChart` (legenda da diagonal do ritmo no Histórico; #610). No card de janela da Análise a diagonal usa
+  rótulo direto na ponta de cada linha e não tem legenda (#733). Os itens vêm de `PaceDiagonalModel.legend` mapeados por `legendToneColor`.
 
 Histórico: #610 (legenda tipada; antes, frases soltas em `Text`).
