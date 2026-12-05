@@ -22,6 +22,7 @@ legenda de 7 itens. A pessoa precisa saber em 3 s se a cota cabe até o reset e,
 ## Decisões
 
 - Portão de protótipo: 5 direções em `prototipos/issue-733/` (fora do git), escolha do dono antes de qualquer Kotlin.
+- Escolhida M2 (2026-12-05). Copy do app vence o protótipo: "reinício", não "reset". Histórico (`HistoryPaceWindows`) não muda.
 
 ## Atividades
 
@@ -37,6 +38,8 @@ legenda de 7 itens. A pessoa precisa saber em 3 s se a cota cabe até o reset e,
 | ID | Comando | Resultado |
 |---|---|---|
 | A01 | `gh issue create` | #733 aberta. Sem suíte: documento validado por leitura. |
+| A02 | 5 agentes `prototype-dev`; captura headless do Chrome de cada `prototipos/issue-733/m*.html` | M1, M2, M3 devolvidos 1 vez (espaço morto, ritmo sem palavra, valores aproximados), aprovados na 2ª; M4, M5 aprovados na 1ª. Fora do git (`prototipos/`). |
+| A03 | Escolha do dono: **M2 · Gráfico com rótulo direto**. Especificação em `prototipos/issue-733/briefing-impl.md`; cena `analysis()` no `ScreenshotGenerator.kt`, `gradlew.bat generateScreenshots` | Saída 0; `img/analysis-dark.png` e `img/analysis-light.png` (2200×1800) com a tela atual, base do antes/depois. Sem suíte: validado pela captura. |
 
 ## Problemas em aberto e riscos
 
