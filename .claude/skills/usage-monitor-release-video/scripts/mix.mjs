@@ -1,4 +1,4 @@
-// Mixagem da release (#717): voz + trilha do audio.py, sem drone e sem sfx.
+// Mixagem da release (#717, #725): só a voz, sem trilha, sem drone e sem sfx.
 // Loudnorm em duas passagens, como o render.mjs da social-video: medir (passagem 1), aplicar (passagem 2).
 import { spawnSync } from 'node:child_process'
 
@@ -6,17 +6,17 @@ export const RELEASE_TARGET = { I: -14, TP: -1.5, LRA: 11 }
 const LOUD = `loudnorm=I=${RELEASE_TARGET.I}:TP=${RELEASE_TARGET.TP}:LRA=${RELEASE_TARGET.LRA}`
 const MEASURED_KEYS = ['input_i', 'input_tp', 'input_lra', 'input_thresh', 'target_offset']
 
-function inputArgs({ silent, voices, music }) {
-    return ['-i', silent, ...voices.flatMap((voice) => ['-i', voice.path]), '-i', music]
+function inputArgs({ silent, voices }) {
+    return ['-i', silent, ...voices.flatMap((voice) => ['-i', voice.path])]
 }
 
-// Entradas: 0 = vídeo mudo, 1..n = vozes (com atraso), n+1 = trilha. Saída: só o áudio.
-function audioGraph({ voices, music }, tail) {
+// Entradas: 0 = vídeo mudo, 1..n = vozes (com atraso). Saída: só o áudio das falas.
+function audioGraph({ voices }, tail) {
+    if (!voices.length) throw new Error('a mixagem precisa de pelo menos uma fala')
     const parts = voices.map((voice, index) =>
         `[${index + 1}:a]aresample=48000,adelay=${Math.round(voice.at * 1000)}:all=1[v${index}]`)
-    parts.push(`[${voices.length + 1}:a]aresample=48000[m]`)
-    const labels = voices.map((_, index) => `[v${index}]`).join('') + '[m]'
-    return `${parts.join(';')};${labels}amix=inputs=${voices.length + 1}:normalize=0,${tail}`
+    const labels = voices.map((_, index) => `[v${index}]`).join('')
+    return `${parts.join(';')};${labels}amix=inputs=${voices.length}:normalize=0,${tail}`
 }
 
 // Passagem 1: mede o áudio com o loudnorm (JSON no stderr); não grava vídeo.
@@ -26,13 +26,13 @@ export function releaseMeasureArgs(job) {
 }
 
 // Passagem 2: aplica o loudnorm linear com as medições da passagem 1 e grava o vídeo.
-export function releaseMixArgs({ silent, voices, music, total, output, measured }) {
+export function releaseMixArgs({ silent, voices, total, output, measured }) {
     if (!measured) throw new Error('a mixagem precisa da medição da passagem 1 (releaseMeasureArgs / measureRelease)')
     const linear = `${LOUD}:measured_I=${measured.input_i}:measured_TP=${measured.input_tp}`
         + `:measured_LRA=${measured.input_lra}:measured_thresh=${measured.input_thresh}`
         + `:offset=${measured.target_offset}:linear=true`
-    const filter = audioGraph({ voices, music }, `${linear},aresample=48000,apad[audio]`)
-    return ['-v', 'error', '-y', ...inputArgs({ silent, voices, music }), '-filter_complex', filter,
+    const filter = audioGraph({ voices }, `${linear},aresample=48000,apad[audio]`)
+    return ['-v', 'error', '-y', ...inputArgs({ silent, voices }), '-filter_complex', filter,
         '-map', '0:v', '-map', '[audio]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
         '-t', total.toFixed(3), '-movflags', '+faststart', output]
 }

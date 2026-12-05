@@ -35,6 +35,7 @@ a voz, ainda normalizada a −14 LUFS.
 | ID | Comando | Resultado |
 |---|---|---|
 | A01 | `gh issue create` | #725 |
+| A02 | vermelho: `node --test …/scripts/test/mix.test.mjs` | `actual: [ '/tmp/silent.mp4', '/tmp/a.wav', undefined ], expected: [ '/tmp/silent.mp4', '/tmp/a.wav' ]`; verde: skill 125/125; `grep -in music make-video.mjs mix.mjs` vazio; mixagem real com 2 falas sintéticas: −13,5 LUFS, pico −8,0 dBFS, faixas video+audio |
 
 ## Problemas em aberto e riscos
 
