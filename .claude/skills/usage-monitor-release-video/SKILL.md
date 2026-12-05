@@ -22,7 +22,7 @@ narradas passo a passo. O padrão foi aprovado pelo dono na v42.3.0 (#633; refer
 | **Sem moldura de janela** | nenhuma barra "● ● ● usage-monitor". HUD: `"surface": "hud"`, quadros com fundo transparente direto sobre as estrelas, sem caixa, clip nem câmera. Janela do app (Codex, análise): cartão raio 10, sem barra |
 | Zoom contido | câmera só em telas de janela; `maxZoom` padrão 1,35 (tela densa pode declarar mais); chaves a ≥ 1,5 s (`scene-check.mjs` recusa) |
 | Transição | Depois do título, o **Gargantua desliza uma vez** para o canto superior direito e fica ali, pequeno e animando, até o fim, inclusive no fechamento; nunca cresce de novo (#686). A troca de cena no respiro de 1,8 s não usa buraco negro |
-| Trilha | `audio.py` da social-video (Pulso de sonda), pelo python do venv (`toolPaths().python`), com o roteiro `<v>.js` de `music.mjs`; **sem sfx** e **sem som de transição ou abertura**; loudnorm **−14 LUFS, TP −1,5 dBTP, LRA 11, em duas passadas** (medir, depois aplicar), como o `render.mjs` da social-video |
+| **Sem trilha** | o vídeo de release não tem trilha sonora: o áudio é só a voz, sem `audio.py`, **sem sfx** e **sem som de transição ou abertura** (`mix.mjs`); loudnorm **−14 LUFS, TP −1,5 dBTP, LRA 11, em duas passadas** (medir, depois aplicar), como o `render.mjs` da social-video (#725) |
 | Legenda | queimada (2 linhas × 26 caracteres) e `.srt`; por beat; entra 150 ms antes da fala, sai 300 ms depois |
 | Todas as mudanças da versão | cada issue de `collect-changes.mjs` tem cena ou item; nada além do que está nos commits (commit só de teste não é novidade) |
 | Tema do app | tokens de `docs/design-system/tokens/`, Plex Mono/Sans do app |
@@ -67,7 +67,7 @@ Todo o trabalho segue o fluxo do `CLAUDE.md` (issue, worktree, PR): roteiro e de
 7. **Voz, prévia e render.** Com o ok do dono: `OPENROUTER_API_KEY=… node .claude/skills/usage-monitor-release-video/scripts/make-video.mjs
    vX.Y.Z --preview --out prototipos/video-v<M>-<m>/final` gera a voz e a prévia (cache por assinatura). **Olhe** antes de mostrar:
    capture `preview.html?t=<s>` no Chrome via puppeteer esperando 4 s (o `--virtual-time-budget` do Edge fotografa antes das
-   imagens carregarem e dá quadro vazio). Depois, `make-video.mjs vX.Y.Z` (voz, trilha do audio.py, loudnorm −14 LUFS em duas
+   imagens carregarem e dá quadro vazio). Depois, `make-video.mjs vX.Y.Z` (voz, sem trilha, loudnorm −14 LUFS em duas
    passadas; render a 60 fps, ~5 s de parede por segundo de vídeo por idioma). Saída em
    `~/Videos/usage-monitor/vX.Y.Z/`: `usage-monitor-<label>-{en,pt}.mp4`, `.srt` e `social.md`. Confira o `ffprobe`
    (1080×1920, 60 fps, h264 + aac) e extraia quadros do MP4 final.
@@ -142,12 +142,12 @@ de 1000×420 da ajuda; várias capturas dividem o capítulo. `steps` e `commands
 | `scripts/timeline.mjs` | ritmo, beats, tempos das cenas, legendas, SRT (testado) |
 | `scripts/frames.mjs` | sequências de quadros das demos no palco (testado) |
 | `scripts/scene-check.mjs` | validador do roteiro: câmera, `surface`, beats (testado) |
-| `scripts/preview.mjs` | `preview.html` que dirige o `video.html` com a trilha (testado) |
+| `scripts/preview.mjs` | `preview.html` que dirige o `video.html` com a faixa de voz (testado) |
 | `scripts/social.mjs` | limites das redes e `social.md` (testado) |
 | `assets/video.html` | renderizador: `renderFrame(t)` puro — câmera, foco, superfície, buraco Gargantua (`drawHole`, `holeRestAt`) |
 | `scripts/render.mjs` | Chrome sem tela → ffmpeg; `RELEASE_ENCODE`/`DEFAULT_ENCODE`; `--stills` |
 | `scripts/make-video.mjs` | orquestra: palco, fala, linha do tempo, prévia, render e áudio |
-| `scripts/music.mjs`, `scripts/mix.mjs` | trilha do `audio.py` da social-video e mixagem loudnorm −14 LUFS em duas passadas (testados) |
+| `scripts/mix.mjs` | mixagem da release só com a voz, loudnorm −14 LUFS em duas passagens (testado) |
 | `src/desktopTest/.../screenshots/VideoDemos.kt`, `Video*Demo*.kt` | demos de vídeo gravadas com as telas reais |
 | `scripts/make-tour.mjs`, `assets/tour.html`, `scripts/soundtrack.py`, `scripts/synthesize.py` | tour 16:9 |
 | `scripts/setup-tools.mjs` | instala as ferramentas fora de `build/` |

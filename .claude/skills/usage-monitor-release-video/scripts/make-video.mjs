@@ -18,7 +18,6 @@ import { RELEASE_ENCODE, renderStills, renderVideo } from './render.mjs'
 import { copyFrameSequences, sequenceHolds, withSequences } from './frames.mjs'
 import { frameFile, frameHtml, previewAudioArgs, previewHtml } from './preview.mjs'
 import { measureRelease, releaseMixArgs } from './mix.mjs'
-import { renderMusic } from './music.mjs'
 import { assertScenes } from './scene-check.mjs'
 import { setupTools } from './setup-tools.mjs'
 import { estimateDurations, speakScenes } from './speak.mjs'
@@ -160,12 +159,11 @@ for (const language of languages) {
         encode: RELEASE_ENCODE,
     })
 
-    // Áudio: as falas no seu instante e a trilha do audio.py (music/<lang>.wav), mixadas por mix.mjs a -14 LUFS em duas passagens.
-    const music = renderMusic({ dir: join(work, 'music'), version, language, timeline, scenes: project.scenes })
+    // Áudio: só as falas, no seu instante, mixadas por mix.mjs a -14 LUFS em duas passagens (sem trilha).
     const voices = voiceTracks(project.scenes, timeline).map((track) => ({ path: join(voiceDir, language, `${track.key}.wav`), at: track.at }))
     const video = join(outDir, `${name}-${language}.mp4`)
-    const measured = measureRelease({ silent, voices, music })
-    execFileSync('ffmpeg', releaseMixArgs({ silent, voices, music, total: timeline.total, output: video, measured }), { stdio: 'inherit' })
+    const measured = measureRelease({ silent, voices })
+    execFileSync('ffmpeg', releaseMixArgs({ silent, voices, total: timeline.total, output: video, measured }), { stdio: 'inherit' })
     writeFileSync(join(outDir, `${name}-${language}.srt`), toSrt(cues))
     const probe = execFileSync('ffprobe', [
         '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,codec_name,width,height', '-of', 'compact', video,
