@@ -4,6 +4,7 @@ import com.usagemonitor.data.AppDataDirectory
 import com.usagemonitor.domain.entity.UsageAlertSettings
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.AppLanguage
+import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
 import com.usagemonitor.domain.entity.ProxySettings
 import com.usagemonitor.domain.entity.TeamIntegrationSettings
 import com.usagemonitor.domain.entity.TeamIntegrations
@@ -100,6 +101,12 @@ internal class SettingsActions(
 
     fun changeHardwareAcceleration(enabled: Boolean) {
         shell.changeHardwareAcceleration(enabled)
+    }
+
+    /** Persiste a moeda e pede o refresh só do alvo DEEPSEEK (saldo é por alvo). */
+    fun changeDeepSeekBalanceCurrency(currency: DeepSeekBalanceCurrency) {
+        shell.changeDeepSeekBalanceCurrency(currency)
+        targets.refreshSource(ApiSource.DEEPSEEK)
     }
 
     fun changeTrayUsageRing(enabled: Boolean) {

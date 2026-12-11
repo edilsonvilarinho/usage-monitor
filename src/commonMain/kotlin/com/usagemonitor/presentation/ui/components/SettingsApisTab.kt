@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.AppLanguage
+import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
 import com.usagemonitor.domain.entity.displayName
 import com.usagemonitor.domain.entity.requiresLocalApiKey
 import com.usagemonitor.presentation.ui.theme.AppSpacing
@@ -41,7 +42,10 @@ internal fun MonitoredApisTab(
     onApiKeyRemove: (ApiSource) -> Boolean,
     apiKeyCheck: ApiKeyCheckFormState,
     onApiKeyTest: (ApiSource, String) -> Unit,
-    onApiKeyCheckReset: () -> Unit
+    onApiKeyCheckReset: () -> Unit,
+    deepSeekBalanceCurrency: DeepSeekBalanceCurrency = DeepSeekBalanceCurrency.AUTOMATIC,
+    deepSeekShownCurrency: String? = null,
+    onDeepSeekBalanceCurrencyChange: (DeepSeekBalanceCurrency) -> Unit = {}
 ) {
     var pendingApiKeySource by remember { mutableStateOf<ApiSource?>(null) }
 
@@ -70,6 +74,9 @@ internal fun MonitoredApisTab(
             // Pelo lápis o diálogo abre com a fonte já configurada, que é o
             // caminho que não existia: até aqui a chave só era pedida ao
             // **ligar** uma fonte sem chave, e depois disso era definitiva.
+            deepSeekBalanceCurrency = deepSeekBalanceCurrency,
+            deepSeekShownCurrency = deepSeekShownCurrency,
+            onDeepSeekBalanceCurrencyChange = onDeepSeekBalanceCurrencyChange,
             onEditApiKey = { api ->
                 // O veredito que sobrou da fonte anterior descreveria outra chave.
                 onApiKeyCheckReset()

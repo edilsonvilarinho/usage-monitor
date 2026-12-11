@@ -21,6 +21,7 @@ import com.usagemonitor.presentation.ui.hudFallbackLabel
 import com.usagemonitor.presentation.ui.theme.AccountAccent
 import com.usagemonitor.presentation.ui.theme.AccountEmoji
 import com.usagemonitor.presentation.viewmodel.UiState
+import com.usagemonitor.presentation.viewmodel.deepSeekShownCurrency
 import com.usagemonitor.update.AutoUpdateController
 import kotlin.time.Clock
 import com.usagemonitor.update.isEnabled
@@ -98,6 +99,9 @@ internal fun SettingsWindowHost(
             hardwareAcceleration = shell.hardwareAcceleration,
             showHardwareAcceleration = showHardwareAccelerationToggle(AutoStartManager.currentPlatform(), isLinuxWayland()),
             onHardwareAccelerationChange = actions::changeHardwareAcceleration,
+            deepSeekBalanceCurrency = shell.deepSeekBalanceCurrency,
+            deepSeekShownCurrency = deepSeekShownCurrency(dashboardState),
+            onDeepSeekBalanceCurrencyChange = actions::changeDeepSeekBalanceCurrency,
             trayUsageRing = shell.trayUsageRing,
             onTrayUsageRingChange = actions::changeTrayUsageRing,
             startupTipsEnabled = startupGuide.tipsEnabled,

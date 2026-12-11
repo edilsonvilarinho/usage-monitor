@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.AppLanguage
+import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
 import com.usagemonitor.domain.entity.displayName
 import com.usagemonitor.domain.entity.requiresLocalApiKey
 import com.usagemonitor.presentation.ui.theme.AppAccents
@@ -82,6 +83,9 @@ fun ApiSelector(
     language: AppLanguage,
     onToggle: (ApiSource, Boolean) -> Unit,
     onEditApiKey: (ApiSource) -> Unit = {},
+    deepSeekBalanceCurrency: DeepSeekBalanceCurrency = DeepSeekBalanceCurrency.AUTOMATIC,
+    deepSeekShownCurrency: String? = null,
+    onDeepSeekBalanceCurrencyChange: (DeepSeekBalanceCurrency) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
@@ -99,6 +103,18 @@ fun ApiSelector(
                 },
                 showDivider = index != ApiSource.entries.lastIndex
             )
+            if (api == ApiSource.DEEPSEEK && api in enabledApis) {
+                DeepSeekCurrencySubRow(
+                    choice = deepSeekBalanceCurrency,
+                    shownCurrency = deepSeekShownCurrency,
+                    language = language,
+                    onChange = onDeepSeekBalanceCurrencyChange
+                )
+                // A sub-linha não é `AppDataRow`: a divisória dela é desenhada aqui, igual à das outras linhas.
+                if (index != ApiSource.entries.lastIndex) {
+                    AppDivider(modifier = Modifier.testTag(DEEPSEEK_CURRENCY_SUB_ROW_DIVIDER_TEST_TAG))
+                }
+            }
         }
     }
 }

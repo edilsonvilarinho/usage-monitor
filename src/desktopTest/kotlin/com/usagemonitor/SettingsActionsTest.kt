@@ -3,6 +3,7 @@ package com.usagemonitor
 import com.usagemonitor.data.datasource.RemoteTeamDataSource
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.AppLanguage
+import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
 import com.usagemonitor.domain.entity.ProxySettings
 import com.usagemonitor.domain.entity.TeamIntegrationSettings
 import com.usagemonitor.domain.entity.TeamIntegrations
@@ -185,6 +186,15 @@ class SettingsActionsTest {
         assertFalse(ApiSource.DEEPSEEK in store.enabledApis.value)
         assertEquals(listOf(ApiSource.DEEPSEEK, ApiSource.DEEPSEEK), harness.refreshed)
         assertEquals(SettingsToast.Saved(SettingsField.MONITORED_APIS), lastToast)
+    }
+
+    @Test
+    fun `deepseek balance currency is persisted and only the deepseek source is refreshed`() {
+        actions.changeDeepSeekBalanceCurrency(DeepSeekBalanceCurrency.CNY)
+
+        assertEquals(DeepSeekBalanceCurrency.CNY, harness.shell.deepSeekBalanceCurrency)
+        assertEquals(DeepSeekBalanceCurrency.CNY, readPersistedDeepSeekBalanceCurrency(store.settings))
+        assertEquals(listOf(ApiSource.DEEPSEEK), harness.refreshed)
     }
 
     @Test

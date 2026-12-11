@@ -29,6 +29,18 @@ function TeamStep({ num, title, summary, open = false, children }) {
   );
 }
 
+// Sub-linha sob o DeepSeek (issue #740): moeda do saldo, visível só com a integração ligada.
+function MoedaSaldoSubRow({ last }) {
+  const [moeda, setMoeda] = React.useState('Automático');
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s1)', padding: 'var(--s2) var(--s3) var(--s3) calc(var(--s3) + 14px)', borderBottom: last ? 0 : '1px solid var(--border)' }}>
+      <AppKey>MOEDA DO SALDO</AppKey>
+      <AppSegmentedControl items={['Automático', 'USD', 'CNY']} value={moeda} onChange={setMoeda} />
+      <span style={{ fontFamily: 'var(--sans)', fontSize: 'var(--t12)', color: 'var(--muted)' }}>Automático: usa USD, porque a conta tem saldo em dólar.</span>
+    </div>
+  );
+}
+
 const APIS = [
   { nome: 'Anthropic', source: 'anthropic', origem: 'GET api.anthropic.com/api/oauth/usage', req: '~/.claude/.credentials.json', on: true },
   { nome: 'Codex', source: 'codex', origem: 'GET chatgpt.com/backend-api/codex/usage', req: '~/.codex/auth.json + cap_sid', on: true },
@@ -148,7 +160,8 @@ export function Settings() {
               <AppPanelHeader title="APIs monitoradas" subtitle="uma linha por integração · remota ou local" />
               <AppPanelBody flush>
                 {APIS.map((a, i) => (
-                  <AppDataRow key={a.nome} mark={<AppSourceMark source={a.source} />} last={i === APIS.length - 1}>
+                  <React.Fragment key={a.nome}>
+                  <AppDataRow mark={<AppSourceMark source={a.source} />} last={(a.source === 'deepseek' && apis[i]) || i === APIS.length - 1}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 0, flex: 1, minWidth: 0 }}>
                       <AppValue size="sm">{a.nome}</AppValue>
                       <AppKey>{a.origem}</AppKey>
@@ -156,6 +169,8 @@ export function Settings() {
                     <AppKey dim>{a.req}</AppKey>
                     <AppSwitch checked={apis[i]} onChange={(v) => setApis((s) => s.map((x, j) => (j === i ? v : x)))} />
                   </AppDataRow>
+                    {a.source === 'deepseek' && apis[i] ? <MoedaSaldoSubRow last={i === APIS.length - 1} /> : null}
+                  </React.Fragment>
                 ))}
               </AppPanelBody>
             </AppPanel>

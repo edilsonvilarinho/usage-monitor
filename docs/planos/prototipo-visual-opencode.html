@@ -390,6 +390,9 @@ code { font-family: var(--mono); font-size: .92em; background: var(--raised);
 .row:last-child { border-bottom: 0; }
 .row:hover { background: var(--hover-layer); }
 .row .sp { flex: 1; }
+/* Sub-linha de configuração sob uma fonte (issue #740): recuada até o nome da fonte (2px de marca + 12px de vão), sem marca própria */
+.row.sub { flex-direction: column; align-items: stretch; gap: var(--s1); padding: var(--s2) var(--s3) var(--s3) calc(var(--s3) + 14px); }
+.row.sub > .seg { align-self: flex-start; }
 
 /* Marcador de fonte: 2px, discreto */
 .srcmark { width: 2px; align-self: stretch; border-radius: 1px; background: var(--muted); }
@@ -2875,6 +2878,7 @@ mensagem só; o crítico sai na hora. <b>Painel em uma linha</b> (AA15, nasce li
     <div class="row"><span class="srcmark" style="background:var(--anthropic)"></span><span class="v sm" style="flex:1">Anthropic</span><span class="st ok">Credencial válida</span><span class="sw on"></span></div>
     <div class="row"><span class="srcmark" style="background:var(--codex)"></span><span class="v sm" style="flex:1">Codex</span><span class="st warn">Fonte instável</span><span class="sw on"></span></div>
     <div class="row"><span class="srcmark" style="background:var(--deepseek)"></span><span class="v sm" style="flex:1">DeepSeek</span><span class="st ok">Chave configurada</span><button class="btn ghost icon" type="button" aria-label="Gerenciar chave">✎</button><span class="sw on"></span></div>
+    <div class="row sub"><span class="k">MOEDA DO SALDO</span><div class="seg" role="radiogroup" aria-label="Moeda do saldo"><button class="on" type="button" role="radio" aria-checked="true">Automático</button><button type="button" role="radio" aria-checked="false">USD</button><button type="button" role="radio" aria-checked="false">CNY</button></div><span style="font-family:var(--sans);font-size:var(--t12);color:var(--muted)">Automático: usa USD, porque a conta tem saldo em dólar.</span></div>
     <div class="row"><span class="srcmark" style="background:var(--minimax)"></span><span class="v sm" style="flex:1">MiniMax</span><span class="st ok">Chave configurada</span><button class="btn ghost icon" type="button" aria-label="Gerenciar chave">✎</button><span class="sw on"></span></div>
     <div class="row"><span class="srcmark" style="background:var(--oc)"></span><span class="v sm" style="flex:1">OpenCode Zen Free</span><span class="st off">Desativada</span><span class="sw"></span></div>
     <div class="row"><span class="srcmark" style="background:var(--oc)"></span><span class="v sm" style="flex:1">OpenCode Go</span><span class="st ok">Chave configurada</span><button class="btn ghost icon" type="button" aria-label="Gerenciar chave">✎</button><span class="sw on"></span></div>
@@ -2885,7 +2889,7 @@ mensagem só; o crítico sai na hora. <b>Painel em uma linha</b> (AA15, nasce li
     <div class="row"><span class="srcmark" style="background:var(--gemini)"></span><span class="v sm" style="flex:1">Antigravity CLI</span><span class="st off">Desativada</span><span class="sw"></span></div>
   </div></div></div>
 </div>
-<p class="note"><b>Ativação de MiniMax, DeepSeek, OpenCode Go e OpenRouter.</b> Ao ligar uma dessas integrações sem chave cadastrada, o interruptor não é persistido imediatamente: abre-se o diálogo abaixo. A chave é mascarada por padrão, pode ser revelada pelo olho e só habilita a integração depois de <b>Salvar</b>. Ela fica em armazenamento local protegido; variáveis de ambiente não são lidas.</p>
+<p class="note"><b>Ativação de MiniMax, DeepSeek, OpenCode Go e OpenRouter.</b> Ao ligar uma dessas integrações sem chave cadastrada, o interruptor não é persistido imediatamente: abre-se o diálogo abaixo. A chave é mascarada por padrão, pode ser revelada pelo olho e só habilita a integração depois de <b>Salvar</b>. Ela fica em armazenamento local protegido; variáveis de ambiente não são lidas. A sub-linha <b>MOEDA DO SALDO</b> aparece só enquanto o DeepSeek está ligado, e a moeda escolhida (Automático, USD ou CNY) é persistida.</p>
 <p class="note"><b>O lápis gerencia a chave já cadastrada</b> (issue #125). Ele só aparece nas três linhas que
 dependem de chave e abre o <b>mesmo</b> diálogo, agora com <b>Remover chave</b>. O campo <b>nunca</b> vem
 pré-preenchido com o segredo guardado: a linha já diz "Chave configurada", e trazer a chave para dentro da tela não

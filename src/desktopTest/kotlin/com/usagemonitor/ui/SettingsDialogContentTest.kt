@@ -25,6 +25,9 @@ import com.usagemonitor.presentation.ui.HUD_BALLOON_TEST_TAG
 import com.usagemonitor.screenshots.ScreenshotFixtures
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.AppLanguage
+import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
+import com.usagemonitor.presentation.ui.components.DEEPSEEK_CURRENCY_SUB_ROW_DIVIDER_TEST_TAG
+import com.usagemonitor.presentation.ui.components.DEEPSEEK_CURRENCY_SUB_ROW_TEST_TAG
 import com.usagemonitor.presentation.ui.components.API_KEY_DIALOG_FIELD_TEST_TAG
 import com.usagemonitor.presentation.ui.components.API_KEY_DIALOG_REMOVE_TEST_TAG
 import com.usagemonitor.presentation.ui.components.AnthropicProfileUiModel
@@ -798,5 +801,103 @@ class SettingsDialogContentTest {
         // A exibição em si é do Material3 e não é reencenada aqui — o teste do
         // conteúdo da mensagem é `SettingsToastMessageTest`, em commonTest.
         onNodeWithTag(SETTINGS_TOAST_HOST_TEST_TAG).assertExists()
+    }
+
+    @Test
+    fun `SettingsDialogContent shows the DeepSeek balance currency sub-row only while DeepSeek is enabled`() = runDesktopComposeUiTest {
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                SettingsDialogContent(
+                    currentTheme = AppThemePreset.OBSIDIANA_DARK,
+                    currentLanguage = AppLanguage.PT,
+                    enabledApis = setOf(ApiSource.DEEPSEEK),
+                    configuredApiKeys = setOf(ApiSource.DEEPSEEK),
+                    autoStartEnabled = false,
+                    onThemeChange = {},
+                    onLanguageChange = {},
+                    onAutoStartChange = {},
+                    onApiToggle = { _, _ -> },
+                    onApiKeySave = { _, _ -> true },
+                    initialTab = SettingsTab.APIS
+                )
+            }
+        }
+
+        onAllNodesWithTag(DEEPSEEK_CURRENCY_SUB_ROW_TEST_TAG).assertCountEquals(1)
+    }
+
+    @Test
+    fun `SettingsDialogContent hides the DeepSeek balance currency sub-row while DeepSeek is off`() = runDesktopComposeUiTest {
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                SettingsDialogContent(
+                    currentTheme = AppThemePreset.OBSIDIANA_DARK,
+                    currentLanguage = AppLanguage.PT,
+                    enabledApis = emptySet(),
+                    configuredApiKeys = emptySet(),
+                    autoStartEnabled = false,
+                    onThemeChange = {},
+                    onLanguageChange = {},
+                    onAutoStartChange = {},
+                    onApiToggle = { _, _ -> },
+                    onApiKeySave = { _, _ -> true },
+                    initialTab = SettingsTab.APIS
+                )
+            }
+        }
+
+        onAllNodesWithTag(DEEPSEEK_CURRENCY_SUB_ROW_TEST_TAG).assertCountEquals(0)
+    }
+
+    @Test
+    fun `SettingsDialogContent draws the bottom divider under the DeepSeek balance currency sub-row`() = runDesktopComposeUiTest {
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                SettingsDialogContent(
+                    currentTheme = AppThemePreset.OBSIDIANA_DARK,
+                    currentLanguage = AppLanguage.PT,
+                    enabledApis = setOf(ApiSource.DEEPSEEK),
+                    configuredApiKeys = setOf(ApiSource.DEEPSEEK),
+                    autoStartEnabled = false,
+                    onThemeChange = {},
+                    onLanguageChange = {},
+                    onAutoStartChange = {},
+                    onApiToggle = { _, _ -> },
+                    onApiKeySave = { _, _ -> true },
+                    initialTab = SettingsTab.APIS
+                )
+            }
+        }
+
+        // A sub-linha não é `AppDataRow`: sem divisória própria, a linha seguinte (OpenCode Zen) fica sem a borda de cima.
+        onAllNodesWithTag(DEEPSEEK_CURRENCY_SUB_ROW_DIVIDER_TEST_TAG).assertCountEquals(1)
+    }
+
+    @Test
+    fun `clicking CNY in the DeepSeek balance currency sub-row calls the callback with CNY`() = runDesktopComposeUiTest {
+        var chosen: DeepSeekBalanceCurrency? = null
+        setContent {
+            ScreenTestTheme(isDark = true) {
+                SettingsDialogContent(
+                    currentTheme = AppThemePreset.OBSIDIANA_DARK,
+                    currentLanguage = AppLanguage.PT,
+                    enabledApis = setOf(ApiSource.DEEPSEEK),
+                    configuredApiKeys = setOf(ApiSource.DEEPSEEK),
+                    autoStartEnabled = false,
+                    onThemeChange = {},
+                    onLanguageChange = {},
+                    onAutoStartChange = {},
+                    onApiToggle = { _, _ -> },
+                    onApiKeySave = { _, _ -> true },
+                    onDeepSeekBalanceCurrencyChange = { chosen = it },
+                    initialTab = SettingsTab.APIS
+                )
+            }
+        }
+
+        onAllNodesWithTag(DEEPSEEK_CURRENCY_SUB_ROW_TEST_TAG).assertCountEquals(1)
+        onNodeWithText("CNY").performClick()
+
+        assertEquals(DeepSeekBalanceCurrency.CNY, chosen)
     }
 }

@@ -36,6 +36,7 @@ import com.usagemonitor.domain.entity.AppUpdateReceipt
 import com.usagemonitor.domain.repository.AppUpdateSupport
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.DEFAULT_UI_SCALE_PERCENT
+import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
 import com.usagemonitor.domain.entity.MAX_WINDOW_OPACITY_PERCENT
 import com.usagemonitor.domain.entity.ProxySettings
 import com.usagemonitor.domain.entity.UsageAlertSettings
@@ -192,6 +193,11 @@ fun SettingsDialogContent(
     onApiKeyTest: (ApiSource, String) -> Unit = { _, _ -> },
     /** Apaga o veredito: ele descreve a chave anterior, não a que está no campo agora. */
     onApiKeyCheckReset: () -> Unit = {},
+    /** Moeda escolhida para o saldo DeepSeek; o padrão é o automático. */
+    deepSeekBalanceCurrency: DeepSeekBalanceCurrency = DeepSeekBalanceCurrency.AUTOMATIC,
+    /** Moeda em que o último saldo DeepSeek veio, ou `null` sem leitura. */
+    deepSeekShownCurrency: String? = null,
+    onDeepSeekBalanceCurrencyChange: (DeepSeekBalanceCurrency) -> Unit = {},
     anthropicProfiles: List<AnthropicProfileUiModel> = emptyList(),
     onAnthropicProfileToggle: (String, Boolean) -> Unit = { _, _ -> },
     onAnthropicProfileRename: (String, String) -> Unit = { _, _ -> },
@@ -336,7 +342,10 @@ fun SettingsDialogContent(
                                 onApiKeyRemove = onApiKeyRemove,
                                 apiKeyCheck = apiKeyCheck,
                                 onApiKeyTest = onApiKeyTest,
-                                onApiKeyCheckReset = onApiKeyCheckReset
+                                onApiKeyCheckReset = onApiKeyCheckReset,
+                                deepSeekBalanceCurrency = deepSeekBalanceCurrency,
+                                deepSeekShownCurrency = deepSeekShownCurrency,
+                                onDeepSeekBalanceCurrencyChange = onDeepSeekBalanceCurrencyChange
                             )
 
                             SettingsTab.ACCOUNTS -> AnthropicAccountsTab(
