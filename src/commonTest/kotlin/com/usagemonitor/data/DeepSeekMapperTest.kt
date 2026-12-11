@@ -4,6 +4,7 @@ import com.usagemonitor.data.dto.DeepSeekBalanceInfoDto
 import com.usagemonitor.data.dto.DeepSeekBalanceResponse
 import com.usagemonitor.data.mapper.DeepSeekMapper
 import com.usagemonitor.domain.entity.ApiSource
+import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
 import com.usagemonitor.domain.entity.DeepSeekQuotaLabels
 import com.usagemonitor.domain.entity.UsageUnit
 import kotlin.test.Test
@@ -226,5 +227,95 @@ class DeepSeekMapperTest {
         assertEquals(0L, stats.quotas[0].total)
         assertEquals(500L, stats.quotas[1].total)
         assertEquals("CNY", stats.quotas[1].currencyCode)
+    }
+
+    // Issue #740: AUTOMATIC reproduz a regra antiga mesmo com as duas moedas positivas (USD primeiro).
+    @Test
+    fun `automatic currency keeps USD when both currencies are positive`() {
+        val response = DeepSeekBalanceResponse(
+            isAvailable = true,
+            balanceInfos = listOf(
+                DeepSeekBalanceInfoDto("CNY", "100.00", "0.00", "100.00"),
+                DeepSeekBalanceInfoDto("USD", "5.00", "0.00", "5.00")
+            )
+        )
+
+        val stats = DeepSeekMapper.toUsageStats(response, DeepSeekBalanceCurrency.AUTOMATIC)
+
+        assertEquals(500L, stats.quotas[0].total)
+        assertEquals("USD", stats.quotas[0].currencyCode)
+    }
+
+    // Issue #740: a escolha USD mostra o saldo zero em dólar, mesmo com yuan positivo.
+    @Test
+    fun `usd preference shows zero USD balance while CNY is positive`() {
+        val response = DeepSeekBalanceResponse(
+            isAvailable = true,
+            balanceInfos = listOf(
+                DeepSeekBalanceInfoDto("USD", "0.00", "0.00", "0.00"),
+                DeepSeekBalanceInfoDto("CNY", "120.00", "20.00", "100.00")
+            )
+        )
+
+        val stats = DeepSeekMapper.toUsageStats(response, DeepSeekBalanceCurrency.USD)
+
+        assertEquals(1, stats.quotas.size)
+        assertEquals(0L, stats.quotas[0].total)
+        assertEquals("USD", stats.quotas[0].currencyCode)
+    }
+
+    // Issue #740: a escolha CNY vence o USD positivo, e as duas cotas saem em yuan.
+    @Test
+    fun `cny preference picks CNY over a positive USD and labels both quotas`() {
+        val response = DeepSeekBalanceResponse(
+            isAvailable = true,
+            balanceInfos = listOf(
+                DeepSeekBalanceInfoDto("USD", "5.00", "0.00", "5.00"),
+                DeepSeekBalanceInfoDto("CNY", "120.00", "20.00", "100.00")
+            )
+        )
+
+        val stats = DeepSeekMapper.toUsageStats(response, DeepSeekBalanceCurrency.CNY)
+
+        assertEquals(10000L, stats.quotas[0].total)
+        assertEquals(2000L, stats.quotas[1].total)
+        assertEquals("CNY", stats.quotas[0].currencyCode)
+        assertEquals("CNY", stats.quotas[1].currencyCode)
+    }
+
+    // Issue #740: sem entrada na moeda escolhida, vale a regra automática (aqui, o USD positivo).
+    @Test
+    fun `cny preference falls back to automatic rule when there is no CNY entry`() {
+        val response = DeepSeekBalanceResponse(
+            isAvailable = true,
+            balanceInfos = listOf(
+                DeepSeekBalanceInfoDto("USD", "5.00", "0.00", "5.00")
+            )
+        )
+
+        val stats = DeepSeekMapper.toUsageStats(response, DeepSeekBalanceCurrency.CNY)
+
+        assertEquals(500L, stats.quotas[0].total)
+        assertEquals("USD", stats.quotas[0].currencyCode)
+    }
+
+    // Issue #740: a moeda escolhida vale para a cota de saldo concedido também.
+    @Test
+    fun `usd preference labels granted quota with the chosen entry currency`() {
+        val response = DeepSeekBalanceResponse(
+            isAvailable = true,
+            balanceInfos = listOf(
+                DeepSeekBalanceInfoDto("CNY", "50.00", "10.00", "40.00"),
+                DeepSeekBalanceInfoDto("USD", "8.00", "2.00", "6.00")
+            )
+        )
+
+        val stats = DeepSeekMapper.toUsageStats(response, DeepSeekBalanceCurrency.USD)
+
+        // Saldo exibido é o topped_up (6.00 → 600), como em `maps topped_up...`; granted 2.00 → 200.
+        assertEquals(600L, stats.quotas[0].total)
+        assertEquals(200L, stats.quotas[1].total)
+        assertEquals("USD", stats.quotas[0].currencyCode)
+        assertEquals("USD", stats.quotas[1].currencyCode)
     }
 }

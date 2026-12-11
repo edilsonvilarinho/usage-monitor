@@ -6,6 +6,7 @@ import com.usagemonitor.data.dto.DeepSeekBalanceInfoDto
 import com.usagemonitor.data.dto.DeepSeekBalanceResponse
 import com.usagemonitor.data.repository.DeepSeekRepositoryImpl
 import com.usagemonitor.domain.entity.ApiSource
+import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -37,6 +38,33 @@ class DeepSeekRepositoryImplTest {
 
         assertTrue(result.isSuccess)
         assertEquals(ApiSource.DEEPSEEK, result.getOrThrow().source)
+    }
+
+    // Issue #740: a preferência é lida a cada leitura, então uma troca vale na leitura seguinte.
+    @Test
+    fun `passes the currency preference to the mapper on every read`() = kotlinx.coroutines.test.runTest {
+        val response = DeepSeekBalanceResponse(
+            isAvailable = true,
+            balanceInfos = listOf(
+                DeepSeekBalanceInfoDto("USD", "5.00", "0.00", "5.00"),
+                DeepSeekBalanceInfoDto("CNY", "120.00", "20.00", "100.00")
+            )
+        )
+        var preference = DeepSeekBalanceCurrency.AUTOMATIC
+        val repo = DeepSeekRepositoryImpl(
+            apiDataSource = fakeDataSource(response),
+            apiKeyReader = { "test-key" },
+            currencyPreference = { preference }
+        )
+
+        val automatic = repo.getUsage().getOrThrow()
+        preference = DeepSeekBalanceCurrency.CNY
+        val cny = repo.getUsage().getOrThrow()
+
+        assertEquals("USD", automatic.quotas[0].currencyCode)
+        assertEquals(500L, automatic.quotas[0].total)
+        assertEquals("CNY", cny.quotas[0].currencyCode)
+        assertEquals(10000L, cny.quotas[0].total)
     }
 
     @Test

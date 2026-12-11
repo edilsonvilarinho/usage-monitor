@@ -39,6 +39,7 @@ preferências do app.
 | Atividade | Comando | Resultado |
 |---|---|---|
 | A01 | sem harness de teste (plano) | fatos medidos pelos comandos citados acima |
+| A02 | vermelho: `gradlew.bat desktopTest --tests "com.usagemonitor.data.DeepSeekMapperTest" --tests "com.usagemonitor.data.DeepSeekRepositoryImplTest" --tests "com.usagemonitor.DeepSeekCurrencyPreferencesTest" --tests "*ArchitectureRulesTest*"` com stub; verde: o mesmo comando | vermelho na asserção: `DeepSeekMapperTest` `expected:<10000> but was:<500>` (CNY escolhido) e `expected:<1> but was:<2>`, `DeepSeekCurrencyPreferencesTest` `expected:<CNY> but was:<AUTOMATIC>` e `expected:<USD> but was:<AUTOMATIC>`, `DeepSeekRepositoryImplTest` (preferência repassada); um `expected:<800> but was:<600>` era expectativa errada do teste (saldo exibido é `topped_up`), corrigida. Verde (XML 2026-12-11T12:20Z): `DeepSeekMapperTest` 16/0, `DeepSeekRepositoryImplTest` 4/0, `DeepSeekCurrencyPreferencesTest` 5/0, `ArchitectureRulesTest` 41/0. Docs: `integrations.md` (DeepSeek) |
 
 ## Problemas em aberto e riscos
 

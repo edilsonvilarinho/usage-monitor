@@ -4,6 +4,7 @@ import com.usagemonitor.data.dto.DeepSeekBalanceInfoDto
 import com.usagemonitor.data.dto.DeepSeekBalanceResponse
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.ApiUsageStats
+import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
 import com.usagemonitor.domain.entity.DeepSeekQuotaLabels
 import com.usagemonitor.domain.entity.PeriodType
 import com.usagemonitor.domain.entity.QuotaInfo
@@ -12,12 +13,15 @@ import kotlin.time.Instant
 
 object DeepSeekMapper {
 
-    fun toUsageStats(response: DeepSeekBalanceResponse): ApiUsageStats {
+    fun toUsageStats(
+        response: DeepSeekBalanceResponse,
+        currency: DeepSeekBalanceCurrency = DeepSeekBalanceCurrency.AUTOMATIC
+    ): ApiUsageStats {
         if (!response.isAvailable) {
             throw IllegalStateException("DeepSeek API: conta indisponível")
         }
 
-        val balanceInfo = selectBalanceInfo(response.balanceInfos)
+        val balanceInfo = selectBalanceInfo(response.balanceInfos, currency)
 
         val toppedUpCents = parseToCents(balanceInfo.toppedUpBalance)
         val grantedCents = parseToCents(balanceInfo.grantedBalance)
@@ -28,7 +32,7 @@ object DeepSeekMapper {
         // cifrão de dólar — erro de fator ~7 sem sinalização nenhuma (issue #195).
         // Isto também tira o silêncio da escolha "USD ou o primeiro": ela continua
         // decidindo qual saldo exibir, mas agora a tela diz qual.
-        val currency = balanceInfo.currency
+        val balanceCurrency = balanceInfo.currency
 
         val quotas = buildList {
             add(
@@ -42,7 +46,7 @@ object DeepSeekMapper {
                     hasKnownResetAt = false,
                     periodType = PeriodType.INTERVAL,
                     unit = UsageUnit.CURRENCY_USD,
-                    currencyCode = currency
+                    currencyCode = balanceCurrency
                 )
             )
             if (grantedCents > 0L) {
@@ -57,7 +61,7 @@ object DeepSeekMapper {
                         hasKnownResetAt = false,
                         periodType = PeriodType.INTERVAL,
                         unit = UsageUnit.CURRENCY_USD,
-                        currencyCode = currency
+                        currencyCode = balanceCurrency
                     )
                 )
             }
@@ -74,7 +78,15 @@ object DeepSeekMapper {
     // entre as positivas. Sem nenhuma positiva, vale a regra antiga: USD, senão a primeira.
     // `total_balance` decide, não `topped_up_balance`: conta só com saldo concedido também tem
     // fundos. Issue #639: USD zerado com CNY com fundos saía com saldo 0.
-    private fun selectBalanceInfo(infos: List<DeepSeekBalanceInfoDto>): DeepSeekBalanceInfoDto {
+    // Moeda fixa (USD ou CNY) vence: pega a entrada dessa moeda, mesmo com saldo zero. Sem ela, ou com
+    // AUTOMATIC, vale a regra automática abaixo.
+    private fun selectBalanceInfo(
+        infos: List<DeepSeekBalanceInfoDto>,
+        currency: DeepSeekBalanceCurrency
+    ): DeepSeekBalanceInfoDto {
+        val code = currency.isoCode
+        val chosen = if (code == null) null else infos.firstOrNull { it.currency == code }
+        if (chosen != null) return chosen
         val withBalance = infos.filter { (it.totalBalance.toDoubleOrNull() ?: 0.0) > 0.0 }
         return withBalance.firstOrNull { it.currency == "USD" }
             ?: withBalance.firstOrNull()

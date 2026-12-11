@@ -193,7 +193,8 @@ internal class AppGraph(
     )
     val deepSeekRepository = DeepSeekRepositoryImpl(
         apiDataSource = remoteApiDataSource,
-        apiKeyReader = { apiKeySettings.value.forSource(ApiSource.DEEPSEEK) }
+        apiKeyReader = { apiKeySettings.value.forSource(ApiSource.DEEPSEEK) },
+        currencyPreference = { readPersistedDeepSeekBalanceCurrency(settings) }
     )
     val openCodeRepository = OpenCodeRepositoryImpl(openCodeUsageDataSource)
     // A assinatura Go é outra fonte: HTTP com chave, cotas em percentual. O plano
