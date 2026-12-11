@@ -11,6 +11,9 @@ object AnthropicQuotaLabels {
     const val FIVE_HOUR = "Claude 5h"
     const val SEVEN_DAY = "Claude 7d"
     const val EXTRA_CREDITS = "Créditos"
+
+    /** Cota semanal de um modelo (`limits[]`, kind `weekly_scoped`): `Claude 7d Fable`. */
+    fun weeklyScoped(modelName: String): String = "$SEVEN_DAY $modelName"
 }
 
 /**

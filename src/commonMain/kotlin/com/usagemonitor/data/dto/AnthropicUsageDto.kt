@@ -2,6 +2,7 @@ package com.usagemonitor.data.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /**
  * Resposta de GET /api/oauth/usage — endpoint dedicado de uso do Claude.ai OAuth.
@@ -11,8 +12,12 @@ import kotlinx.serialization.Serializable
  * `resets_at` costuma vir em ISO 8601 com timezone, mas pode ser `null`
  * quando a Anthropic ainda não materializou a janela de reset.
  *
- * A resposta traz outras janelas (`seven_day_opus`, `seven_day_cowork`, ...) e
- * a lista `limits[]`, ignoradas aqui — o `Json` do projeto usa `ignoreUnknownKeys`.
+ * A resposta traz outras janelas (`seven_day_opus`, `seven_day_cowork`, ...) ignoradas aqui.
+ * De `limits[]` só entra `kind == "weekly_scoped"` (cota semanal por modelo); `session` e
+ * `weekly_all` já vêm de `five_hour` e `seven_day`. O `Json` do projeto usa `ignoreUnknownKeys`.
+ *
+ * `limits` é `JsonElement` de propósito: o formato já mudou sem aviso. Array malformado ou
+ * entrada com tipo errado não derruba a leitura; o mapper lê entrada a entrada e descarta só a ruim.
  *
  * `five_hour` vem `null` em conta Ultra verificada (sem janela de 5h). A chave continua
  * obrigatória: ausência da chave é erro de contrato, não "sem 5h".
@@ -24,6 +29,7 @@ data class AnthropicUsageResponse(
     @SerialName("seven_day_sonnet") val sevenDaySonnet: AnthropicUsageWindow? = null,
     @SerialName("extra_usage") val extraUsage: AnthropicExtraUsage? = null,
     @SerialName("spend") val spend: AnthropicSpend? = null,
+    @SerialName("limits") val limits: JsonElement? = null,
 )
 
 @Serializable

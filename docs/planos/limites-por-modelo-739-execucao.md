@@ -41,6 +41,10 @@ Exibir no card da Anthropic a cota semanal por modelo ("Current week (Fable)" do
 | Atividade | Comando | Resultado |
 |---|---|---|
 | A01 | sem harness de teste (plano) | fatos medidos pelos comandos citados acima |
+| A02 (vermelho) | `gradlew.bat desktopTest --tests "com.usagemonitor.data.AnthropicMapperTest"` antes da implementação | 4 falhas de asserção; 1ª: `expected:<[Claude 5h, Claude 7d, Claude 7d Fable]> but was:<[Claude 5h, Claude 7d]>` (AnthropicMapperTest.kt:481); 27 passavam |
+| A02 (verde) | `gradlew.bat desktopTest --tests "com.usagemonitor.data.AnthropicMapperTest" --tests "*ArchitectureRulesTest*"` | BUILD SUCCESSFUL; AnthropicMapperTest 31/31, ArchitectureRulesTest 41/41, CancellationArchitectureRulesTest 13/13, ProseArchitectureRulesTest 23/23 |
+| A02b (vermelho, limits com tipo errado) | `gradlew.bat desktopTest --tests "com.usagemonitor.data.AnthropicMapperTest"` antes da implementação | 4 falhas: `JsonDecodingException: Unexpected JSON token at offset 409: Expected start of the object '{', but had '"' instead at path: $.limits[1].scope` (wrong-type); `JsonDecodingException: ... Expected start of the array '[', but had '{' instead at path: $.limits` (`{}`); `JsonDecodingException: ... Expected start of the array '[', but had '"' instead at path: $.limits` (`"x"`); `InstantFormatException: ... when parsing an Instant from "amanha"` (resets_at) |
+| A02b (verde, limits com tipo errado) | `gradlew.bat desktopTest --tests "com.usagemonitor.data.AnthropicMapperTest" --tests "*ArchitectureRulesTest*"` | BUILD SUCCESSFUL, exit 0; AnthropicMapperTest 35/35, ArchitectureRulesTest 41/41, CancellationArchitectureRulesTest 13/13, ProseArchitectureRulesTest 23/23 (112 no total) |
 
 ## Problemas em aberto e riscos
 
