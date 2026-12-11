@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import com.russhwolf.settings.PreferencesSettings
 import com.usagemonitor.domain.entity.AppLanguage
+import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
 import com.usagemonitor.domain.entity.UsageTargetKey
 import com.usagemonitor.presentation.ui.normalizeCardOrder
 import com.usagemonitor.presentation.ui.theme.AppMotionPolicy
@@ -46,6 +47,10 @@ internal class AppShellState(
     var hardwareAcceleration by mutableStateOf(readPersistedHardwareAcceleration(settings))
 
     var trayUsageRing by mutableStateOf(readPersistedTrayUsageRing(settings))
+        private set
+
+    /** Moeda do saldo DeepSeek escolhida na Configuração; só o alvo DEEPSEEK é atualizado ao mudar. */
+    var deepSeekBalanceCurrency by mutableStateOf(readPersistedDeepSeekBalanceCurrency(settings))
         private set
 
     /**
@@ -91,6 +96,12 @@ internal class AppShellState(
     fun changeReducedMotion(enabled: Boolean) {
         reducedMotion = enabled
         persistReducedMotion(settings, enabled)
+    }
+
+    /** Grava a moeda e devolve o estado; quem chama pede o refresh só do alvo DEEPSEEK. */
+    fun changeDeepSeekBalanceCurrency(currency: DeepSeekBalanceCurrency) {
+        deepSeekBalanceCurrency = currency
+        persistDeepSeekBalanceCurrency(settings, currency)
     }
 
     fun changeHardwareAcceleration(enabled: Boolean) {

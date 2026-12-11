@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.usagemonitor.domain.entity.ApiSource
+import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
+import com.usagemonitor.presentation.ui.components.SettingsTab
 import com.usagemonitor.domain.entity.ApiUsageHistoryReport
 import com.usagemonitor.domain.entity.ApiUsageStats
 import com.usagemonitor.domain.entity.AppLanguage
@@ -134,6 +136,7 @@ fun main(args: Array<String>) {
     generator.history()
     generator.analysis()
     generator.settings()
+    generator.settingsApis()
     generator.themePresets()
     generator.settingsTeam()
     generator.cliSessions()
@@ -395,6 +398,25 @@ private class ScreenshotGenerator(private val outputDir: File) {
             onAutoStartChange = {},
             onApiToggle = { _, _ -> },
             anthropicProfiles = ScreenshotFixtures.anthropicProfiles
+        )
+    }
+
+    // Aba APIs com DeepSeek ligado e a legenda da moeda do saldo (issue #740).
+    fun settingsApis() = capture("settings-apis", widthDp = 820, heightDp = 720) {
+        SettingsDialogContent(
+            currentTheme = AppThemePreset.OBSIDIANA_DARK,
+            currentLanguage = AppLanguage.PT,
+            enabledApis = ScreenshotFixtures.enabledApis,
+            autoStartEnabled = true,
+            windowOpacityPercent = 92,
+            onThemeChange = {},
+            onLanguageChange = {},
+            onAutoStartChange = {},
+            onApiToggle = { _, _ -> },
+            anthropicProfiles = ScreenshotFixtures.anthropicProfiles,
+            initialTab = SettingsTab.APIS,
+            deepSeekBalanceCurrency = DeepSeekBalanceCurrency.CNY,
+            deepSeekShownCurrency = "CNY"
         )
     }
 

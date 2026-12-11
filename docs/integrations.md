@@ -135,7 +135,7 @@ from the same terminal.
 - The dashboard shows the paid balance and, when present, the granted balance. Values are in the currency of the chosen
   `balance_infos` entry (not always USD; no FX conversion): the first entry with `total_balance` > 0,
   preferring USD among them; with no positive entry, USD, else the first (issue #639).
-- The user can pin the currency (Automatic, USD or CNY; `java.util.prefs` key
+- The user can pin the currency (Settings → APIs, "Moeda do saldo" sub-row under DeepSeek: Automatic, USD or CNY; `java.util.prefs` key
   `deepSeekBalanceCurrency`, never an environment variable). A pinned currency takes that `balance_infos` entry even
   with a zero balance; with no entry in that currency, the automatic rule above applies (issue #740).
 - A prepaid balance does not reset, so it is **not** measured against the time-to-reset ruler used by
