@@ -456,6 +456,210 @@ class AnthropicMapperTest {
         assertEquals(12L, result.quotas[1].used)
     }
 
+    // Fixture: entrada real de `limits[]` (conta com o modelo Fable) mais as entradas `session` e `weekly_all`.
+    private val limitsPayload = """
+        {
+          "five_hour": { "utilization": 15.0, "resets_at": "2026-12-11T18:00:00+00:00" },
+          "seven_day": { "utilization": 5.0, "resets_at": "2026-12-15T13:00:00+00:00" },
+          "limits": [
+            { "kind": "session", "group": "session", "percent": 2, "severity": "normal",
+              "resets_at": "2026-12-11T18:00:00+00:00", "scope": null, "is_active": true, "percent_precise": 1.4 },
+            { "kind": "weekly_all", "group": "weekly", "percent": 5, "severity": "normal",
+              "resets_at": "2026-12-15T13:00:00+00:00", "scope": null, "is_active": false, "percent_precise": 5.0 },
+            { "kind": "weekly_scoped", "group": "weekly", "percent": 0, "severity": "normal",
+              "resets_at": "2026-12-15T13:00:00+00:00",
+              "scope": { "model": { "id": null, "display_name": "Fable" }, "surface": null },
+              "is_active": false, "percent_precise": 0 }
+          ]
+        }
+    """.trimIndent()
+
+    @Test
+    fun `maps weekly_scoped entry to a Claude 7d quota named after the model`() {
+        val result = AnthropicMapper.toUsageStats(decodeUsage(limitsPayload))
+
+        assertEquals(
+            listOf("Claude 5h", "Claude 7d", "Claude 7d Fable"),
+            result.quotas.map { quota -> quota.label }
+        )
+        val fable = result.quotas.first { quota -> quota.label == "Claude 7d Fable" }
+        assertEquals(0L, fable.used)
+        assertEquals("2026-12-15T13:00:00Z", fable.periodEndAt.toString())
+        assertEquals(PeriodType.WEEKLY, fable.periodType)
+    }
+
+    @Test
+    fun `percent_precise wins over percent in weekly_scoped entry`() {
+        val response = decodeUsage(
+            """
+            {
+              "five_hour": null,
+              "seven_day": { "utilization": 5.0, "resets_at": "2026-12-15T13:00:00Z" },
+              "limits": [
+                { "kind": "weekly_scoped", "percent": 2, "percent_precise": 1.4,
+                  "resets_at": "2026-12-15T13:00:00Z", "scope": { "model": { "display_name": "Fable" } } }
+              ]
+            }
+            """.trimIndent()
+        )
+
+        val fable = AnthropicMapper.toUsageStats(response).quotas.first { quota -> quota.label == "Claude 7d Fable" }
+
+        assertEquals(1L, fable.used)
+        assertEquals(630L, fable.rawUsed)
+    }
+
+    @Test
+    fun `session and weekly_all entries add no quota`() {
+        val result = AnthropicMapper.toUsageStats(decodeUsage(limitsPayload))
+
+        assertEquals(3, result.quotas.size)
+        assertEquals(
+            listOf("Claude 5h", "Claude 7d", "Claude 7d Fable"),
+            result.quotas.map { quota -> quota.label }
+        )
+    }
+
+    @Test
+    fun `absent or empty limits keep the same quotas as before`() {
+        val withoutLimits = AnthropicMapper.toUsageStats(
+            decodeUsage("""{ "five_hour": { "utilization": 15.0, "resets_at": null }, "seven_day": { "utilization": 5.0, "resets_at": null } }""")
+        )
+        val emptyLimits = AnthropicMapper.toUsageStats(
+            decodeUsage("""{ "five_hour": { "utilization": 15.0, "resets_at": null }, "seven_day": { "utilization": 5.0, "resets_at": null }, "limits": [] }""")
+        )
+
+        assertEquals(listOf("Claude 5h", "Claude 7d"), withoutLimits.quotas.map { quota -> quota.label })
+        assertEquals(withoutLimits.quotas, emptyLimits.quotas)
+    }
+
+    @Test
+    fun `discards weekly_scoped entry without percent or with blank name`() {
+        val response = decodeUsage(
+            """
+            {
+              "five_hour": null,
+              "seven_day": { "utilization": 5.0, "resets_at": "2026-12-15T13:00:00Z" },
+              "limits": [
+                { "kind": "weekly_scoped", "percent": null, "percent_precise": null,
+                  "resets_at": "2026-12-15T13:00:00Z", "scope": { "model": { "display_name": "Opus" } } },
+                { "kind": "weekly_scoped", "percent": 3, "resets_at": "2026-12-15T13:00:00Z",
+                  "scope": { "model": { "display_name": "   " } } }
+              ]
+            }
+            """.trimIndent()
+        )
+
+        assertEquals(listOf(AnthropicQuotaLabels.SEVEN_DAY), AnthropicMapper.toUsageStats(response).quotas.map { quota -> quota.label })
+    }
+
+    @Test
+    fun `repeated weekly_scoped name is kept once with the first entry`() {
+        val response = decodeUsage(
+            """
+            {
+              "five_hour": null,
+              "seven_day": { "utilization": 5.0, "resets_at": "2026-12-15T13:00:00Z" },
+              "limits": [
+                { "kind": "weekly_scoped", "percent": 10, "resets_at": "2026-12-15T13:00:00Z",
+                  "scope": { "model": { "display_name": " Fable " } } },
+                { "kind": "weekly_scoped", "percent": 80, "resets_at": "2026-12-15T13:00:00Z",
+                  "scope": { "model": { "display_name": "Fable" } } }
+              ]
+            }
+            """.trimIndent()
+        )
+
+        val fableQuotas = AnthropicMapper.toUsageStats(response).quotas.filter { quota -> quota.label == "Claude 7d Fable" }
+
+        assertEquals(1, fableQuotas.size)
+        assertEquals(10L, fableQuotas.single().used)
+    }
+
+    @Test
+    fun `wrong-type limits entries are skipped and the valid Fable entry is kept`() {
+        val response = decodeUsage(
+            """
+            {
+              "five_hour": { "utilization": 15.0, "resets_at": "2026-12-15T13:00:00Z" },
+              "seven_day": { "utilization": 5.0, "resets_at": "2026-12-15T13:00:00Z" },
+              "limits": [
+                { "kind": "weekly_scoped", "percent": "84", "resets_at": "2026-12-15T13:00:00Z",
+                  "scope": { "model": { "display_name": "Opus" } } },
+                { "kind": "weekly_scoped", "percent": 3, "resets_at": "2026-12-15T13:00:00Z",
+                  "scope": "x" },
+                { "kind": "weekly_scoped", "percent_precise": 0, "resets_at": "2026-12-15T13:00:00Z",
+                  "scope": { "model": { "display_name": "Fable" } } }
+              ]
+            }
+            """.trimIndent()
+        )
+
+        assertEquals(
+            listOf("Claude 5h", "Claude 7d", "Claude 7d Fable"),
+            AnthropicMapper.toUsageStats(response).quotas.map { quota -> quota.label }
+        )
+    }
+
+    @Test
+    fun `limits as object keeps only 5h and 7d`() {
+        val response = decodeUsage(
+            """
+            {
+              "five_hour": { "utilization": 15.0, "resets_at": "2026-12-15T13:00:00Z" },
+              "seven_day": { "utilization": 5.0, "resets_at": "2026-12-15T13:00:00Z" },
+              "limits": {}
+            }
+            """.trimIndent()
+        )
+
+        assertEquals(
+            listOf("Claude 5h", "Claude 7d"),
+            AnthropicMapper.toUsageStats(response).quotas.map { quota -> quota.label }
+        )
+    }
+
+    @Test
+    fun `unparseable resets_at in weekly_scoped entry is skipped before name dedup`() {
+        val response = decodeUsage(
+            """
+            {
+              "five_hour": { "utilization": 15.0, "resets_at": "2026-12-15T13:00:00Z" },
+              "seven_day": { "utilization": 5.0, "resets_at": "2026-12-15T13:00:00Z" },
+              "limits": [
+                { "kind": "weekly_scoped", "percent": 10, "resets_at": "amanha",
+                  "scope": { "model": { "display_name": "Fable" } } },
+                { "kind": "weekly_scoped", "percent": 2, "resets_at": "2026-12-15T13:00:00Z",
+                  "scope": { "model": { "display_name": "Fable" } } }
+              ]
+            }
+            """.trimIndent()
+        )
+
+        val fableQuotas = AnthropicMapper.toUsageStats(response).quotas.filter { quota -> quota.label == "Claude 7d Fable" }
+
+        assertEquals(1, fableQuotas.size)
+        assertEquals(2L, fableQuotas.single().used)
+    }
+
+    @Test
+    fun `limits as string keeps only 5h and 7d`() {
+        val response = decodeUsage(
+            """
+            {
+              "five_hour": { "utilization": 15.0, "resets_at": "2026-12-15T13:00:00Z" },
+              "seven_day": { "utilization": 5.0, "resets_at": "2026-12-15T13:00:00Z" },
+              "limits": "x"
+            }
+            """.trimIndent()
+        )
+
+        assertEquals(
+            listOf("Claude 5h", "Claude 7d"),
+            AnthropicMapper.toUsageStats(response).quotas.map { quota -> quota.label }
+        )
+    }
+
     private fun decodeUsage(payload: String): AnthropicUsageResponse {
         return Json { ignoreUnknownKeys = true }.decodeFromString<AnthropicUsageResponse>(payload)
     }
