@@ -1,0 +1,43 @@
+# Rótulo de cada limite semanal da Anthropic — issue #748
+
+Procedência: Claude Opus 5.6 (plano, conferência e commits; código pelos agentes de implementação), Claude Code CLI no
+Windows 11, 2026-12-23, branch `fix/issue-748-limit-labels`, commits com a identidade `claude <claude@anthropic.com>`.
+
+## Objetivo
+
+Todo limite da Anthropic diz de que é. Hoje, com a cota por modelo da #739, o balão mostra "Semanal" duas vezes.
+
+## Fatos confirmados (2026-12-23, `79ab1c41`)
+
+- Captura do usuário: balão da conta com "Weekly" 3% e "Weekly" 0%; na faixa da HUD, `7d 3%` e `Fable 0%`.
+- `expandedQuotaTitle` (`ApiUsageCardFormatting.kt:43-54`) monta o título pelo `periodType` e só acrescenta o grupo de
+  Antigravity, Cursor e Codex; `quotaGroupOf` (`HudModel.kt:448`) repete a mesma lista. Lido no arquivo.
+- O balão já desenha cotas com grupo numa caixa sob o nome dele (`HudBalloon.kt`, `hudQuotaRuns`), e a altura sai da
+  mesma função (`HudNotchGeometry.kt`, `hudBalloonHeight`).
+- `quotaWindowLabel` (`HistoryScreenFormatting.kt:458`) procura o sufixo ` 7d`; `Claude 7d Fable` cai em "Semanal".
+- `hudQuotaShortLabel` usa a última palavra: um modelo de nome composto ("Opus 5") sairia "5".
+
+## Decisões
+
+- Reusar a caixa de grupo do balão. Nome do modelo na própria linha não cabe ao lado de "Reinicia 27/10 21h00"
+  (`docs/hud-notch.md`, #474).
+- O limite geral ganha a caixa "Todos os modelos" / "All models" **só** quando a conta tem limite por modelo; sem ele o
+  balão fica como está. É decisão do conjunto, então mora em `HudModel`, não em `expandedQuotaTitle`.
+- `AnthropicQuotaLabels.groupOf` é o dono do nome do modelo. Rótulo gravado não muda: é chave de série.
+- Sem rodada de protótipos: é correção com primitiva existente, sem direção visual nova a escolher.
+
+## Atividades
+
+- A01 — este plano.
+- A02 — balão, card e rótulo curto da HUD, com protótipo, design system e docs.
+- A03 — rótulo da janela no histórico.
+
+## Ponto de situação
+
+| Atividade | Comando | Resultado |
+|---|---|---|
+| A01 | sem harness de teste (plano) | fatos lidos nos arquivos citados acima |
+
+## Problemas em aberto e riscos
+
+- O balão com duas caixas a mais cresce 84 dp; a janela segue `hudBalloonHeight`.
