@@ -2,10 +2,8 @@ package com.usagemonitor.presentation.ui
 
 import androidx.compose.runtime.Immutable
 import com.usagemonitor.domain.entity.anthropicProfileId
-import com.usagemonitor.domain.entity.AntigravityQuotaLabels
+import com.usagemonitor.domain.entity.AnthropicQuotaLabels
 import com.usagemonitor.domain.entity.ApiSource
-import com.usagemonitor.domain.entity.CodexQuotaLabels
-import com.usagemonitor.domain.entity.CursorQuotaLabels
 import com.usagemonitor.domain.entity.PeriodType
 import com.usagemonitor.domain.entity.QuotaBlockReason
 import com.usagemonitor.domain.entity.QuotaInfo
@@ -15,6 +13,7 @@ import com.usagemonitor.domain.entity.SubagentSummary
 import com.usagemonitor.domain.entity.UsageUnit
 import com.usagemonitor.domain.entity.isExtraCreditsQuota
 import com.usagemonitor.domain.entity.isObservedActivitySource
+import com.usagemonitor.domain.entity.quotaGroupOf
 import com.usagemonitor.domain.entity.saturatingAdd
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.UsageAccountKey
@@ -377,6 +376,7 @@ internal fun buildHudAccounts(
                 }
             } else emptyList()
             val worst = entries.maxByOrNull { entry -> entry.risk?.level?.ordinal ?: -1 }
+            val accountHasModelGroups = entries.any { entry -> AnthropicQuotaLabels.groupOf(entry.quota.label) != null }
             val quotas = if (observed) emptyList() else entries.map { entry ->
                 HudQuota(
                     shortLabel = hudQuotaShortLabel(entry.quota.label),
@@ -386,7 +386,7 @@ internal fun buildHudAccounts(
                     resetText = resetShortLabel(entry.quota, language, now),
                     hasForecast = entry.risk != null,
                     title = hudQuotaTitle(entry.quota, language),
-                    group = quotaGroupOf(entry.quota),
+                    group = hudQuotaGroup(entry.quota, language, accountHasModelGroups),
                     usedLeft = hudUsedLeft(entry.quota, language),
                     periodType = entry.quota.periodType,
                     blockReason = entry.quota.blockReason
@@ -444,10 +444,15 @@ internal fun hudSourceOrigin(source: ApiSource, language: AppLanguage): String {
     }
 }
 
-/** O grupo da cota, pelos donos dos rótulos de cada fonte. */
-private fun quotaGroupOf(quota: QuotaInfo): String? =
-    AntigravityQuotaLabels.groupOf(quota.label) ?: CursorQuotaLabels.groupOf(quota.label)
-        ?: CodexQuotaLabels.groupOf(quota.label)
+/**
+ * O grupo da cota no balão. A semanal da conta só vira "Todos os modelos" quando a
+ * mesma conta tem cota semanal por modelo; senão ela fica sem caixa.
+ */
+private fun hudQuotaGroup(quota: QuotaInfo, language: AppLanguage, accountHasModelGroups: Boolean): String? {
+    quotaGroupOf(quota.label)?.let { return it }
+    val allModels = localized(language, "Todos os modelos", "All models")
+    return allModels.takeIf { accountHasModelGroups && quota.label == AnthropicQuotaLabels.SEVEN_DAY }
+}
 
 /**
  * O título do bloco expandido do card sem o prefixo do grupo: "Gemini · Semanal"
@@ -455,7 +460,7 @@ private fun quotaGroupOf(quota: QuotaInfo): String? =
  */
 internal fun hudQuotaTitle(quota: QuotaInfo, language: AppLanguage): String {
     val title = expandedQuotaTitle(quota, language)
-    val group = quotaGroupOf(quota) ?: return title
+    val group = quotaGroupOf(quota.label) ?: return title
     return title.removePrefix("$group · ")
 }
 

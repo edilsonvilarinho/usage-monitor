@@ -32,6 +32,14 @@ class HudTopLineFormattingTest {
 
     // ------------------------------------------------------------- rótulo curto
 
+    /** Issue #748: a semanal por modelo mostra o modelo; a da conta continua "7d". */
+    @Test
+    fun `cota semanal por modelo da Anthropic tem o modelo como rotulo curto`() {
+        assertEquals("Opus 5", hudQuotaShortLabel("Claude 7d Opus 5"))
+        assertEquals("Fable", hudQuotaShortLabel("Claude 7d Fable"))
+        assertEquals("7d", hudQuotaShortLabel("Claude 7d"))
+    }
+
     @Test
     fun `o rotulo curto e a ultima palavra`() {
         assertEquals("5h", hudQuotaShortLabel("Claude 5h"))

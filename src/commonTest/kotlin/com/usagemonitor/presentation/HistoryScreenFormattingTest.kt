@@ -218,6 +218,8 @@ class HistoryScreenFormattingTest {
         assertEquals("Semanal", quotaWindowLabel(series("Semana", PeriodType.WEEKLY), PT))
         assertEquals("Monthly", quotaWindowLabel(series("Mês", PeriodType.MONTHLY), EN))
         assertEquals("Janela", quotaWindowLabel(series("Janela", PeriodType.REPORTED), PT))
+        assertEquals("Fable · 7d", quotaWindowLabel(series("Claude 7d Fable", PeriodType.WEEKLY), PT))
+        assertEquals("Fable · 7d", quotaWindowLabel(series("Claude 7d Fable", PeriodType.WEEKLY), EN))
     }
 
     @Test

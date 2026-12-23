@@ -221,6 +221,33 @@ class HudModelTest {
         assertEquals(1, account.attentionRingIndex)
     }
 
+    /** Issue #748: a semanal da conta vai para "Todos os modelos" só quando há cota por modelo. */
+    @Test
+    fun `semanal da conta entra em Todos os modelos quando ha cota por modelo`() {
+        val entries = listOf(
+            entry(PADRAO, "Claude 5h", used = 10, risk = null, period = PeriodType.INTERVAL),
+            entry(PADRAO, "Claude 7d", used = 20, risk = null, period = PeriodType.WEEKLY),
+            entry(PADRAO, "Claude 7d Fable", used = 30, risk = null, period = PeriodType.WEEKLY)
+        )
+
+        val account = buildHudAccounts(entries, emptyList(), AppLanguage.EN, HUD_NOW).single()
+
+        assertEquals(listOf(null, "All models", "Fable"), account.quotas.map { quota -> quota.group })
+        assertEquals(listOf("Weekly", "Weekly"), account.quotas.drop(1).map { quota -> quota.title })
+    }
+
+    @Test
+    fun `semanal da conta fica sem grupo quando nao ha cota por modelo`() {
+        val entries = listOf(
+            entry(PADRAO, "Claude 5h", used = 10, risk = null, period = PeriodType.INTERVAL),
+            entry(PADRAO, "Claude 7d", used = 20, risk = null, period = PeriodType.WEEKLY)
+        )
+
+        val account = buildHudAccounts(entries, emptyList(), AppLanguage.EN, HUD_NOW).single()
+
+        assertEquals(listOf(null, null), account.quotas.map { quota -> quota.group })
+    }
+
     @Test
     fun `a descricao do anel diz a posicao de cada cota`() {
         val entries = listOf(

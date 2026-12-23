@@ -12,11 +12,11 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import com.usagemonitor.domain.entity.anthropicProfileId
+import com.usagemonitor.domain.entity.AnthropicQuotaLabels
 import com.usagemonitor.domain.entity.AntigravityQuotaLabels
+import com.usagemonitor.domain.entity.quotaGroupOf
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.AppLanguage
-import com.usagemonitor.domain.entity.CodexQuotaLabels
-import com.usagemonitor.domain.entity.CursorQuotaLabels
 import com.usagemonitor.domain.entity.PeriodType
 import com.usagemonitor.domain.entity.QuotaInfo
 import com.usagemonitor.domain.entity.QuotaRiskSummary
@@ -49,8 +49,7 @@ internal fun expandedQuotaTitle(quota: QuotaInfo, language: AppLanguage): String
     // Duas fontes têm mais de uma cota do mesmo `periodType`: o Antigravity, um
     // limite semanal por grupo de modelos, e o Cursor, várias franquias no mesmo
     // ciclo. Sem o grupo, os blocos do card diriam "Semanal" ou "Mensal" todos iguais.
-    val group = AntigravityQuotaLabels.groupOf(quota.label) ?: CursorQuotaLabels.groupOf(quota.label)
-        ?: CodexQuotaLabels.groupOf(quota.label)
+    val group = quotaGroupOf(quota.label)
     return group?.let { "$it · $periodTitle" } ?: periodTitle
 }
 
@@ -600,15 +599,17 @@ internal fun compactPercentageLabel(quota: QuotaInfo): String {
  * pelo nome da conta ao lado — repeti-lo em cada cota gastaria a largura que a
  * própria conta precisa.
  *
- * Regra deliberadamente burra: fora do Antigravity, nenhuma fonte tem duas cotas
- * terminando na mesma palavra, e inventar um mapa de abreviações seria um segundo
- * dono dos nomes de cota. O Antigravity é resolvido por [AntigravityQuotaLabels],
- * que já é o dono dos rótulos dele.
+ * Regra deliberadamente burra: fora do Antigravity e da semanal por modelo da
+ * Anthropic, nenhuma fonte tem duas cotas terminando na mesma palavra, e inventar
+ * um mapa de abreviações seria um segundo dono dos nomes de cota. Os dois são
+ * resolvidos por [AntigravityQuotaLabels] e [AnthropicQuotaLabels], donos dos rótulos.
  */
 internal fun hudQuotaShortLabel(label: String): String {
-    // Exceção única à regra: o Antigravity tem duas cotas "7d" na mesma fonte, e a
-    // última palavra sozinha diria "7d 4% · 7d 0%". O grupo fica.
+    // Exceções à regra: o Antigravity tem duas cotas "7d" na mesma fonte, e a última
+    // palavra sozinha diria "7d 4% · 7d 0%"; a semanal por modelo da Anthropic diria
+    // "5" para "Claude 7d Opus 5". O grupo fica.
     AntigravityQuotaLabels.withoutSource(label)?.let { return it }
+    AnthropicQuotaLabels.groupOf(label)?.let { return it }
     return label.substringAfterLast(' ')
 }
 
