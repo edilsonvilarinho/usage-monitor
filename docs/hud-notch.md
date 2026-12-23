@@ -90,7 +90,7 @@ linhas que ele substituiu. `HudEdge` é enum novo.
   (`HudUsedLeft` por `hudUsedLeft`: usado truncado como o anel, restante derivado do usado exibido,
   "<1%" nas duas pontas, nada para saldo e atividade observada; para o leitor de tela a linha continua
   uma só, "68% usado · 32% restante"); cotas do mesmo grupo
-  (Antigravity, Cursor) numa caixa sob o nome dele; o rodapé **"Plus · via Codex"** — plano e origem da
+  (Antigravity, Cursor) numa caixa sob o nome dele, com o nome numa linha própria e a caixa de 1dp, raio médio e 8dp de margem interna; na Anthropic (#748) cada modelo semanal (Fable) tem a sua caixa com "Semanal" dentro, e "Todos os modelos" (a semanal geral) só aparece numa caixa quando a conta tem um desses modelos; o rodapé **"Plus · via Codex"** — plano e origem da
   leitura, `hudSourceOrigin` com `when` exaustivo sobre `ApiSource`; e os **botões do card**. A cauda
   (a cunha do `TooltipTail` do Codenotch) aponta para o anel, e trocar de anel repete a abertura pelo
   jato a partir do anel novo (ver as alças, abaixo).

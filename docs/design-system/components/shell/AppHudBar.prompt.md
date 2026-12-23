@@ -86,7 +86,7 @@ issue #474 — weekday, date and time together left 33dp for the title inside a 
 `AppProgressTrack` and, since F10, **"32% restante"** on the left in the text colour with
 **"68% usado"** dimmed on the right (used truncated like the ring, left derived from it, "<1%" at both ends, nothing for balances; screen readers still get one line, "68% usado · 32%
 restante"); quotas of one group (Antigravity models, Cursor allowances) in a box under the group
-name; a **"Sessões CLI"** `AppBanner` when the account has CLI sessions with a growing or saturated
+name. On Anthropic (#748) each model's weekly quota (Fable) gets its own 1dp box (medium radius, 8dp padding) with "Weekly" inside, and "All models" (the account's weekly quota) gets a box only when the account has such a model quota. A **"Sessões CLI"** `AppBanner` when the account has CLI sessions with a growing or saturated
 context or no reply since the last request (issue #265) — the worst signal's tone only on the 2dp
 bar, one detail line per signal, "Contexto saturado · 1 sessão", "Sem resposta há 2h10", in the
 words of the data and never "Atenção" (the quota risk word) nor "aguardando você" (the app sees

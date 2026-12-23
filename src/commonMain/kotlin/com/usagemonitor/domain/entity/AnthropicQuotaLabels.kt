@@ -14,6 +14,12 @@ object AnthropicQuotaLabels {
 
     /** Cota semanal de um modelo (`limits[]`, kind `weekly_scoped`): `Claude 7d Fable`. */
     fun weeklyScoped(modelName: String): String = "$SEVEN_DAY $modelName"
+
+    /** Grupo da cota semanal por modelo: `Claude 7d Fable` vira `Fable`; as outras cotas não têm grupo. */
+    fun groupOf(label: String): String? {
+        val model = label.removePrefix("$SEVEN_DAY ")
+        return model.takeIf { label.startsWith("$SEVEN_DAY ") && model.isNotBlank() }
+    }
 }
 
 /**

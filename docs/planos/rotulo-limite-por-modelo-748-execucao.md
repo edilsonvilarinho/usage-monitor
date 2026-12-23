@@ -37,6 +37,9 @@ Todo limite da Anthropic diz de que é. Hoje, com a cota por modelo da #739, o b
 | Atividade | Comando | Resultado |
 |---|---|---|
 | A01 | sem harness de teste (plano) | fatos lidos nos arquivos citados acima |
+| A02 (vermelho) | `gradlew.bat desktopTest --tests` com `ApiUsageCardFormattingTest`, `HudModelTest`, `HudTopLineFormattingTest`, `HudFloatingHudTest`, com `groupOf` em stub | 103 testes, 5 falhas de asserção; `expected:<[Fable · ]Semanal> but was:<[]Semanal>`, `expected:<[null, All models, Fable]> but was:<[null, null, null]>`, `expected:<[Opus ]5> but was:<[]5>`. A do `HudFloatingHudTest` era defeito do teste (o arquivo injeta um corpo falso no balão) e saiu |
+| A02 (verde) | `gradlew.bat desktopTest --tests` com as classes da HUD, card, histórico, mappers e `*ArchitectureRulesTest*`, `koverXmlReport -Pcoverage -PtestForks=3` | BUILD SUCCESSFUL; 457 testes, 0 falhas |
+| A02 (balão real) | `gradlew.bat desktopTest --tests "*HudNotchTest.balao da Anthropic*"`, com PNG temporário | 1/1; escrito depois do código, sem vermelho próprio. Conferido com o protótipo 3g: "5h session" solta, caixas "All models" e "Fable", "Resets 12/29 10:00" inteiro, altura igual a `hudBalloonHeight` |
 
 ## Problemas em aberto e riscos
 

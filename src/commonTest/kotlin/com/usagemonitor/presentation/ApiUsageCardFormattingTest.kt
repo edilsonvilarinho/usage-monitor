@@ -154,6 +154,36 @@ class ApiUsageCardFormattingTest {
         assertNull(CodexQuotaLabels.groupOf("Codex 7d"))
     }
 
+    /** Issue #748: a semanal por modelo da Anthropic ganha o modelo no título; a da conta continua "Semanal". */
+    @Test
+    fun `anthropic weekly model limit is titled by the model`() {
+        val fable = QuotaInfo(
+            label = AnthropicQuotaLabels.weeklyScoped("Fable"),
+            used = 100L,
+            total = 100L,
+            periodEndAt = Instant.parse("2026-10-01T00:00:00Z"),
+            periodType = PeriodType.WEEKLY,
+            unit = UsageUnit.PERCENTAGE
+        )
+        val weekly = fable.copy(label = AnthropicQuotaLabels.SEVEN_DAY)
+
+        assertEquals("Fable · Semanal", expandedQuotaTitle(fable, AppLanguage.PT))
+        assertEquals("Fable · Weekly", expandedQuotaTitle(fable, AppLanguage.EN))
+        assertEquals("Semanal", expandedQuotaTitle(weekly, AppLanguage.PT))
+        assertEquals("Weekly", expandedQuotaTitle(weekly, AppLanguage.EN))
+    }
+
+    @Test
+    fun `anthropic model group comes only from the weekly model labels`() {
+        assertEquals("Fable", AnthropicQuotaLabels.groupOf("Claude 7d Fable"))
+        assertEquals("Opus 5", AnthropicQuotaLabels.groupOf("Claude 7d Opus 5"))
+        assertNull(AnthropicQuotaLabels.groupOf("Claude 5h"))
+        assertNull(AnthropicQuotaLabels.groupOf("Claude 7d"))
+        assertNull(AnthropicQuotaLabels.groupOf("Créditos"))
+        assertNull(AnthropicQuotaLabels.groupOf("Codex 7d"))
+        assertNull(AnthropicQuotaLabels.groupOf("Claude 7d "))
+    }
+
     @Test
     fun `credits quota has its own title instead of the reported one`() {
         assertEquals("Créditos de uso", expandedQuotaTitle(creditsQuota, AppLanguage.PT))

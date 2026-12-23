@@ -133,6 +133,11 @@ import com.usagemonitor.presentation.ui.HudUpdateIndicator
 import com.usagemonitor.presentation.ui.components.AppTone
 import com.usagemonitor.presentation.ui.theme.AppTheme
 import kotlinx.coroutines.channels.Channel
+import com.usagemonitor.domain.entity.ApiUsageStats
+import com.usagemonitor.domain.entity.QuotaInfo
+import com.usagemonitor.domain.entity.UsageUnit
+import com.usagemonitor.presentation.ui.buildHudAccounts
+import com.usagemonitor.presentation.viewmodel.HudQuotaEntry
 import kotlin.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -2247,6 +2252,60 @@ class HudNotchTest {
         onNodeWithText("Modelos Gemini").assertIsDisplayed()
         val column = onNodeWithTag(HUD_BALLOON_CONTENT_TEST_TAG).getUnclippedBoundsInRoot()
         assertEquals(hudBalloonHeight(grouped) - HUD_BALLOON_PADDING * 2, column.height)
+    }
+
+    /** O balão da Anthropic nomeia cada limite: o geral da sessão, o semanal e o do modelo. */
+    @Test
+    fun `balao da Anthropic nomeia o limite geral e o do modelo`() = runDesktopComposeUiTest {
+        val entries = listOf(
+            anthropicEntry("Claude 5h", used = 0, period = PeriodType.INTERVAL),
+            anthropicEntry("Claude 7d", used = 3, period = PeriodType.WEEKLY),
+            anthropicEntry("Claude 7d Fable", used = 0, period = PeriodType.WEEKLY)
+        )
+        val anthropic = buildHudAccounts(
+            entries,
+            cardOrder = emptyList(),
+            language = AppLanguage.EN,
+            now = Instant.parse("2026-12-23T12:00:00Z")
+        ).single()
+        setContent {
+            AppTheme(isDark = true) {
+                Box(modifier = Modifier.width(HUD_BALLOON_WIDTH - HUD_BALLOON_PADDING * 2)) {
+                    HudAccountBalloonContent(account = anthropic, language = AppLanguage.EN)
+                }
+            }
+        }
+        onAllNodesWithText("5h session").assertCountEquals(1)
+        onAllNodesWithText("All models").assertCountEquals(1)
+        onAllNodesWithText("Fable").assertCountEquals(1)
+        onAllNodesWithText("Weekly").assertCountEquals(2)
+        val column = onNodeWithTag(HUD_BALLOON_CONTENT_TEST_TAG).getUnclippedBoundsInRoot()
+        assertEquals(hudBalloonHeight(anthropic) - HUD_BALLOON_PADDING * 2, column.height)
+    }
+
+    /** Conta Anthropic com uma cota; o reinício semanal cai em 2026-12-29 para os limites semanais. */
+    private fun anthropicEntry(label: String, used: Int, period: PeriodType): HudQuotaEntry {
+        val periodEnd = if (period == PeriodType.WEEKLY) {
+            Instant.parse("2026-12-29T13:00:00Z")
+        } else {
+            Instant.parse("2026-12-23T17:00:00Z")
+        }
+        val target = UsageTargetKey(ApiSource.ANTHROPIC, "padrao")
+        val quota = QuotaInfo(
+            label = label,
+            used = used.toLong(),
+            total = 100L,
+            periodEndAt = periodEnd,
+            periodType = period,
+            unit = UsageUnit.PERCENTAGE
+        )
+        val stats = ApiUsageStats(
+            source = ApiSource.ANTHROPIC,
+            targetKey = target,
+            apiName = "ANTHROPIC",
+            quotas = listOf(quota)
+        )
+        return HudQuotaEntry(stats, quota, null)
     }
 
     /** Um anel só não tem posição a apontar: o saldo do DeepSeek fica sem glifo. */
