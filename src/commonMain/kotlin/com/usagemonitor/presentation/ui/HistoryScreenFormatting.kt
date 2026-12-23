@@ -6,6 +6,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import com.usagemonitor.domain.entity.ACTIVITY_TIME_ZONE_ID
+import com.usagemonitor.domain.entity.AnthropicQuotaLabels
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.DeepSeekQuotaLabels
@@ -456,7 +457,9 @@ internal fun intervalSummaryLabel(language: AppLanguage): String {
  * `5h`/`7d` quando o rótulo da cota traz o sufixo, o tipo de período quando não.
  */
 internal fun quotaWindowLabel(series: UsageHistorySeries, language: AppLanguage): String {
+    val model = AnthropicQuotaLabels.groupOf(series.quotaLabel)
     return when {
+        model != null -> "$model · 7d"
         series.quotaLabel.endsWith(" 5h") -> "5h"
         series.quotaLabel.endsWith(" 7d") -> "7d"
         series.periodType == PeriodType.INTERVAL -> if (language == AppLanguage.PT) "Intervalo" else "Interval"
