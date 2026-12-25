@@ -79,8 +79,11 @@ data class UiApiError(
             return "$label: $message"
         }
 
+    /** Renovação recusada (4xx): pede login. A queda temporária (408/5xx) fica em [isServiceUnavailableIssue]. */
     val isAnthropicCredentialIssue: Boolean
-        get() = source == ApiSource.ANTHROPIC && isAnthropicCredentialMessage(message)
+        get() = source == ApiSource.ANTHROPIC &&
+            isAnthropicCredentialMessage(message) &&
+            !isTemporaryAnthropicRefreshMessage(message)
 
     val isMiniMaxApiKeyIssue: Boolean
         get() = source == ApiSource.MINIMAX && isMiniMaxApiKeyMessage(message)
@@ -133,8 +136,10 @@ data class UiApiError(
     val isRateLimitIssue: Boolean
         get() = isRateLimitMessage(message)
 
+    /** Inclui a renovação do token com 408/5xx: o endpoint caiu, a credencial não foi recusada. */
     val isServiceUnavailableIssue: Boolean
-        get() = isServiceUnavailableMessage(message)
+        get() = isServiceUnavailableMessage(message) ||
+            (source == ApiSource.ANTHROPIC && isTemporaryAnthropicRefreshMessage(message))
 
     /**
      * Falha de conectividade (proxy corporativo ausente/incorreto, DNS, timeout
@@ -212,10 +217,8 @@ private val ANTHROPIC_CREDENTIAL_MARKERS = listOf(
     "Credentials not found",
     "Token refresh retornou sem access_token",
     "Token refresh returned without access_token",
-    // A renovação que falha no HTTP passou a trazer status e corpo. Sem o marcador
-    // a mensagem cairia no bloco genérico de erro e perderia a orientação de login.
-    // Rate limit e indisponibilidade são testados antes disto em `warningFor`, então
-    // um 429/503 na renovação continua no banner de "aguarde".
+    // Sem o marcador a renovação recusada com HTTP cairia no bloco genérico e perderia o login.
+    // A queda temporária (408/5xx) sai deste predicado em `isAnthropicCredentialIssue`.
     "Token refresh falhou",
     "Token refresh failed",
     "Sua sessão do Claude Code está sem a permissão esperada ou desatualizada",
@@ -290,6 +293,17 @@ private val UNAUTHORIZED_MARKERS = listOf(
 
 private fun isAnthropicCredentialMessage(message: String): Boolean {
     return ANTHROPIC_CREDENTIAL_MARKERS.any { marker -> message.contains(marker, ignoreCase = true) }
+}
+
+private val ANTHROPIC_REFRESH_STATUS = Regex(
+    "Token refresh (?:falhou|failed) \\(HTTP (\\d{3})\\)",
+    RegexOption.IGNORE_CASE
+)
+
+// 408 e 5xx na renovação são queda do endpoint de token; 4xx de rejeição continua pedindo login.
+internal fun isTemporaryAnthropicRefreshMessage(message: String): Boolean {
+    val status = ANTHROPIC_REFRESH_STATUS.find(message)?.groupValues?.get(1)?.toIntOrNull() ?: return false
+    return status == 408 || status in 500..599
 }
 
 private fun isMiniMaxApiKeyMessage(message: String): Boolean {

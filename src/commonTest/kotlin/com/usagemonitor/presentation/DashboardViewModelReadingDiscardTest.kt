@@ -73,6 +73,46 @@ class DashboardViewModelReadingDiscardTest : DashboardViewModelTestSupport() {
     }
 
     @Test
+    fun `a temporary refresh failure keeps the last reading`() = runTest {
+        val responses = ArrayDeque(
+            listOf(
+                Result.success(sampleAnthropicStats),
+                Result.failure<ApiUsageStats>(IllegalStateException("Token refresh falhou (HTTP 503): upstream"))
+            )
+        )
+        val viewModel = anthropicViewModel(saves = mutableListOf()) { responses.removeFirst() }
+
+        viewModel.refresh()
+        awaitConditionRealTime { (viewModel.uiState.value as? UiState.Success)?.data?.isNotEmpty() == true }
+        viewModel.refresh()
+        awaitConditionRealTime { (viewModel.uiState.value as? UiState.Success)?.errors?.isNotEmpty() == true }
+
+        val state = assertIs<UiState.Success>(viewModel.uiState.value)
+        assertTrue(state.data.isNotEmpty(), "queda temporária da renovação apagou a última leitura")
+        viewModel.onDestroy()
+    }
+
+    @Test
+    fun `a rejected refresh drops the last reading`() = runTest {
+        val responses = ArrayDeque(
+            listOf(
+                Result.success(sampleAnthropicStats),
+                Result.failure<ApiUsageStats>(IllegalStateException("Token refresh falhou (HTTP 400): invalid_grant"))
+            )
+        )
+        val viewModel = anthropicViewModel(saves = mutableListOf()) { responses.removeFirst() }
+
+        viewModel.refresh()
+        awaitConditionRealTime { (viewModel.uiState.value as? UiState.Success)?.data?.isNotEmpty() == true }
+        viewModel.refresh()
+        settleBackgroundWork()
+
+        val retained = (viewModel.uiState.value as? UiState.Success)?.data.orEmpty()
+        assertTrue(retained.isEmpty(), "renovação recusada manteve a leitura de uma sessão que já não vale")
+        viewModel.onDestroy()
+    }
+
+    @Test
     fun `the snapshot saved after a discard no longer holds the source even when it was the only one`() = runTest {
         val saves = mutableListOf<List<ApiUsageStats>>()
         val responses = ArrayDeque(

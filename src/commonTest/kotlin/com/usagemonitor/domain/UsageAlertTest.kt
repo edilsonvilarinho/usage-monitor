@@ -17,6 +17,7 @@ import com.usagemonitor.domain.entity.MIN_STALL_THRESHOLD_MILLIS
 import com.usagemonitor.domain.entity.SessionPulse
 import com.usagemonitor.domain.entity.StalledCliSession
 import com.usagemonitor.domain.entity.UsageAlert
+import com.usagemonitor.domain.entity.UsageAlertEvaluation
 import com.usagemonitor.domain.entity.UsageAlertSettings
 import com.usagemonitor.domain.entity.UsageAlertState
 import com.usagemonitor.domain.entity.UsageDailyBaseline
@@ -798,6 +799,102 @@ class UsageAlertTest {
         assertTrue(next.alerts.isEmpty())
     }
 
+    // ---------------------------------------------------------------- #751
+
+    /** Cota sem reinício conhecido (crédito) solta o limiar que caiu com folga e avisa de novo ao cruzar. */
+    @Test
+    fun `a threshold rearms when an unknown-reset quota falls with margin`() {
+        val first = evaluate(stats(usedPercent = 80, hasKnownResetAt = false), UsageAlertState.EMPTY, NOW)
+        val low = evaluate(stats(usedPercent = 5, hasKnownResetAt = false), first.state, NOW + 10.minutes)
+        val back = evaluate(stats(usedPercent = 80, hasKnownResetAt = false), low.state, NOW + 20.minutes)
+
+        assertEquals(listOf(75, 75), quotaThresholdsOf(first, low, back))
+    }
+
+    /** A folga de 7 pontos: 89 não solta o 90, 84 também não; só 83 ou menos solta. */
+    @Test
+    fun `a threshold keeps its alert while the quota stays within the margin`() {
+        val first = evaluate(stats(usedPercent = 90, hasKnownResetAt = false), UsageAlertState.EMPTY, NOW)
+        val near = evaluate(stats(usedPercent = 89, hasKnownResetAt = false), first.state, NOW + 10.minutes)
+        val back = evaluate(stats(usedPercent = 90, hasKnownResetAt = false), near.state, NOW + 20.minutes)
+        val nearMargin = evaluate(stats(usedPercent = 84, hasKnownResetAt = false), back.state, NOW + 30.minutes)
+        val backAgain = evaluate(stats(usedPercent = 90, hasKnownResetAt = false), nearMargin.state, NOW + 40.minutes)
+
+        assertEquals(listOf(75, 90), quotaThresholdsOf(first))
+        assertEquals(emptyList(), quotaThresholdsOf(near, back, nearMargin, backAgain))
+    }
+
+    /** Limiar abaixo da folga só solta em 0%: de 5 para 1 ainda não rearma. */
+    @Test
+    fun `a threshold of five rearms only at zero`() {
+        val settings = UsageAlertSettings.DEFAULT.copy(quotaPercents = listOf(5))
+        val first = evaluate(stats(usedPercent = 5, hasKnownResetAt = false), UsageAlertState.EMPTY, NOW, settings)
+        val one = evaluate(stats(usedPercent = 1, hasKnownResetAt = false), first.state, NOW + 10.minutes, settings)
+        val stillOne = evaluate(stats(usedPercent = 5, hasKnownResetAt = false), one.state, NOW + 20.minutes, settings)
+        val zero = evaluate(stats(usedPercent = 0, hasKnownResetAt = false), stillOne.state, NOW + 30.minutes, settings)
+        val rearmed = evaluate(stats(usedPercent = 5, hasKnownResetAt = false), zero.state, NOW + 40.minutes, settings)
+
+        assertEquals(listOf(5), quotaThresholdsOf(first, one, stillOne))
+        assertEquals(listOf(5), quotaThresholdsOf(rearmed))
+    }
+
+    /** No silêncio a queda ainda rearma: a memória regravada já sai sem o limiar, e o aviso volta quando o silêncio acaba. */
+    @Test
+    fun `a drop during quiet hours rearms the threshold`() {
+        val settings = UsageAlertSettings.DEFAULT.copy(quietHours = QuietHours(22, 8))
+        val first = evaluateUsageAlerts(
+            stats = listOf(stats(usedPercent = 80, hasKnownResetAt = false)),
+            sessionPulse = SessionPulse.EMPTY,
+            previous = UsageAlertState.EMPTY,
+            settings = settings,
+            now = NOW,
+            currentLocalHour = 12
+        )
+        val quiet = evaluateUsageAlerts(
+            stats = listOf(stats(usedPercent = 5, hasKnownResetAt = false)),
+            sessionPulse = SessionPulse.EMPTY,
+            previous = first.state,
+            settings = settings,
+            now = NOW + 10.minutes,
+            currentLocalHour = 23
+        )
+        val awake = evaluateUsageAlerts(
+            stats = listOf(stats(usedPercent = 80, hasKnownResetAt = false)),
+            sessionPulse = SessionPulse.EMPTY,
+            previous = quiet.state,
+            settings = settings,
+            now = NOW + 20.minutes,
+            currentLocalHour = 9
+        )
+
+        assertTrue(quiet.state.quotaWindows.values.single().firedPercents.isEmpty())
+        assertEquals(listOf(75, 75), quotaThresholdsOf(first, quiet, awake))
+    }
+
+    /** Com reinício conhecido a janela é a mesma; a queda não rearma, e o limiar sai uma vez só. */
+    @Test
+    fun `a quota with a known reset does not rearm on a drop`() {
+        val first = evaluate(stats(usedPercent = 80), UsageAlertState.EMPTY, NOW)
+        val low = evaluate(stats(usedPercent = 5), first.state, NOW + 10.minutes)
+        val back = evaluate(stats(usedPercent = 80), low.state, NOW + 20.minutes)
+
+        assertEquals(listOf(75), quotaThresholdsOf(first, low, back))
+    }
+
+    /** O rearme não emite aviso de reinício: quem só cai não viu a janela virar. */
+    @Test
+    fun `rearming emits no reset warning`() {
+        val first = evaluate(stats(usedPercent = 80, hasKnownResetAt = false), UsageAlertState.EMPTY, NOW)
+        val low = evaluate(stats(usedPercent = 5, hasKnownResetAt = false), first.state, NOW + 10.minutes)
+        val back = evaluate(stats(usedPercent = 80, hasKnownResetAt = false), low.state, NOW + 20.minutes)
+
+        assertTrue(low.alerts.none { alert -> alert is UsageAlert.QuotaReset })
+        assertTrue(back.alerts.none { alert -> alert is UsageAlert.QuotaReset })
+    }
+
+    private fun quotaThresholdsOf(vararg steps: UsageAlertEvaluation): List<Int> =
+        steps.flatMap { step -> step.alerts }.filterIsInstance<UsageAlert.QuotaThreshold>().map { alert -> alert.thresholdPercent }
+
     private fun evaluate(
         stat: ApiUsageStats,
         previous: UsageAlertState,
@@ -907,7 +1004,8 @@ private fun stats(
     usedPercent: Int? = null,
     used: Long = 0L,
     total: Long = 100L,
-    resetAt: Instant = RESET_AT
+    resetAt: Instant = RESET_AT,
+    hasKnownResetAt: Boolean = true
 ): ApiUsageStats {
     val resolvedUsed = usedPercent?.toLong() ?: used
     val resolvedTotal = if (usedPercent != null) 100L else total
@@ -922,6 +1020,7 @@ private fun stats(
                 used = resolvedUsed,
                 total = resolvedTotal,
                 periodEndAt = resetAt,
+                hasKnownResetAt = hasKnownResetAt,
                 periodType = PeriodType.INTERVAL,
                 unit = UsageUnit.PERCENTAGE
             )

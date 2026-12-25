@@ -3,6 +3,8 @@ package com.usagemonitor.presentation.ui
 import com.usagemonitor.domain.entity.AppUpdatePlatform
 import com.usagemonitor.domain.entity.AppUpdateReceipt
 import com.usagemonitor.domain.entity.AppUpdateReceiptStatus
+import com.usagemonitor.domain.entity.NEW_VERSION_LAUNCH_REFUSED_REASON
+import com.usagemonitor.domain.entity.SETUP_LAUNCH_REFUSED_REASON
 import com.usagemonitor.domain.repository.AppUpdateSupport
 import com.usagemonitor.presentation.ui.components.autoUpdateHint
 import com.usagemonitor.presentation.ui.components.lastUpdateReceiptLine
@@ -61,6 +63,23 @@ class AutoUpdateHintTest {
             for (platform in platforms) {
                 assertNotEquals(autoUpdateHint(support, isPt = true, platform), autoUpdateHint(support, isPt = false, platform), "$support/$platform")
             }
+        }
+    }
+
+    @Test
+    fun `a refused launch says Windows did not let the update start in both languages and reasons`() {
+        val reasons = listOf(SETUP_LAUNCH_REFUSED_REASON, NEW_VERSION_LAUNCH_REFUSED_REASON)
+        reasons.forEach { reason ->
+            val receipt = AppUpdateReceipt(version = "41.2.0", previousVersion = "41.1.0", status = AppUpdateReceiptStatus.FAILED, reason = reason)
+
+            assertEquals(
+                "Última atualização: 41.1.0 → 41.2.0 não foi concluída: o Windows não deixou a atualização iniciar. A versão anterior foi mantida. Baixe o instalador na página de versões.",
+                lastUpdateReceiptLine(receipt, isPt = true)
+            )
+            assertEquals(
+                "Last update: 41.1.0 → 41.2.0 was not completed: Windows did not let the update start. The previous version was kept. Download the installer from the releases page.",
+                lastUpdateReceiptLine(receipt, isPt = false)
+            )
         }
     }
 

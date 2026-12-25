@@ -315,6 +315,14 @@ declarada à regra de não criar valor novo em enum existente, porque há **um**
   nova está completa: falha antes do primeiro deixa `$INSTDIR` intacto, e o `Rename` bem-sucedido **é**
   a prova de que o processo anterior saiu — não `taskkill /F`, que mataria no meio de uma escrita do
   SQLite.
+- **Windows, processo recusado** (issue #756; plano
+  [`atualizacao-windows-relanca-756-execucao.md`](planos/atualizacao-windows-relanca-756-execucao.md)): a atualização
+  não pode terminar sem app rodando. `Setup.exe` que não abre: o app grava `failed`/`setup-launch-refused` e religa a
+  versão instalada. App novo que não abre: o backup só sai **depois** do `Exec` bem-sucedido em `.onInstSuccess`; se ele
+  falhar, a versão anterior volta com o `DisplayVersion` dela, o recibo vira `failed`/`new-version-launch-refused` e o
+  instalador sai com 3. Versão com um desses motivos não é tentada na saída comum, senão fechar o app o reabriria para
+  sempre; "Reiniciar o app e atualizar" tenta de novo. "Abriu" é o `CreateProcess` aceito: app que cai logo depois não é
+  detectado. Cenário S16 do `Invoke-UpdateScenarios.ps1`.
 - **Linux**: só a instalação `.sh` user-space em árvore XDG gerenciada (marcador
   `.usage-monitor-managed` **e** executável em execução dentro de `versions/`); `.deb`/`.rpm` e cópia
   manual ficam com o motivo na tela. `current` é arquivo de texto com a versão, não symlink — `mv -T`

@@ -45,6 +45,10 @@ import com.usagemonitor.presentation.viewmodel.UiState
 import com.usagemonitor.presentation.viewmodel.UsageAlertViewModel
 import com.usagemonitor.presentation.viewmodel.recordFailure
 import com.usagemonitor.update.AutoUpdateController
+import com.usagemonitor.update.handleUpdateScheduleFailure
+import com.usagemonitor.update.readUpdateReceipt
+import com.usagemonitor.domain.entity.isLaunchRefusedReceipt
+import com.usagemonitor.update.relaunchInstalledExecutable
 import com.usagemonitor.update.writeUpdateScheduleFailureReceipt
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -135,7 +139,16 @@ internal class CollectorEngine(
         autoUpdateEnabled = autoUpdate.enabled,
         receiveBetaUpdates = autoUpdate.receiveBetaUpdates,
         onRestartAndUpdateRequested = { autoUpdate.requestRestart() },
-        onUpdateScheduleFailure = ::writeUpdateScheduleFailureReceipt,
+        wasLaunchRefused = { version -> isLaunchRefusedReceipt(readUpdateReceipt(), version) },
+        onUpdateScheduleFailure = { version, reason ->
+            handleUpdateScheduleFailure(
+                version = version,
+                reason = reason,
+                writeReceipt = ::writeUpdateScheduleFailureReceipt,
+                relaunch = ::relaunchInstalledExecutable,
+                onRelaunchFailure = { error -> breadcrumbs.recordFailure("religar o app instalado", error) }
+            )
+        },
         currentAppVersion = CURRENT_APP_VERSION,
         spikeFactorProvider = { graph.alertSettingsFlow.value.effectiveSpikeFactor },
         isBusy = cliBusy,

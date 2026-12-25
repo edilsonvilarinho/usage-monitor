@@ -13,6 +13,7 @@ import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.AppUpdatePlatform
 import com.usagemonitor.domain.entity.AppUpdateReceipt
 import com.usagemonitor.domain.entity.AppUpdateReceiptStatus
+import com.usagemonitor.domain.entity.isLaunchRefusedReceipt
 import com.usagemonitor.domain.repository.AppUpdateSupport
 import com.usagemonitor.domain.repository.UPDATE_FEED_URL_ENV_VAR
 import com.usagemonitor.presentation.ui.localized
@@ -401,6 +402,13 @@ internal fun lastUpdateReceiptLine(receipt: AppUpdateReceipt, isPt: Boolean): St
         }
 
         AppUpdateReceiptStatus.FAILED -> {
+            if (isLaunchRefusedReceipt(receipt, receipt.version)) {
+                return localized(
+                    if (isPt) AppLanguage.PT else AppLanguage.EN,
+                    "Última atualização: $from${receipt.version} não foi concluída: o Windows não deixou a atualização iniciar. A versão anterior foi mantida. Baixe o instalador na página de versões.",
+                    "Last update: $from${receipt.version} was not completed: Windows did not let the update start. The previous version was kept. Download the installer from the releases page."
+                )
+            }
             val reason = receipt.reason?.let { value -> " ($value)" }.orEmpty()
             if (isPt) {
                 "Última atualização: $from${receipt.version} falhou$reason. A versão instalada não foi alterada."

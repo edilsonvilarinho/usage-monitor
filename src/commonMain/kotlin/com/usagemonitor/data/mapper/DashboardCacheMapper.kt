@@ -2,10 +2,12 @@ package com.usagemonitor.data.mapper
 
 import com.usagemonitor.data.dto.ApiUsageStatsCacheDto
 import com.usagemonitor.data.dto.DashboardCacheDto
+import com.usagemonitor.data.dto.ExtraCreditsCacheDto
 import com.usagemonitor.data.dto.QuotaInfoCacheDto
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.ApiUsageNotice
 import com.usagemonitor.domain.entity.ApiUsageStats
+import com.usagemonitor.domain.entity.ExtraCreditsBalance
 import com.usagemonitor.domain.entity.PeriodType
 import com.usagemonitor.domain.entity.QuotaBlockReason
 import com.usagemonitor.domain.entity.QuotaInfo
@@ -31,8 +33,17 @@ fun ApiUsageStats.toCacheDto(): ApiUsageStatsCacheDto {
         notices = notices.map { notice -> notice.name },
         planLabel = planLabel,
         fetchedAtEpochMillis = fetchedAt?.toEpochMilliseconds(),
-        bankedResetCount = bankedResetCount
+        bankedResetCount = bankedResetCount,
+        extraCredits = extraCredits?.toCacheDto()
     )
+}
+
+private fun ExtraCreditsBalance.toCacheDto(): ExtraCreditsCacheDto {
+    return ExtraCreditsCacheDto(unlimited = unlimited, amount = amount)
+}
+
+private fun ExtraCreditsCacheDto.toDomain(): ExtraCreditsBalance {
+    return ExtraCreditsBalance(unlimited = unlimited, amount = amount)
 }
 
 private fun QuotaInfo.toCacheDto(): QuotaInfoCacheDto {
@@ -92,7 +103,8 @@ private fun ApiUsageStatsCacheDto.toDomainOrNull(savedAtEpochMillis: Long): ApiU
             notices = notices.mapNotNull { name -> runCatching { ApiUsageNotice.valueOf(name) }.getOrNull() }.toSet(),
             planLabel = planLabel,
             fetchedAt = Instant.fromEpochMilliseconds(fetchedAtEpochMillis ?: savedAtEpochMillis),
-            bankedResetCount = bankedResetCount
+            bankedResetCount = bankedResetCount,
+            extraCredits = extraCredits?.toDomain()
         )
     }.getOrNull()
 }

@@ -49,3 +49,22 @@ fun shouldDiscardUpdateArtifacts(receipt: AppUpdateReceipt?, currentVersion: Str
     }
     return receipt.version == currentVersion
 }
+
+/** Lançamento do `Setup.exe` recusado: a versão instalada foi mantida e nada foi trocado. */
+const val SETUP_LAUNCH_REFUSED_REASON = "setup-launch-refused"
+
+/** O instalador lançou, mas a versão nova não abriu e o NSIS desfez a troca. */
+const val NEW_VERSION_LAUNCH_REFUSED_REASON = "new-version-launch-refused"
+
+/**
+ * Recibo de falha por lançamento recusado **desta** versão.
+ *
+ * É o que impede o encerramento comum de repetir a mesma tentativa em loop. O
+ * pedido explícito de "reiniciar e atualizar" ignora esta condição de propósito.
+ */
+fun isLaunchRefusedReceipt(receipt: AppUpdateReceipt?, version: String): Boolean {
+    if (receipt == null || receipt.status != AppUpdateReceiptStatus.FAILED || receipt.version != version) {
+        return false
+    }
+    return receipt.reason == SETUP_LAUNCH_REFUSED_REASON || receipt.reason == NEW_VERSION_LAUNCH_REFUSED_REASON
+}

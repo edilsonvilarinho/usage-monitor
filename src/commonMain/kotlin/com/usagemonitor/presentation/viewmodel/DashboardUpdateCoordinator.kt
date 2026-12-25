@@ -39,6 +39,8 @@ internal class DashboardUpdateCoordinator(
     private val receiveBetaUpdates: StateFlow<Boolean>,
     private val onRestartAndUpdateRequested: () -> Unit,
     private val onUpdateScheduleFailure: (String, String) -> Unit,
+    /** Versão cujo Setup já não abriu: o encerramento comum não a reagenda (sem laço). */
+    private val wasLaunchRefused: (String) -> Boolean = { false },
     private val currentAppVersion: String,
     private val clock: Clock,
     private val config: DashboardViewModelConfig,
@@ -59,6 +61,9 @@ internal class DashboardUpdateCoordinator(
      * shutdown hook — mesmo motivo do `scheduledRefreshAt` acima.
      */
     @Volatile private var preparedUpdate: AppUpdatePreparation? = null
+
+    /** Pedido explícito de "reiniciar e atualizar" nesta execução; libera a versão recusada. */
+    @Volatile private var restartRequested = false
 
     /**
      * Versão **em voo**, e não só a preparada.
@@ -327,6 +332,9 @@ internal class DashboardUpdateCoordinator(
             return
         }
         val preparation = preparedUpdate ?: return
+        if (!restartRequested && wasLaunchRefused(preparation.version)) {
+            return
+        }
         // O Result não pode ser descartado aqui. Este é o último ponto do
         // processo em que ainda se sabe alguma coisa: se a entrega falhar, o
         // instalador não roda, não escreve recibo, e o usuário vê o app fechar e
@@ -345,6 +353,7 @@ internal class DashboardUpdateCoordinator(
         if (appUpdateInstaller == null || preparedUpdate == null) {
             return
         }
+        restartRequested = true
         onRestartAndUpdateRequested()
     }
 }
