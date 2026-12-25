@@ -1,6 +1,11 @@
 package com.usagemonitor
 
 import com.usagemonitor.presentation.ui.HudFullScreenMode
+import com.sun.jna.Native
+import com.sun.jna.Pointer
+import org.junit.Assume
+import java.awt.Frame
+import java.awt.GraphicsEnvironment
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -181,5 +186,28 @@ class WindowsFullScreenReaderTest {
         const val HUD_FOCUS = 8L
         const val HUD_HANDLE = 1L
         const val HUD_PID = 100
+    }
+}
+
+/** Leitura real da user32: só roda no Windows com display; em outros sistemas é pulada. */
+class WindowsUser32FullScreenReaderSmokeTest {
+
+    @Test
+    fun `real reader reads the foreground and the monitor of a displayable window`() {
+        Assume.assumeTrue(System.getProperty("os.name").startsWith("Windows") && !GraphicsEnvironment.isHeadless())
+        val reader = WindowsUser32FullScreenReader()
+
+        reader.foregroundHandle()
+        val frame = Frame()
+        try {
+            frame.addNotify()
+            val handle = Pointer.nativeValue(Native.getWindowPointer(frame))
+            val bounds = checkNotNull(reader.monitorBoundsOf(handle))
+
+            assertTrue(bounds.right > bounds.left)
+            assertTrue(bounds.bottom > bounds.top)
+        } finally {
+            frame.dispose()
+        }
     }
 }

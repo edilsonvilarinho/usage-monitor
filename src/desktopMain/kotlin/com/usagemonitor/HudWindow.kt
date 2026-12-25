@@ -58,6 +58,7 @@ import com.usagemonitor.presentation.ui.rememberHudPresence
 import com.usagemonitor.presentation.ui.theme.AppTheme
 import com.usagemonitor.presentation.ui.theme.AppThemePreset
 import com.usagemonitor.presentation.ui.updateBannerAction
+import com.usagemonitor.presentation.viewmodel.AppUpdateUiState
 import com.usagemonitor.presentation.viewmodel.DashboardViewModel
 import com.usagemonitor.presentation.viewmodel.UsageAlertViewModel
 import java.awt.MouseInfo
@@ -109,6 +110,7 @@ internal fun HudWindowHost(
     uiScalePercent: Int,
     motion: AppMotionPolicy,
     windowOpacityPercent: Int,
+    fullScreen: HudFullScreenSettings = HudFullScreenSettings(),
     iconImage: Painter?,
     /**
      * O mesmo ícone em `java.awt.Image`. No Linux a janela da HUD é construída
@@ -157,15 +159,7 @@ internal fun HudWindowHost(
     // da engrenagem e o banner do balão dela, com o mesmo texto e tom de
     // `updateBannerContent` (#225, #291).
     val updateIndicator = appUpdateState?.let { state -> hudUpdateIndicatorOf(state, language) }
-    // A mesma ação da faixa, oferecida no balão da engrenagem — nunca no ícone do
-    // notch, onde seria clique de rotina reiniciando o app.
-    val updateAction = appUpdateState?.let { state ->
-        updateBannerAction(
-            state = state,
-            onOpenRelease = { viewModel.openUpdateReleasePage() },
-            onRestartAndUpdate = { viewModel.restartAndUpdateNow() }
-        )
-    }
+    val updateAction = appUpdateState?.let { state -> hudUpdateAction(state, viewModel) }
     // Contas minimizadas (#576): lidas da preferência uma vez; cada alternância grava.
     // Minimizar não desabilita a conta — só muda o que o notch desenha.
     var minimizedTargets by remember { mutableStateOf(readHudMinimizedAccounts(settings)) }
@@ -206,7 +200,7 @@ internal fun HudWindowHost(
     LaunchedEffect(hovered, drag.dragging) {
         if (drag.dragging) return@LaunchedEffect
         if (hovered) {
-            delay(hudOpenDelayMillis(retract.enabled || floating, alreadyOpen = windowOpen))
+            delay(hudOpenDelayMillis(retract.active || floating, alreadyOpen = windowOpen))
             screen.reload(hudScreenArea)
             windowOpen = true
             // Um quadro para o recorte sair antes de o conteúdo começar a se
@@ -268,7 +262,7 @@ internal fun HudWindowHost(
     val restHitRegion = when {
         drag.dragging || windowOpen -> null
         floating -> floatingGeometry.hitRect
-        else -> hudRestHitRegion(placement.edge, bounds, sizes, retracted = retract.enabled)
+        else -> hudRestHitRegion(placement.edge, bounds, sizes, retracted = retract.active)
     }
     val windowSize = if (floating) floatingGeometry.size else DpSize(bounds.size.width * scale, bounds.size.height * scale)
     val docked = if (floating) WindowPosition(floatingGeometry.position.x, floatingGeometry.position.y) else WindowPosition(bounds.x * scale, bounds.y * scale)
@@ -338,6 +332,7 @@ internal fun HudWindowHost(
         },
         dragging = drag.dragging
     ) {
+        HudFullScreenEffects(window = window, settings = fullScreen, retract = retract)
         HudWindowEffects(
             window = window,
             windowState = windowState,
@@ -386,7 +381,7 @@ internal fun HudWindowHost(
                 floatingHoleCenter = floatingGeometry.holeCenter,
                 floatingHoleScreenY = floatingGeometry.holeScreenY, floatingAreaTop = floatingGeometry.areaTop, floatingAreaBottom = floatingGeometry.areaBottom,
                 appBalloonHeight = appBalloonHeight,
-                autoRetract = retract.enabled,
+                autoRetract = retract.active,
                 onToggleAutoRetract = retract::toggle,
                 onToggleFloating = onToggleFloating,
                 onHoverChange = { isHovered -> hovered = isHovered },
@@ -399,6 +394,17 @@ internal fun HudWindowHost(
     }
     }
 }
+
+/**
+ * A mesma ação da faixa, oferecida no balão da engrenagem — nunca no ícone do
+ * notch, onde seria clique de rotina reiniciando o app.
+ */
+private fun hudUpdateAction(state: AppUpdateUiState, viewModel: DashboardViewModel): (() -> Unit)? =
+    updateBannerAction(
+        state = state,
+        onOpenRelease = { viewModel.openUpdateReleasePage() },
+        onRestartAndUpdate = { viewModel.restartAndUpdateNow() }
+    )
 
 /**
  * O balão da engrenagem: o que o rodapé do modo padrão oferece — aqui não há

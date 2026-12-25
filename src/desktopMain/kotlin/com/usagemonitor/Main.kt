@@ -446,6 +446,7 @@ internal fun runUsageMonitor(
             uiScalePercent = shell.uiScalePercent,
             motion = shell.motion,
             windowOpacityPercent = shell.windowOpacityPercent,
+            fullScreen = HudFullScreenSettings(shell.hudFullScreenMode) { deferred -> viewModels.engine.alertDeferral.value = deferred },
             iconImage = iconImage,
             windowIconImage = windowIconImage,
             hudScreenArea = screenWorkArea,
