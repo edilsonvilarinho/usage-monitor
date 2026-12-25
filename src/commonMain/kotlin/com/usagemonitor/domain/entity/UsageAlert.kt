@@ -407,7 +407,12 @@ private fun evaluateQuotaAlerts(
 
             val storedWindow = previous[scope]
             val isSameWindow = storedWindow != null && isSamePeriod(storedWindow.periodEndAt, quota.periodEndAt)
-            val alreadyFired = if (isSameWindow) storedWindow.firedPercents else emptySet()
+            val actualPercent = quotaPercentUsed(quota)
+            val alreadyFired = if (isSameWindow) {
+                rearmedThresholds(storedWindow.firedPercents, actualPercent, quota)
+            } else {
+                emptySet()
+            }
             val targetLabel = stat.profileLabel?.takeIf { label -> label.isNotBlank() } ?: stat.apiName
             // Reinício: a janela virou e a anterior tinha alertado — ou o aviso
             // ficou pendente no silêncio. Só com reinício conhecido: saldo
@@ -429,7 +434,6 @@ private fun evaluateQuotaAlerts(
             }
             val resetPending = resetDue && resetDeferred
 
-            val actualPercent = quotaPercentUsed(quota)
             val crossed = thresholds.filter { threshold -> actualPercent >= threshold }
             val pending = crossed.filter { threshold -> threshold !in alreadyFired }
 
@@ -637,4 +641,18 @@ private fun evaluateSpikeAlerts(
  */
 private fun quotaPercentUsed(quota: QuotaInfo): Int {
     return (quota.percentageUsed * 100f).toInt().coerceIn(0, 100)
+}
+
+/** Folga, em pontos, para soltar um limiar numa cota sem reinício conhecido. */
+private const val QUOTA_REARM_MARGIN_POINTS = 7
+
+/**
+ * Limiares ainda disparados. Sem reinício conhecido (crédito, saldo), o limiar
+ * que caiu com folga sai da memória e avisa de novo ao cruzar.
+ */
+private fun rearmedThresholds(fired: Set<Int>, actualPercent: Int, quota: QuotaInfo): Set<Int> {
+    if (quota.hasKnownResetAt) return fired
+    return fired.filter { threshold ->
+        actualPercent > (threshold - QUOTA_REARM_MARGIN_POINTS).coerceAtLeast(0)
+    }.toSet()
 }
