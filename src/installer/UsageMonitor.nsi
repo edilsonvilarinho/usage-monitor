@@ -377,12 +377,56 @@ done:
 FunctionEnd
 
 Function .onInstSuccess
-    ${If} $UpdateMode == 1
-        ; Exec e nao ExecWait: bloquear o fluxo de sucesso e o congelamento na
-        ; tela final que a skill do instalador documenta. O recibo ja foi escrito
-        ; na secao, antes daqui.
-        Exec '"$INSTDIR\Usage Monitor.exe"'
+    ${If} $UpdateMode != 1
+        Return
     ${EndIf}
+    ; Exec e nao ExecWait: bloquear o fluxo de sucesso e o congelamento na
+    ; tela final que a skill do instalador documenta. O recibo ja foi escrito
+    ; na secao, antes daqui.
+    ClearErrors
+    Exec '"$INSTDIR\Usage Monitor.exe"'
+    IfErrors relaunchRefused
+    ; O app novo subiu: so agora o backup da versao anterior pode sair.
+    RMDir /r "$UpdateBackup"
+    Return
+
+relaunchRefused:
+    ; Exec nao criou o processo (#756): sem app rodando, a atualizacao nao termina
+    ; aqui. A versao anterior volta do backup, que ainda existe.
+    SetOutPath "$TEMP"
+    ; SetOutPath "$TEMP" so solta o diretorio para o Rename; o app restaurado
+    ; precisa de $INSTDIR como diretorio de trabalho, nunca o %TEMP%.
+    ClearErrors
+    Rename "$INSTDIR" "$UpdateStaging"
+    IfErrors relaunchKeepNew
+    ClearErrors
+    Rename "$UpdateBackup" "$INSTDIR"
+    IfErrors relaunchUndoAside
+    RMDir /r "$UpdateStaging"
+    ${If} $PreviousVersion != ""
+        WriteRegStr HKCU "${PRODUCT_UNINST_KEY}" "DisplayVersion" "$PreviousVersion"
+    ${EndIf}
+    StrCpy $R5 "failed"
+    StrCpy $R6 "new-version-launch-refused"
+    Call WriteUpdateReceipt
+    DetailPrint "New version did not start; previous version restored."
+    SetOutPath "$INSTDIR"
+    Exec '"$INSTDIR\Usage Monitor.exe"'
+    SetErrorLevel 3
+    Quit
+
+relaunchUndoAside:
+    ; O backup nao voltou: devolve a versao nova ao $INSTDIR para nao deixar a
+    ; instalacao sem arquivos.
+    Rename "$UpdateStaging" "$INSTDIR"
+
+relaunchKeepNew:
+    StrCpy $R5 "failed"
+    StrCpy $R6 "restore-failed"
+    Call WriteUpdateReceipt
+    DetailPrint "New version did not start and the previous version could not be restored."
+    SetErrorLevel 3
+    Quit
 FunctionEnd
 
 ; Segunda linha de defesa. O desenho da secao ja deixa o $INSTDIR intacto em todo
@@ -794,9 +838,8 @@ updateDone:
         StrCpy $R5 "success"
         StrCpy $R6 ""
         Call WriteUpdateReceipt
-        ; O backup so sai depois de o registro e o atalho ja apontarem para a
-        ; instalacao nova.
-        RMDir /r "$UpdateBackup"
+        ; O backup fica ate o .onInstSuccess confirmar que o app novo subiu: se o
+        ; Exec falhar, e dele que a versao anterior volta.
         DetailPrint "Update applied."
     ${EndIf}
 

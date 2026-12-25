@@ -601,6 +601,7 @@ class DashboardViewModelAutoUpdateTest : DashboardViewModelTestSupport() {
         /** A falha da consulta ao GitHub; `null` anuncia [announcedVersion]. */
         checkFailure: () -> Throwable? = { null },
         onScheduleFailure: (String, String) -> Unit = { _, _ -> },
+        wasLaunchRefused: (String) -> Boolean = { false },
         breadcrumbs: BreadcrumbRecorder = NoOpBreadcrumbRecorder
     ): DashboardViewModel {
         val failing = Result.failure<ApiUsageStats>(Exception("Não deve ser chamado"))
@@ -633,6 +634,7 @@ class DashboardViewModelAutoUpdateTest : DashboardViewModelTestSupport() {
             autoUpdateEnabled = enabledFlow,
             onRestartAndUpdateRequested = onRestart,
             onUpdateScheduleFailure = onScheduleFailure,
+            wasLaunchRefused = wasLaunchRefused,
             currentAppVersion = "7.0.0",
             clock = clock,
             config = autoUpdateConfig(testScheduler, backoff),
@@ -655,5 +657,54 @@ class DashboardViewModelAutoUpdateTest : DashboardViewModelTestSupport() {
 
     private companion object {
         val NOW: Instant = Instant.parse("2026-08-22T12:00:00Z")
+    }
+
+    @Test
+    fun `a common exit skips the version whose launch was refused`() = runTest {
+        val installer = FakeInstaller(gate = CompletableDeferred())
+        val viewModel = autoUpdateViewModel(installer = installer, wasLaunchRefused = { it == "7.1.0" })
+
+        try {
+            runCurrent()
+            installer.release()
+            runCurrent()
+            viewModel.scheduleUpdateOnExit()
+            assertEquals(0, installer.scheduleCalls)
+        } finally {
+            viewModel.onDestroy()
+        }
+    }
+
+    @Test
+    fun `an explicit restart schedules the version whose launch was refused`() = runTest {
+        val installer = FakeInstaller(gate = CompletableDeferred())
+        val viewModel = autoUpdateViewModel(installer = installer, wasLaunchRefused = { true })
+
+        try {
+            runCurrent()
+            installer.release()
+            runCurrent()
+            viewModel.restartAndUpdateNow()
+            viewModel.scheduleUpdateOnExit()
+            assertEquals(1, installer.scheduleCalls)
+        } finally {
+            viewModel.onDestroy()
+        }
+    }
+
+    @Test
+    fun `a refusal of another version does not block the exit schedule`() = runTest {
+        val installer = FakeInstaller(gate = CompletableDeferred())
+        val viewModel = autoUpdateViewModel(installer = installer, wasLaunchRefused = { it == "7.0.9" })
+
+        try {
+            runCurrent()
+            installer.release()
+            runCurrent()
+            viewModel.scheduleUpdateOnExit()
+            assertEquals(1, installer.scheduleCalls)
+        } finally {
+            viewModel.onDestroy()
+        }
     }
 }

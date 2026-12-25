@@ -116,6 +116,8 @@ class DashboardViewModel(
      * conhece arquivo.
      */
     private val onUpdateScheduleFailure: (String, String) -> Unit = { _, _ -> },
+    /** Se a versão já teve o Setup recusado antes; a saída comum não a reagenda. */
+    private val wasLaunchRefused: (String) -> Boolean = { false },
     private val currentAppVersion: String = "0.0.0",
     /**
      * Fator corrente da detecção de anomalia, lido das preferências de alerta.
@@ -206,6 +208,7 @@ class DashboardViewModel(
         receiveBetaUpdates = receiveBetaUpdates,
         onRestartAndUpdateRequested = onRestartAndUpdateRequested,
         onUpdateScheduleFailure = onUpdateScheduleFailure,
+        wasLaunchRefused = wasLaunchRefused,
         currentAppVersion = currentAppVersion,
         clock = clock,
         config = config,
