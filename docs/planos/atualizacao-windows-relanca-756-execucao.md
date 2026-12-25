@@ -15,7 +15,8 @@ Se o `Setup.exe` ou o app novo não puder iniciar, a versão anterior volta a ro
 - `UsageMonitor.nsi`: a seção grava recibo `success`, apaga `$UpdateBackup` e só depois `.onInstSuccess` roda `Exec`, sem
   checar erro. `Exec` liga o flag de erro quando o `CreateProcess` falha.
 - `Invoke-UpdateScenarios.ps1` compila o `.nsi` real com nome e chaves isolados; usa S1 a S15. Ele apaga o recibo real em
-  `~/.usage-monitor/update-receipt.properties` sem restaurar. Não roda no CI.
+  `~/.usage-monitor/update-receipt.properties` sem restaurar. Roda no
+  CI, no job `installer-windows`, quando os arquivos do instalador mudam, e na release.
 
 ## Decisões
 
@@ -40,8 +41,16 @@ Se o `Setup.exe` ou o app novo não puder iniciar, a versão anterior volta a ro
 - A03 — NSIS: restauração, e cenário S16 com um `Usage Monitor.exe` inválido na versão nova.
 - A04 — registro em `docs/build-and-release.md`, protótipo e design system (texto do recibo).
 
+## Problemas em aberto e riscos
+
+- Se o app novo não abrir **e** o backup não puder voltar, o recibo sai com `restore-failed` e a versão nova fica no
+  lugar. A linha das configurações cai no texto genérico, que diz que a instalação não mudou: impreciso nesse caso.
+- `restartRequested` não é desfeito na execução: depois do pedido explícito, a versão recusada pode ser tentada de novo.
+- O bloqueio real do Windows (SmartScreen, antivírus) não foi reproduzido: os testes usam um arquivo que não é executável.
+
 ## Ponto de situação
 
 | Id | Execução | Resultado |
 |---|---|---|
 | A01 | plano escrito com os fatos acima; sem harness (documento) | — |
+| A02 | vermelho: `gradlew.bat desktopTest` do recorte → `UpdateScheduleFailureTest.kt:22`, `:39` e `:53` (religar em stub); `AutoUpdateHintTest.kt:75` `ComparisonFailure` (texto dos dois motivos); `DashboardViewModelAutoUpdateTest.kt:663` com a trava do laço retirada e depois devolvida. Verde: `--rerun` de `com.usagemonitor.update.*`, `*AppUpdateLaunchRefusalTest`, `*AutoUpdate*` e `*ArchitectureRulesTest*` → 333 testes, 0 falhas. O texto do recibo entrou no protótipo no mesmo commit; o design system não descreve essa linha | verde |

@@ -6,6 +6,7 @@ import com.usagemonitor.domain.entity.AppUpdateArtifact
 import com.usagemonitor.domain.entity.AppUpdateArtifactKind
 import com.usagemonitor.domain.entity.AppUpdateInfo
 import com.usagemonitor.domain.entity.AppUpdatePlatform
+import com.usagemonitor.domain.entity.SETUP_LAUNCH_REFUSED_REASON
 import com.usagemonitor.domain.entity.isVersionNewer
 import com.usagemonitor.domain.repository.AppUpdateInstaller
 import com.usagemonitor.domain.repository.AppUpdatePreparation
@@ -16,6 +17,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /**
  * Primeira versão da release cujo `UsageMonitor-Setup-<v>.exe` entende `/UPDATE`.
@@ -148,10 +150,16 @@ class WindowsAppUpdateInstaller(
             // O PID vai junto para o instalador poder ESPERAR este processo sair,
             // em vez de matá-lo. `taskkill /F` durante a escrita do SQLite é pior
             // que não atualizar.
-            processLauncher(
-                listOf(file.absolutePath, "/S", "/UPDATE", "/PID=${currentPidProvider()}"),
-                file.parentFile
-            )
+            try {
+                processLauncher(
+                    listOf(file.absolutePath, "/S", "/UPDATE", "/PID=${currentPidProvider()}"),
+                    file.parentFile
+                )
+            } catch (error: IOException) {
+                // O SO recusou o Setup: a versão instalada segue no lugar. Quem grava o
+                // recibo e religa é `handleUpdateScheduleFailure`, no caminho de falha.
+                throw IllegalStateException(SETUP_LAUNCH_REFUSED_REASON, error)
+            }
             Unit
         }
     }
@@ -245,4 +253,16 @@ internal fun nullInputDevice(
     osName: String = System.getProperty("os.name").orEmpty()
 ): File {
     return if (osName.lowercase().contains("win")) File("NUL") else File("/dev/null")
+}
+
+/**
+ * Religa o app instalado pelo caminho do processo atual. Só no Windows, onde o fluxo
+ * de atualização existe; sem caminho conhecido, não faz nada.
+ */
+internal fun relaunchInstalledExecutable(
+    osName: String = System.getProperty("os.name").orEmpty()
+) {
+    if (!osName.lowercase().contains("win")) return
+    val command = ProcessHandle.current().info().command().orElse(null) ?: return
+    launchDetachedProcess(listOf(command), null)
 }

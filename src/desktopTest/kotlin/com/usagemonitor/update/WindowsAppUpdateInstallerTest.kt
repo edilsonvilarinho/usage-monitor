@@ -5,6 +5,7 @@ import com.usagemonitor.domain.entity.AppUpdateArtifact
 import com.usagemonitor.domain.entity.AppUpdateArtifactKind
 import com.usagemonitor.domain.entity.AppUpdateInfo
 import com.usagemonitor.domain.entity.AppUpdatePlatform
+import com.usagemonitor.domain.entity.SETUP_LAUNCH_REFUSED_REASON
 import com.usagemonitor.domain.repository.AppUpdatePreparation
 import com.usagemonitor.domain.repository.AppUpdateSupport
 import io.ktor.client.HttpClient
@@ -243,6 +244,26 @@ class WindowsAppUpdateInstallerTest {
         assertEquals(emptyList(), launched)
     }
 
+    // --- lançamento recusado ------------------------------------------------
+
+    /**
+     * O arquivo preparado são bytes do payload, não um executável: o `CreateProcess`
+     * real recusa antes de existir processo algum. Nenhum instalador nem o app roda.
+     */
+    @Test
+    fun `refused setup launch fails with setup-launch-refused`() = runBlocking {
+        val installer = installer(
+            minVersion = "1.0.0",
+            launcher = { command, directory -> launchDetachedProcess(command, directory) }
+        )
+        val preparation = installer.prepare(update()).getOrThrow()
+
+        val result = installer.schedule(preparation)
+
+        assertTrue(result.isFailure)
+        assertEquals(SETUP_LAUNCH_REFUSED_REASON, result.exceptionOrNull()?.message)
+    }
+
     // --- infraestrutura -----------------------------------------------------
 
     private fun installer(
@@ -252,7 +273,8 @@ class WindowsAppUpdateInstallerTest {
         minVersion: String = MIN_UPDATABLE_TARGET_VERSION,
         pid: Long = 1234L,
         status: HttpStatusCode = HttpStatusCode.OK,
-        onRequest: () -> Unit = {}
+        onRequest: () -> Unit = {},
+        launcher: (List<String>, File?) -> Unit = { command, directory -> launched += command to directory }
     ): WindowsAppUpdateInstaller {
         val client = HttpClient(
             MockEngine {
@@ -273,9 +295,9 @@ class WindowsAppUpdateInstallerTest {
             osNameProvider = { osName },
             osArchitectureProvider = { osArch },
             currentPidProvider = { pid },
-            // O teste nunca lança processo de verdade; o contrato exercitado é o
-            // comando, que é o que o instalador precisa acertar.
-            processLauncher = { command, directory -> launched += command to directory },
+            // Por padrão o teste não lança processo de verdade: o contrato exercitado
+            // é o comando. O lançamento real só entra na recusa, sobre arquivo não executável.
+            processLauncher = launcher,
             minUpdatableTargetVersion = minVersion,
             ioDispatcher = Dispatchers.Default
         )
