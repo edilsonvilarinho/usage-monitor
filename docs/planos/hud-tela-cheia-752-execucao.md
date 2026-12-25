@@ -63,6 +63,7 @@ the pointer opens it."; "Hide: no strip and no handle; alerts wait until you lea
 |---|---|---|
 | A01 | três direções prototipadas e conferidas no Edge headless; usuário escolheu a A; plano escrito; sem harness (documento) | — |
 | A02 | vermelho com stubs: 10 de 47 → `HudFullScreenTest.kt:16`, `:24`, `:30`, `:37`, `:74`, `:80`, `:88`, `HudWindowPreferencesTest.kt:266`, `WindowsFullScreenReaderTest.kt:28` e `:60` (`AssertionError`). Segundo vermelho, na revisão (a janela retida não era solta com outro app no mesmo monitor): 4 de 109 → `HudFullScreenTest.kt:130` e `:138`, `WindowsFullScreenReaderTest.kt:107` e `:149`. Verde: `desktopTest` de `*HudFullScreen*`, `*WindowsFullScreenReader*` e `*ArchitectureRulesTest*` → 109 testes, 0 falhas; `HudWindowPreferencesTest` → 25, 0 falhas | verde |
+| A03 (alertas) | vermelho: `gradlew.bat desktopTest --tests "*UsageAlertTest*" --tests "*UsageAlertViewModelTest*"` sem `deferAll` na regra → `UsageAlertTest.kt:214` e `UsageAlertViewModelTest.kt:274` `Expected value to be true` (o aviso saía durante o adiamento). Verde: `*UsageAlert*` e `*ArchitectureRulesTest*` → 156 testes, 0 falhas. Nada liga o adiamento ainda | verde |
 
 ## Problemas em aberto e riscos
 

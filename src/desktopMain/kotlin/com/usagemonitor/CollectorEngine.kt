@@ -248,12 +248,16 @@ internal class CollectorEngine(
         }
     }
 
+    /** Escrita pela HUD quando a tela cheia a esconde; os alertas esperam em vez de sair. */
+    val alertDeferral = MutableStateFlow(false)
+
     val usageAlert = UsageAlertViewModel(
         dashboardState = dashboard.uiState,
         cliPulses = sessionPulse.cliPulses,
         alertSettings = graph.alertSettingsFlow,
         stalledSessions = sessionPulse.stalledSessions,
-        spikes = dashboard.spikes
+        spikes = dashboard.spikes,
+        deferAlerts = alertDeferral
     )
 
     /** O retrato que a HUD mostra, para a web local (#388) e o `/status` do bot (#387). */

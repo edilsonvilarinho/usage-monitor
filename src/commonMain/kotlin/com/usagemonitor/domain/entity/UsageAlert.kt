@@ -314,10 +314,11 @@ fun evaluateUsageAlerts(
     now: Instant,
     currentLocalHour: Int? = null,
     stalledSessions: List<StalledCliSession> = emptyList(),
-    spikes: List<UsageSpike> = emptyList()
+    spikes: List<UsageSpike> = emptyList(),
+    deferAll: Boolean = false
 ): UsageAlertEvaluation {
     val snoozed = settings.snoozedUntilEpochMillis?.let { until -> now.toEpochMilliseconds() < until } == true
-    val silenced = snoozed || (currentLocalHour != null && settings.quietHours?.contains(currentLocalHour) == true)
+    val silenced = deferAll || snoozed || (currentLocalHour != null && settings.quietHours?.contains(currentLocalHour) == true)
     val focused = settings.focusUntilEpochMillis?.let { until -> now.toEpochMilliseconds() < until } == true
     // No foco, o que não é crítico é adiado pelo mesmo caminho do silêncio; a cota
     // decide por leitura, porque a mesma janela pode virar crítica antes do fim do foco.

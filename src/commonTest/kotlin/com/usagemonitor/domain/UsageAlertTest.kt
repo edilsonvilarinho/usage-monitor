@@ -200,6 +200,32 @@ class UsageAlertTest {
         assertEquals(listOf(75, 90), alerts.map { alert -> alert.thresholdPercent })
     }
 
+    /** Adiamento da HUD (#752): posterga como o silêncio e não consome o alerta. */
+    @Test
+    fun `a deferred evaluation postpones the alert and it fires when the defer ends`() {
+        val deferred = evaluateUsageAlerts(
+            stats = listOf(stats(usedPercent = 92)),
+            sessionPulse = SessionPulse.EMPTY,
+            previous = UsageAlertState.EMPTY,
+            settings = UsageAlertSettings.DEFAULT,
+            now = NOW,
+            deferAll = true
+        )
+        assertTrue(deferred.alerts.isEmpty())
+
+        val released = evaluateUsageAlerts(
+            stats = listOf(stats(usedPercent = 92)),
+            sessionPulse = SessionPulse.EMPTY,
+            previous = deferred.state,
+            settings = UsageAlertSettings.DEFAULT,
+            now = NOW + 10.minutes,
+            deferAll = false
+        )
+
+        val alerts = released.alerts.filterIsInstance<UsageAlert.QuotaThreshold>()
+        assertEquals(listOf(75, 90), alerts.map { alert -> alert.thresholdPercent })
+    }
+
     @Test
     fun `a snooze postpones the alert until it ends`() {
         // "Silenciar 1h" do bot (#396): mesmo efeito do silêncio por horário.

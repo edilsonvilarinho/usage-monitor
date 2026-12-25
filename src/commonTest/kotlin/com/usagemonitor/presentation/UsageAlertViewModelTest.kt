@@ -254,16 +254,45 @@ class UsageAlertViewModelTest {
         viewModel.onDestroy()
     }
 
+    /** O adiamento da HUD segura o alerta e a soltura o entrega, sem reemissão do dashboard. */
+    @Test
+    fun `a deferred emission holds the alert until the defer is released`() = runTest {
+        val dashboard = MutableStateFlow<UiState>(UiState.Loading)
+        val deferAlerts = MutableStateFlow(true)
+        val viewModel = buildViewModel(
+            dashboard = dashboard,
+            deferAlerts = deferAlerts,
+            dispatcher = UnconfinedTestDispatcher(testScheduler)
+        )
+
+        val received = mutableListOf<UsageAlert>()
+        val collector = launch { viewModel.alerts.collect { alert -> received += alert } }
+        runCurrent()
+
+        dashboard.value = UiState.Success(data = listOf(stats(usedPercent = 99)))
+        runCurrent()
+        assertTrue(received.isEmpty())
+
+        deferAlerts.value = false
+        runCurrent()
+        assertTrue(received.isNotEmpty())
+
+        collector.cancel()
+        viewModel.onDestroy()
+    }
+
     private fun buildViewModel(
         dashboard: MutableStateFlow<UiState> = MutableStateFlow(UiState.Loading),
         pulses: MutableStateFlow<Map<UsageTargetKey, SessionPulse>> = MutableStateFlow(emptyMap()),
         alertSettings: MutableStateFlow<UsageAlertSettings> = MutableStateFlow(UsageAlertSettings.DEFAULT),
+        deferAlerts: MutableStateFlow<Boolean> = MutableStateFlow(false),
         dispatcher: kotlinx.coroutines.CoroutineDispatcher
     ): UsageAlertViewModel {
         return UsageAlertViewModel(
             dashboardState = dashboard,
             cliPulses = pulses,
             alertSettings = alertSettings,
+            deferAlerts = deferAlerts,
             dispatcher = dispatcher,
             clock = object : Clock {
                 override fun now(): Instant = NOW
