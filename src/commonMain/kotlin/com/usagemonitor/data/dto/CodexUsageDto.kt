@@ -2,6 +2,7 @@ package com.usagemonitor.data.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /**
  * Resposta do endpoint privado GET /backend-api/wham/usage.
@@ -17,7 +18,21 @@ data class CodexUsageResponse(
     @SerialName("plan_type") val planType: String,
     @SerialName("rate_limit") val rateLimit: CodexRateLimitDto,
     // Ausente em respostas sem o bloco: a leitura fica com `null` (não informado).
-    @SerialName("rate_limit_reset_credits") val resetCredits: CodexResetCreditsDto? = null
+    @SerialName("rate_limit_reset_credits") val resetCredits: CodexResetCreditsDto? = null,
+    // Ausente ou nulo: o saldo de créditos extras fica `null` (não informado).
+    @SerialName("credits") val credits: CodexCreditsDto? = null
+)
+
+/**
+ * Bloco `credits` do `wham/usage`: saldo de créditos extras. `balance` vem em texto ou número,
+ * às vezes em notação científica ("0E-10"). Tipo inesperado fica como `JsonElement` e o mapper
+ * decide, sem derrubar a leitura da fonte.
+ */
+@Serializable
+data class CodexCreditsDto(
+    @SerialName("has_credits") val hasCredits: Boolean? = null,
+    @SerialName("unlimited") val unlimited: Boolean? = null,
+    @SerialName("balance") val balance: JsonElement? = null
 )
 
 /**

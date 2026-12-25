@@ -4,14 +4,19 @@ import com.usagemonitor.domain.entity.codexPlanLabel
 import com.usagemonitor.data.dto.CodexRolloutRateLimitWindowDto
 import com.usagemonitor.data.parser.CodexRolloutRateLimit
 import com.usagemonitor.domain.entity.CodexQuotaLabels
+import com.usagemonitor.data.dto.CodexCreditsDto
 import com.usagemonitor.data.dto.CodexUsageResponse
 import com.usagemonitor.data.dto.CodexUsageWindowDto
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.ApiUsageNotice
 import com.usagemonitor.domain.entity.ApiUsageStats
+import com.usagemonitor.domain.entity.ExtraCreditsBalance
 import com.usagemonitor.domain.entity.PeriodType
 import com.usagemonitor.domain.entity.QuotaInfo
 import com.usagemonitor.domain.entity.UsageUnit
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlin.time.Instant
 
 object CodexMapper {
@@ -59,8 +64,26 @@ object CodexMapper {
             notices = notices,
             planLabel = codexPlanLabel(response.planType),
             // Bloco ausente vira `null`; `available_count` 0 segue como zero explícito.
-            bankedResetCount = response.resetCredits?.availableCount
+            bankedResetCount = response.resetCredits?.availableCount,
+            extraCredits = extraCreditsOf(response.credits)
         )
+    }
+
+    /**
+     * Saldo de créditos extras. Bloco ausente, `has_credits` falso ou saldo ilegível viram `null`
+     * (não informado, sem linha). `unlimited` dispensa o valor.
+     */
+    private fun extraCreditsOf(credits: CodexCreditsDto?): ExtraCreditsBalance? {
+        if (credits == null || credits.hasCredits == false) return null
+        if (credits.unlimited == true) return ExtraCreditsBalance(unlimited = true, amount = null)
+        val amount = creditAmountOf(credits.balance) ?: return null
+        return ExtraCreditsBalance(unlimited = false, amount = amount)
+    }
+
+    /** Lê o saldo como texto ou número; negativo, `NaN` e infinito não são saldo. */
+    private fun creditAmountOf(balance: JsonElement?): Double? {
+        val amount = (balance as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull() ?: return null
+        return amount.takeIf { value -> value.isFinite() && value >= 0.0 }
     }
 
     private fun mapWindow(window: CodexUsageWindowDto): CodexWindowMapping {

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.usagemonitor.domain.entity.anthropicProfileId
 import com.usagemonitor.domain.entity.AnthropicQuotaLabels
 import com.usagemonitor.domain.entity.ApiSource
+import com.usagemonitor.domain.entity.ExtraCreditsBalance
 import com.usagemonitor.domain.entity.PeriodType
 import com.usagemonitor.domain.entity.QuotaBlockReason
 import com.usagemonitor.domain.entity.QuotaInfo
@@ -34,6 +35,7 @@ import com.usagemonitor.presentation.ui.components.resetShortLabel
 import com.usagemonitor.presentation.ui.components.riskLevelLabel
 import com.usagemonitor.presentation.ui.components.toneFor
 import com.usagemonitor.presentation.viewmodel.HudQuotaEntry
+import kotlin.math.roundToLong
 import kotlin.time.Instant
 
 /**
@@ -67,6 +69,8 @@ data class HudAccount(
     val sessionActive: Boolean = false,
     /** Resets de limite guardados (#571); `null` quando a API não informa o bloco. */
     val bankedResetCount: Int? = null,
+    /** Saldo de créditos extras; `null` quando a API não informa o bloco. */
+    val extraCredits: ExtraCreditsBalance? = null,
     /** A marca e o acento do fornecedor saem daqui. */
     val source: ApiSource = targetKey.source,
     /** "Max 20x", "ChatGPT Plus"; `null` quando o fornecedor não informa. */
@@ -418,10 +422,40 @@ internal fun buildHudAccounts(
                 accountEmoji = target.anthropicProfileId?.let { profileId -> accountEmojis[profileId] },
                 sessionSignals = hudSessionSignals(target, sessionPulses[target], stalledSessions, language),
                 bankedResetCount = first.stats.bankedResetCount,
+                extraCredits = first.stats.extraCredits,
                 observedModels = observedModels,
                 runningAgents = runningAgents[target].orEmpty()
             )
         }
+}
+
+/** Centésimos do saldo, arredondados: a mesma escala serve ao texto e ao tom. */
+private fun hudExtraCreditsHundredths(amount: Double): Long = (amount * 100).roundToLong()
+
+/**
+ * Texto do saldo de créditos extras: até duas casas, sem zeros à direita, sem símbolo de moeda.
+ * Singular só quando o saldo é exatamente um crédito; saldo sem valor medido vira travessão.
+ */
+internal fun hudExtraCreditsText(balance: ExtraCreditsBalance, language: AppLanguage): String {
+    if (balance.unlimited) return localized(language, "ilimitado", "unlimited")
+    val amount = balance.amount ?: return "—"
+    val hundredths = hudExtraCreditsHundredths(amount)
+    val whole = hundredths / 100
+    val fraction = (hundredths % 100).toString().padStart(2, '0').trimEnd('0')
+    val number = if (fraction.isEmpty()) "$whole" else "$whole${localized(language, ",", ".")}$fraction"
+    val unit = if (hundredths == 100L) {
+        localized(language, "crédito", "credit")
+    } else {
+        localized(language, "créditos", "credits")
+    }
+    return "$number $unit"
+}
+
+/** Tom do saldo: ilimitado e saldo com valor exibido são OK; zero ou sem medida ficam neutros. */
+internal fun hudExtraCreditsTone(balance: ExtraCreditsBalance): AppTone {
+    if (balance.unlimited) return AppTone.OK
+    val amount = balance.amount ?: return AppTone.NEUTRAL
+    return if (hudExtraCreditsHundredths(amount) > 0L) AppTone.OK else AppTone.NEUTRAL
 }
 
 /**

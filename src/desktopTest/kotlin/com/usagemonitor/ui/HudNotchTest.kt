@@ -46,6 +46,7 @@ import com.usagemonitor.presentation.ui.HudUsedLeft
 import com.usagemonitor.presentation.ui.components.color
 import com.usagemonitor.presentation.ui.components.FooterActionGroup
 import com.usagemonitor.domain.entity.AppLanguage
+import com.usagemonitor.domain.entity.ExtraCreditsBalance
 import com.usagemonitor.domain.entity.PeriodType
 import com.usagemonitor.domain.entity.QuotaBlockReason
 import com.usagemonitor.hudAppBalloonHeight
@@ -2163,6 +2164,45 @@ class HudNotchTest {
     fun `o balao esconde a linha de resets sem contagem`() = runDesktopComposeUiTest {
         setBankedResets(bankedResetCount = null, language = AppLanguage.PT)
         onNodeWithText("Resets de limite").assertDoesNotExist()
+    }
+
+    @Test
+    fun `o balao mostra a linha de creditos extras com a quantidade`() = runDesktopComposeUiTest {
+        setExtraCredits(ExtraCreditsBalance(unlimited = false, amount = 12.5), AppLanguage.PT)
+        onNodeWithText("Créditos extras").assertExists()
+        onNodeWithText("12,5 créditos").assertExists()
+    }
+
+    @Test
+    fun `o balao mostra creditos extras ilimitados em ingles`() = runDesktopComposeUiTest {
+        setExtraCredits(ExtraCreditsBalance(unlimited = true, amount = null), AppLanguage.EN)
+        onNodeWithText("Extra credits").assertExists()
+        onNodeWithText("unlimited").assertExists()
+    }
+
+    @Test
+    fun `o balao mostra o singular de um credito extra`() = runDesktopComposeUiTest {
+        setExtraCredits(ExtraCreditsBalance(unlimited = false, amount = 1.0), AppLanguage.PT)
+        onNodeWithText("1 crédito").assertExists()
+    }
+
+    @Test
+    fun `o balao esconde a linha de creditos extras sem saldo`() = runDesktopComposeUiTest {
+        setExtraCredits(extraCredits = null, language = AppLanguage.PT)
+        onNodeWithText("Créditos extras").assertDoesNotExist()
+    }
+
+    private fun ComposeUiTest.setExtraCredits(extraCredits: ExtraCreditsBalance?, language: AppLanguage) {
+        setContent {
+            AppTheme(isDark = true) {
+                Box(modifier = Modifier.width(HUD_BALLOON_WIDTH - HUD_BALLOON_PADDING * 2)) {
+                    HudAccountBalloonContent(
+                        account = accounts.first().copy(extraCredits = extraCredits),
+                        language = language
+                    )
+                }
+            }
+        }
     }
 
     private fun ComposeUiTest.setBankedResets(bankedResetCount: Int?, language: AppLanguage) {
