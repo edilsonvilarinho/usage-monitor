@@ -12,6 +12,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -19,6 +20,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.io.IOException
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -26,6 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class LocalCredentialDataSourceTest {
 
@@ -492,6 +495,45 @@ class LocalCredentialDataSourceTest {
         val error = assertFailsWith<IllegalStateException> { dataSource.loadAnthropicSession() }
 
         assertTrue(error.message.orEmpty().contains("Token refresh falhou (HTTP 500)"), error.message)
+    }
+
+    @Test
+    fun `408 from the token endpoint is not a rejected session even with a valid access token`() = runTest {
+        val unexpired = System.currentTimeMillis() + 60 * 1000L
+        writeCredentials(accessToken = "still-valid-token", refreshToken = "rt", expiresAt = unexpired)
+        val dataSource = LocalCredentialDataSource(
+            httpClient = jsonHttpClient { respondError(HttpStatusCode.RequestTimeout) },
+            homeDirProvider = homeDirProvider
+        )
+
+        val error = assertFailsWith<IllegalStateException> { dataSource.loadAnthropicSession() }
+
+        assertTrue(error.message.orEmpty().contains("Token refresh falhou (HTTP 408)"), error.message)
+    }
+
+    @Test
+    fun `429 with an unreadable body keeps the Retry-After backoff`() = runTest {
+        val nearExpiry = System.currentTimeMillis() + 60 * 1000L
+        writeCredentials(accessToken = "old-token", refreshToken = "rt", expiresAt = nearExpiry)
+        val brokenBody = ByteChannel()
+        brokenBody.cancel(IOException("corpo interrompido"))
+        val dataSource = LocalCredentialDataSource(
+            httpClient = jsonHttpClient {
+                respond(
+                    content = brokenBody,
+                    status = HttpStatusCode.TooManyRequests,
+                    headers = headersOf(HttpHeaders.RetryAfter to listOf("90"))
+                )
+            },
+            homeDirProvider = homeDirProvider
+        )
+
+        val error = assertFailsWith<com.usagemonitor.domain.entity.RateLimitedException> {
+            dataSource.loadAnthropicSession()
+        }
+
+        assertEquals(90.seconds, error.retryAfter)
+        assertTrue(error.message.orEmpty().contains("HTTP 429"), error.message)
     }
 
     private fun writeClaudeConfig(

@@ -11,8 +11,9 @@ import com.usagemonitor.domain.entity.UsageAccountKey
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.timeout
-import io.ktor.client.request.post
+import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -182,7 +183,9 @@ internal class LocalCredentialDataSource(
         // Pedir a lista fixa numa conta que tem menos escopos seria pedir permissão
         // que ela não concedeu.
         val scopes = creds.claudeAiOauth.scopes.ifEmpty { DEFAULT_OAUTH_SCOPES }
-        val httpResponse = httpClient.post(OAUTH_REFRESH_URL) {
+        // `preparePost` + `execute`: o `post` lê o corpo inteiro antes de devolver (SaveBody), e
+        // um 429 de corpo quebrado cairia lá em vez de no `throwIfRateLimited`.
+        val response = httpClient.preparePost(OAUTH_REFRESH_URL) {
             // A renovação tem prazo próprio, maior que o do GET de uso (issue #269):
             // é o que o ai-usagebar usa, e o endpoint de token é o mais lento dos dois.
             timeout {
@@ -198,30 +201,10 @@ internal class LocalCredentialDataSource(
                     scope = scopes.joinToString(" ")
                 )
             )
-        }
+        }.execute { httpResponse ->
+            readTokenRefreshResponse(httpResponse, creds)
+        } ?: return creds
 
-        // Sem esta checagem o corpo de erro (`{"type":"error",...}`) desserializa
-        // sem lançar — todos os campos de TokenRefreshResponse são opcionais e o
-        // cliente não liga `expectSuccess` — e a falha chegava à tela como
-        // "sem access_token", sem status nem motivo.
-        if (!httpResponse.status.isSuccess()) {
-            // Um 429 do endpoint de token também arma o backoff (issue #269, lição
-            // do ai-usagebar): sem isso o poll seguinte renovaria de novo e
-            // prolongaria o próprio bloqueio.
-            throwIfRateLimited(httpResponse, "Token refresh")
-            // Refresh token recusado (ex.: `400 invalid_grant`, token aposentado) com o access
-            // token ainda válido: segue com ele, e o GET de uso decide. Token já vencido mantém
-            // a falha, que é a causa mais útil na tela. Nada é regravado nesse caminho.
-            if (keepsSessionAfterRejectedRefresh(httpResponse.status.value, creds.claudeAiOauth.expiresAt)) {
-                return creds
-            }
-            val body = httpResponse.bodyAsText()
-            throw IllegalStateException(
-                "Token refresh falhou (HTTP ${httpResponse.status.value}): $body"
-            )
-        }
-
-        val response = httpResponse.body<TokenRefreshResponse>()
         val newAccessToken = response.accessToken
             ?: throw IllegalStateException("Token refresh retornou sem access_token")
         val newRefreshToken = response.refreshToken ?: creds.claudeAiOauth.refreshToken
@@ -254,12 +237,38 @@ internal class LocalCredentialDataSource(
     }
 
     /**
-     * 4xx do endpoint de token que não é 429 (o 429 já lançou em `throwIfRateLimited`) com
-     * o access token ainda não vencido. 5xx nunca cai aqui: queda do endpoint de token
-     * não acrescenta requisição de uso.
+     * Corpo da renovação, ou nulo quando o refresh foi recusado com o access token ainda válido.
+     * Erro lança aqui, antes de desserializar: corpo `{"type":"error"}` sairia como "sem access_token".
+     */
+    private suspend fun readTokenRefreshResponse(
+        httpResponse: HttpResponse,
+        creds: CredentialsFileDto
+    ): TokenRefreshResponse? {
+        if (httpResponse.status.isSuccess()) {
+            return httpResponse.body<TokenRefreshResponse>()
+        }
+        // Um 429 do endpoint de token também arma o backoff (issue #269, lição
+        // do ai-usagebar): sem isso o poll seguinte renovaria de novo.
+        throwIfRateLimited(httpResponse, "Token refresh")
+        // Refresh token recusado (ex.: `400 invalid_grant`) com o access token ainda válido: segue
+        // com ele, e o GET de uso decide. Token já vencido mantém a falha. Nada é regravado aqui.
+        if (keepsSessionAfterRejectedRefresh(httpResponse.status.value, creds.claudeAiOauth.expiresAt)) {
+            return null
+        }
+        val body = httpResponse.bodyAsText()
+        throw IllegalStateException(
+            "Token refresh falhou (HTTP ${httpResponse.status.value}): $body"
+        )
+    }
+
+    /**
+     * 4xx de rejeição com o access token ainda não vencido. 429 e 408 são falhas temporárias
+     * (o 429 já lançou em `throwIfRateLimited`); 5xx também nunca cai aqui.
      */
     private fun keepsSessionAfterRejectedRefresh(statusCode: Int, accessTokenExpiresAt: Long): Boolean {
-        val isClientError = statusCode in 400..499 && statusCode != HttpStatusCode.TooManyRequests.value
+        val isTemporary = statusCode == HttpStatusCode.TooManyRequests.value ||
+            statusCode == HttpStatusCode.RequestTimeout.value
+        val isClientError = statusCode in 400..499 && !isTemporary
         return isClientError && accessTokenExpiresAt > System.currentTimeMillis()
     }
 

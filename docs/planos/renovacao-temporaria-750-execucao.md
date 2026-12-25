@@ -37,3 +37,9 @@ Renovação com 408 ou 5xx mostra indisponibilidade temporária; só recusa defi
 |---|---|---|
 | A01 | plano escrito com os fatos acima; sem harness (documento) | — |
 | A02 | vermelho: `gradlew.bat desktopTest` do recorte → `DashboardScreenWarningsTest.kt:205` `HTTP 408 expected:<… [temporariamente indisponível]> but was:<… [precisa de autenticação]>`; `UiStateTest` `HTTP 500`; `DashboardViewModelReadingDiscardTest` (a queda apagava a última leitura). A classificação mudou no predicado, e não só no banner: `isConfigurationIssue` fazia `statsRetainedAfterFailure` descartar as cotas já lidas. Verde: recorte de tela, dados e arquitetura → 979 testes, 0 falhas | verde |
+| A03 | vermelho: 408 com access token válido → `Expected … IllegalStateException to be thrown, but was completed successfully`; 429 com corpo ilegível → `Expected … RateLimitedException … but was ClosedByteChannelException: corpo interrompido`. O segundo falhava dentro do `httpClient.post`: o `SaveBody` do Ktor lê o corpo antes de devolver a resposta, então a renovação passou a usar `preparePost().execute { }`. Verde: o mesmo recorte de 979 testes, 0 falhas | verde |
+
+## Problemas em aberto e riscos
+
+- As requisições de `RemoteApiDataSource` seguem com `get()`: um 429 de corpo ilegível nelas ainda perde o `Retry-After`,
+  pelo mesmo `SaveBody`. Fora desta issue, que trata da renovação.
