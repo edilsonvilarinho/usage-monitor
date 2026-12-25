@@ -36,3 +36,4 @@ Renovação com 408 ou 5xx mostra indisponibilidade temporária; só recusa defi
 | Id | Execução | Resultado |
 |---|---|---|
 | A01 | plano escrito com os fatos acima; sem harness (documento) | — |
+| A02 | vermelho: `gradlew.bat desktopTest` do recorte → `DashboardScreenWarningsTest.kt:205` `HTTP 408 expected:<… [temporariamente indisponível]> but was:<… [precisa de autenticação]>`; `UiStateTest` `HTTP 500`; `DashboardViewModelReadingDiscardTest` (a queda apagava a última leitura). A classificação mudou no predicado, e não só no banner: `isConfigurationIssue` fazia `statsRetainedAfterFailure` descartar as cotas já lidas. Verde: recorte de tela, dados e arquitetura → 979 testes, 0 falhas | verde |
