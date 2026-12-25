@@ -260,9 +260,11 @@ internal fun nullInputDevice(
  * de atualização existe; sem caminho conhecido, não faz nada.
  */
 internal fun relaunchInstalledExecutable(
-    osName: String = System.getProperty("os.name").orEmpty()
+    osName: String = System.getProperty("os.name").orEmpty(),
+    currentCommand: () -> String? = { ProcessHandle.current().info().command().orElse(null) },
+    launcher: (List<String>, File?) -> Unit = ::launchDetachedProcess
 ) {
     if (!osName.lowercase().contains("win")) return
-    val command = ProcessHandle.current().info().command().orElse(null) ?: return
-    launchDetachedProcess(listOf(command), null)
+    val command = currentCommand() ?: return
+    launcher(listOf(command), null)
 }
