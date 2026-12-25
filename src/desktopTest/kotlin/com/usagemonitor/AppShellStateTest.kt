@@ -3,6 +3,7 @@ package com.usagemonitor
 import com.russhwolf.settings.PreferencesSettings
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.UsageTargetKey
+import com.usagemonitor.presentation.ui.HudFullScreenMode
 import java.util.UUID
 import java.util.prefs.Preferences
 import kotlin.test.Test
@@ -43,6 +44,19 @@ class AppShellStateTest {
             val restarted = AppShellState(settings, initialTargets = listOf(anthropic, minimax, codex))
 
             assertEquals(listOf(minimax, codex, anthropic), restarted.cardOrder)
+        }
+    }
+
+    @Test
+    fun `hud full screen mode starts in keep and the saved change is read back by a restarted shell`() {
+        withTestSettings { settings ->
+            val shell = AppShellState(settings, initialTargets = listOf(anthropic))
+            assertEquals(HudFullScreenMode.KEEP, shell.hudFullScreenMode)
+
+            shell.changeHudFullScreenMode(HudFullScreenMode.RETRACT)
+
+            assertEquals(HudFullScreenMode.RETRACT, readHudFullScreenMode(settings))
+            assertEquals(HudFullScreenMode.RETRACT, AppShellState(settings, initialTargets = listOf(anthropic)).hudFullScreenMode)
         }
     }
 

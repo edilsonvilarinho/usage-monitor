@@ -247,6 +247,7 @@ private val EN_APPEARANCE = HelpEntry(
             "shows the bar with the chosen theme, size and opacity.",
         "\"Interface size\" ranges from 80% to 150%; the window is resized along with it. " +
             "\"Window opacity\" is on the same tab.",
+        "\"In full screen\" appears on Windows: the HUD stays (\"Keep\"), folds into a strip (\"Fold\") or hides when an app takes the whole screen.",
         "\"System Startup\" lives under Settings → \"System\"."
     ),
     mediaId = "appearance"

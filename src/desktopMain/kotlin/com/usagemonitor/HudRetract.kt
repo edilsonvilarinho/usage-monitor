@@ -39,6 +39,13 @@ internal class HudAutoRetractState(private val settings: PreferencesSettings) {
     var enabled by mutableStateOf(readHudAutoRetract(settings))
         private set
 
+    /** Recolhimento forçado pela tela cheia: vale na tela e nunca é gravado. */
+    var forced by mutableStateOf(false)
+
+    /** Recolhe de fato: o modo do usuário ou o forçado pela tela cheia. */
+    val active: Boolean
+        get() = enabled || forced
+
     fun toggle() {
         enabled = !enabled
         persistHudAutoRetract(settings, enabled)

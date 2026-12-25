@@ -741,6 +741,24 @@ Estado no commit `23b00fc4`; decisões e histórico no plano `docs/planos/hud-fl
 - **Minimizar pelo balão (A05, #631).** Minimizar ou restaurar a conta que o balão mostra (balão de conta ou detalhe do buraco) fecha o balão inteiro (`hudFloatingBalloonAfterMinimize`). Outra conta, o balão do app e a lista sem conta escolhida não mudam.
 - **Lista do buraco (A07, #631).** Clique numa linha da lista abre o detalhe da conta e recoleta a conta dela (`onHoleSelect` em `HudFloatingHud` chama `onRefreshAccount`); a volta "← N no buraco" (`onHoleBack`) não recoleta.
 
+## Em tela cheia (#752)
+
+Configurações › Aparência › "Em tela cheia", com três escolhas (`HudFullScreenMode`): **Manter** (padrão, a HUD de
+sempre), **Recolher** e **Esconder**. Plano em [`hud-tela-cheia-752-execucao.md`](planos/hud-tela-cheia-752-execucao.md).
+
+- **Só no Windows** (`hudFullScreenSupported`): foi onde a leitura foi escrita. Nas demais plataformas o controle não existe.
+- **O que é tela cheia** (`coversFullScreen`): janela visível de outro processo que cobre o monitor da HUD, com folga de 4 px
+  por lado. Área de trabalho, barra de tarefas e janela maximizada com barra de título não contam.
+- **Por monitor.** A janela em tela cheia continua valendo quando o foco vai para outro monitor, para a própria HUD ou para
+  o shell; uma janela comum no monitor da HUD a solta (`hudFullScreenCovering`).
+- **Leitura a cada 400 ms**, fora da EDT, e nenhuma em "Manter". Falha nativa lê "sem tela cheia": a HUD nunca some por erro.
+- **Recolher** usa o modo da #400 enquanto durar a tela cheia (`HudAutoRetractState.forced`), sem gravar `hudAutoRetract`.
+  Abertura, desenho e área de clique leem `active`: um deles lendo `enabled` deixaria a faixa com o recorte do notch aberto.
+  No modo flutuante, não muda nada.
+- **Esconder** oculta a janela pelo DWM (`WindowsDwmCloak`), sem destruí-la nem movê-la. Os alertas são adiados pelo caminho
+  do silêncio, inclusive os do Telegram, e **só** enquanto a HUD está de fato oculta: se o DWM recusar, a HUD fica e o alerta sai.
+  Liberação recusada é tentada de novo a cada leitura.
+
 ## Aquecimento da GPU (#627, revertido na #629)
 
 As 3 primeiras expansões depois do arranque engasgam no Windows (Direct3D): pausas de 227 + 354 ms na 1ª, lisas da 4ª em
@@ -809,6 +827,7 @@ janela aparece fora da última posição pedida pelo app, com teto de
 O resto da lista continua sendo "abra e olhe": é por isso que ela existe.
 | Escalas diferentes por monitor | só em máquina real | | |
 | Faixa recolhida de 10dp recebe o ponteiro (modo recolher, #400), com opacidade 55% e 100% | | | |
+| "Em tela cheia" com navegador, player e jogo: recolher, esconder e voltar (#752) | | só Windows | só Windows |
 | Área vazia da janela sem recorte abre a barra recolhida sem querer (#400) | não se aplica (recorte) | | |
 | Maximizar zera o recorte dos cantos (`DesktopWindowFrame`, `shape = null`) | em uso desde maio | risco da #340, sem relato | |
 

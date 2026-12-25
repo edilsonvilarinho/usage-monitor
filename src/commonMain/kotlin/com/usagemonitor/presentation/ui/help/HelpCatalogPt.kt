@@ -254,6 +254,7 @@ private val PT_APPEARANCE = HelpEntry(
             "barra com o tema, o tamanho e a opacidade escolhidos.",
         "\"Tamanho da interface\" vai de 80% a 150%; a janela é reajustada junto. " +
             "\"Opacidade da janela\" fica na mesma aba.",
+        "\"Em tela cheia\" aparece no Windows: a HUD fica (\"Manter\"), recolhe em faixa (\"Recolher\") ou some (\"Esconder\") quando um app ocupa a tela inteira.",
         "\"Inicialização com Sistema\" fica em Configurações → \"Sistema\"."
     ),
     mediaId = "appearance"

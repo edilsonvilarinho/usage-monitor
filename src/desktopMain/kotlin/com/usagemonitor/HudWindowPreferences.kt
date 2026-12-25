@@ -2,6 +2,7 @@ package com.usagemonitor
 
 import com.russhwolf.settings.PreferencesSettings
 import com.usagemonitor.domain.entity.UsageTargetKey
+import com.usagemonitor.presentation.ui.HudFullScreenMode
 import com.usagemonitor.presentation.ui.decodeHudMinimizedAccounts
 import com.usagemonitor.presentation.ui.encodeHudMinimizedAccounts
 import androidx.compose.ui.unit.DpSize
@@ -224,3 +225,15 @@ internal fun persistHudFloatCenter(settings: PreferencesSettings, xPx: Float, yP
 
 private const val LEGACY_PILL_HALF_WIDTH_DP = 100
 private const val LEGACY_PILL_HALF_HEIGHT_DP = 14
+
+private const val HUD_FULL_SCREEN_MODE_KEY = "hudFullScreenMode"
+
+/** Modo de tela cheia da HUD. Nasce em KEEP; valor gravado desconhecido também lê KEEP. */
+internal fun readHudFullScreenMode(settings: PreferencesSettings): HudFullScreenMode {
+    val stored = settings.getStringOrNull(HUD_FULL_SCREEN_MODE_KEY)
+    return HudFullScreenMode.entries.firstOrNull { entry -> entry.name == stored } ?: HudFullScreenMode.KEEP
+}
+
+internal fun persistHudFullScreenMode(settings: PreferencesSettings, mode: HudFullScreenMode) {
+    settings.putString(HUD_FULL_SCREEN_MODE_KEY, mode.name)
+}

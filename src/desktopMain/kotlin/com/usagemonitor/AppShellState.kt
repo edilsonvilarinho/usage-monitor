@@ -8,6 +8,7 @@ import com.russhwolf.settings.PreferencesSettings
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
 import com.usagemonitor.domain.entity.UsageTargetKey
+import com.usagemonitor.presentation.ui.HudFullScreenMode
 import com.usagemonitor.presentation.ui.normalizeCardOrder
 import com.usagemonitor.presentation.ui.theme.AppMotionPolicy
 import com.usagemonitor.presentation.ui.theme.AppThemePreset
@@ -78,6 +79,9 @@ internal class AppShellState(
     var windowOpacityPercent by mutableStateOf(readPersistedWindowOpacityPercent(settings))
         private set
 
+    var hudFullScreenMode by mutableStateOf(readHudFullScreenMode(settings))
+        private set
+
     /** Sobe a cada gravação da opacidade, pela mesma razão de [uiScaleSaveGeneration]. */
     var opacitySaveGeneration by mutableStateOf(0)
 
@@ -143,6 +147,11 @@ internal class AppShellState(
 
     fun changeWindowOpacity(percent: Int) {
         windowOpacityPercent = clampWindowOpacityPercent(percent)
+    }
+
+    fun changeHudFullScreenMode(mode: HudFullScreenMode) {
+        hudFullScreenMode = mode
+        persistHudFullScreenMode(settings, mode)
     }
 
     fun changeMonthlyBudget(micros: Long) {

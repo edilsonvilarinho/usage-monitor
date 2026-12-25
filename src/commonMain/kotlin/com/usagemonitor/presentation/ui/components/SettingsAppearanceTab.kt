@@ -8,7 +8,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import com.usagemonitor.domain.entity.AppLanguage
+import com.usagemonitor.presentation.ui.HudFullScreenMode
+import com.usagemonitor.presentation.ui.localized
 import com.usagemonitor.presentation.ui.theme.AppSpacing
 import com.usagemonitor.presentation.ui.theme.AppThemePreset
 
@@ -35,6 +38,11 @@ internal fun AppearanceSettingsTab(
     /** Falso fora do Windows: a preferência não vale ali, então o interruptor some. */
     showHardwareAcceleration: Boolean = false,
     onHardwareAccelerationChange: (Boolean) -> Unit = {},
+    /** Em tela cheia (HUD no Windows): manter é o comportamento sem preferência gravada. */
+    hudFullScreenMode: HudFullScreenMode = HudFullScreenMode.KEEP,
+    /** Falso fora do Windows: o controle nem existe na aba. */
+    hudFullScreenSupported: Boolean = false,
+    onHudFullScreenModeChange: (HudFullScreenMode) -> Unit = {},
     /**
      * A prévia da barra HUD (#399, direção X10). Slot porque o notch mora em
      * `desktopMain`; `null` (testes, geradores de captura) não desenha o painel.
@@ -106,6 +114,13 @@ internal fun AppearanceSettingsTab(
             language = currentLanguage,
             onPercentChange = onUiScaleChange
         )
+        if (hudFullScreenSupported) {
+            HudFullScreenControl(
+                mode = hudFullScreenMode,
+                language = currentLanguage,
+                onModeChange = onHudFullScreenModeChange
+            )
+        }
         ReducedMotionToggle(
             enabled = reducedMotion,
             language = currentLanguage,
@@ -118,6 +133,60 @@ internal fun AppearanceSettingsTab(
                 language = currentLanguage,
                 onToggle = onHardwareAccelerationChange,
                 showDivider = false
+            )
+        }
+    }
+}
+
+const val HUD_FULL_SCREEN_SEGMENTED_TEST_TAG = "hudFullScreenSegmented"
+
+/** Controle Em tela cheia: três modos e, abaixo, o que cada um faz em palavras. */
+@Composable
+private fun HudFullScreenControl(
+    mode: HudFullScreenMode,
+    language: AppLanguage,
+    onModeChange: (HudFullScreenMode) -> Unit
+) {
+    val modes = listOf(HudFullScreenMode.KEEP, HudFullScreenMode.RETRACT, HudFullScreenMode.HIDE)
+    val labels = listOf(
+        localized(language, "Manter", "Keep"),
+        localized(language, "Recolher", "Fold"),
+        localized(language, "Esconder", "Hide")
+    )
+    val states = listOf(
+        localized(language, "Manter: a HUD fica por cima da tela cheia.", "Keep: the HUD stays on top of the full-screen app."),
+        localized(language, "Recolher: a HUD vira faixa na borda; o ponteiro abre.", "Fold: the HUD becomes a strip on the edge; the pointer opens it."),
+        localized(language, "Esconder: sem faixa e sem alça; os avisos esperam a saída.", "Hide: no strip and no handle; alerts wait until you leave full screen.")
+    )
+    val selected = modes.indexOf(mode)
+    // Linha de dado do painel: o mesmo recuo e a mesma divisória de Tamanho da interface.
+    AppDataRow {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = localized(language, "Em tela cheia", "In full screen"),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = localized(
+                    language,
+                    "Vale quando um app ocupa a tela inteira. A HUD de outro monitor não muda.",
+                    "Applies when an app takes the whole screen. The HUD on another monitor does not change."
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            AppSegmentedControl(
+                options = labels.map { AppSegment(label = it) },
+                selectedIndex = selected,
+                onSelect = { onModeChange(modes[it]) },
+                modifier = Modifier.padding(top = AppSpacing.sm).testTag(HUD_FULL_SCREEN_SEGMENTED_TEST_TAG)
+            )
+            Text(
+                text = states[selected],
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = AppSpacing.sm)
             )
         }
     }

@@ -40,6 +40,7 @@ import com.usagemonitor.domain.entity.DeepSeekBalanceCurrency
 import com.usagemonitor.domain.entity.MAX_WINDOW_OPACITY_PERCENT
 import com.usagemonitor.domain.entity.ProxySettings
 import com.usagemonitor.domain.entity.UsageAlertSettings
+import com.usagemonitor.presentation.ui.HudFullScreenMode
 import com.usagemonitor.presentation.ui.theme.AccountAccent
 import com.usagemonitor.presentation.ui.theme.AccountEmoji
 import com.usagemonitor.presentation.ui.theme.AppSpacing
@@ -172,6 +173,11 @@ fun SettingsDialogContent(
     receiveBetaUpdates: Boolean = false,
     onReceiveBetaUpdatesChange: (Boolean) -> Unit = {},
     onWindowOpacityChange: (Int) -> Unit = {},
+    /** Em tela cheia (HUD no Windows): manter é o comportamento sem preferência gravada. */
+    hudFullScreenMode: HudFullScreenMode = HudFullScreenMode.KEEP,
+    /** Falso fora do Windows: o controle nem existe na aba. */
+    hudFullScreenSupported: Boolean = false,
+    onHudFullScreenModeChange: (HudFullScreenMode) -> Unit = {},
     alertSettings: UsageAlertSettings = UsageAlertSettings.DEFAULT,
     onAlertSettingsChange: (UsageAlertSettings) -> Unit = {},
     monthlyBudgetText: String = "",
@@ -299,6 +305,9 @@ fun SettingsDialogContent(
                                 hardwareAcceleration = hardwareAcceleration,
                                 showHardwareAcceleration = showHardwareAcceleration,
                                 onHardwareAccelerationChange = onHardwareAccelerationChange,
+                                hudFullScreenMode = hudFullScreenMode,
+                                hudFullScreenSupported = hudFullScreenSupported,
+                                onHudFullScreenModeChange = onHudFullScreenModeChange,
                                 preview = appearancePreview
                             )
 

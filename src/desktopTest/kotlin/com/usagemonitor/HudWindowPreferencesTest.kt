@@ -3,6 +3,7 @@ package com.usagemonitor
 import com.russhwolf.settings.PreferencesSettings
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.UsageTargetKey
+import com.usagemonitor.presentation.ui.HudFullScreenMode
 import java.util.UUID
 import java.util.prefs.Preferences
 import androidx.compose.ui.unit.DpSize
@@ -246,6 +247,34 @@ class HudWindowPreferencesTest {
                 preferencesNode.removeNode()
                 preferencesNode.flush()
             }
+        }
+    }
+
+    /** Nasce em `KEEP`: quem atualiza o app não vê a HUD mudar sozinha. */
+    @Test
+    fun `full screen mode is keep until chosen`() {
+        withTestSettings { settings ->
+            assertEquals(HudFullScreenMode.KEEP, readHudFullScreenMode(settings))
+        }
+    }
+
+    @Test
+    fun `full screen mode round trips every chosen value`() {
+        withTestSettings { settings ->
+            HudFullScreenMode.entries.forEach { mode ->
+                persistHudFullScreenMode(settings, mode)
+                assertEquals(mode, readHudFullScreenMode(settings))
+            }
+        }
+    }
+
+    /** Valor gravado desconhecido (versão futura, arquivo corrompido) lê `KEEP`, nunca esconde a HUD. */
+    @Test
+    fun `unknown stored full screen mode reads as keep`() {
+        withTestSettings { settings ->
+            settings.putString("hudFullScreenMode", "MINIMIZE")
+
+            assertEquals(HudFullScreenMode.KEEP, readHudFullScreenMode(settings))
         }
     }
 }

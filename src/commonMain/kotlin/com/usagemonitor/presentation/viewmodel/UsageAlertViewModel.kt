@@ -47,6 +47,8 @@ class UsageAlertViewModel(
     stalledSessions: StateFlow<List<StalledCliSession>> = MutableStateFlow(emptyList()),
     /** Anomalias de gasto, derivadas do histórico pelo próprio [DashboardViewModel]. */
     spikes: StateFlow<List<UsageSpike>> = MutableStateFlow(emptyList()),
+    /** Adiamento da HUD em tela cheia: segura o alerta sem consumi-lo. */
+    deferAlerts: StateFlow<Boolean> = MutableStateFlow(false),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val clock: Clock = Clock.System,
     private val timeZone: TimeZone = TimeZone.of(ALERT_TIME_ZONE_ID),
@@ -111,7 +113,8 @@ class UsageAlertViewModel(
         val pulses: Map<UsageTargetKey, SessionPulse>,
         val settings: UsageAlertSettings,
         val stalled: List<StalledCliSession>,
-        val spikes: List<UsageSpike>
+        val spikes: List<UsageSpike>,
+        val deferAll: Boolean = false
     )
 
     private val sources = combine(
@@ -122,6 +125,10 @@ class UsageAlertViewModel(
         spikes
     ) { dashboard, pulses, settings, stalled, spikeList ->
         AlertInputs(dashboard, pulses, settings, stalled, spikeList)
+    }
+
+    private val evaluationInputs = combine(sources, deferAlerts) { inputs, deferAll ->
+        inputs.copy(deferAll = deferAll)
     }
 
     init {
@@ -136,8 +143,15 @@ class UsageAlertViewModel(
             return
         }
         collectJob = viewModelScope.launch {
-            sources.collect { inputs ->
-                evaluate(inputs.dashboard, inputs.pulses, inputs.settings, inputs.stalled, inputs.spikes)
+            evaluationInputs.collect { inputs ->
+                evaluate(
+                    inputs.dashboard,
+                    inputs.pulses,
+                    inputs.settings,
+                    inputs.stalled,
+                    inputs.spikes,
+                    inputs.deferAll
+                )
             }
         }
     }
@@ -154,7 +168,8 @@ class UsageAlertViewModel(
         pulses: Map<UsageTargetKey, SessionPulse>,
         settings: UsageAlertSettings,
         stalledSessions: List<StalledCliSession> = emptyList(),
-        spikes: List<UsageSpike> = emptyList()
+        spikes: List<UsageSpike> = emptyList(),
+        deferAll: Boolean = false
     ) {
         val success = dashboard as? UiState.Success
 
@@ -186,7 +201,8 @@ class UsageAlertViewModel(
             now = now,
             currentLocalHour = now.toLocalDateTime(timeZone).hour,
             stalledSessions = stalledSessions,
-            spikes = spikes
+            spikes = spikes,
+            deferAll = deferAll
         )
 
         state = evaluation.state

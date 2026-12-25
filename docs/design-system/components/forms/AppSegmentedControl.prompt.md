@@ -10,3 +10,5 @@ The window selector. Every screen that slices usage by time uses exactly these f
 switching from "5h" to "30 dias" shows the path between the two instead of one segment going dark
 and another lighting in the same frame. Labels crossfade in 180ms. The dividers stay on top of the
 thumb.
+
+**Uso em Configurações.** Configurações › Aparência › "Em tela cheia" usa este controle com três opções (Manter, Recolher, Esconder), só no Windows; a linha de estado abaixo diz em palavras o que a opção escolhida faz.

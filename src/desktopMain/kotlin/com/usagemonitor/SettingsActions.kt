@@ -11,6 +11,7 @@ import com.usagemonitor.domain.entity.TeamIntegrations
 import com.usagemonitor.domain.repository.BreadcrumbRecorder
 import java.io.File
 import java.util.UUID
+import com.usagemonitor.presentation.ui.HudFullScreenMode
 import com.usagemonitor.presentation.ui.MODAL_CLOSE_SETTLE_MILLIS
 import com.usagemonitor.presentation.ui.components.ProxyConnectionFormState
 import com.usagemonitor.presentation.ui.components.SettingsField
@@ -93,6 +94,10 @@ internal class SettingsActions(
     /** Idem: arrastar o controle dispararia um aviso por pixel. */
     fun changeWindowOpacity(percent: Int) {
         shell.changeWindowOpacity(percent)
+    }
+
+    fun changeHudFullScreenMode(mode: HudFullScreenMode) {
+        shell.changeHudFullScreenMode(mode)
     }
 
     fun changeReducedMotion(enabled: Boolean) {
