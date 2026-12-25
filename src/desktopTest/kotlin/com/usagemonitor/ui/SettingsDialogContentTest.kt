@@ -51,6 +51,10 @@ import com.usagemonitor.presentation.ui.components.settingsTabTestTag
 import com.usagemonitor.presentation.ui.theme.AppThemePreset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import androidx.compose.ui.test.ComposeUiTest
+import com.usagemonitor.presentation.ui.HudFullScreenMode
+import com.usagemonitor.presentation.ui.components.HUD_FULL_SCREEN_SEGMENTED_TEST_TAG
+import kotlin.test.assertTrue
 
 /**
  * Testes de componente de `SettingsDialogContent`, fora de `ComponentTest` porque o Gradle
@@ -899,5 +903,104 @@ class SettingsDialogContentTest {
         onNodeWithText("CNY").performClick()
 
         assertEquals(DeepSeekBalanceCurrency.CNY, chosen)
+    }
+
+    /** Em tela cheia (HUD no Windows): com o controle suportado, a ordem é Manter, Recolher e Esconder. */
+    @Test
+    fun `appearance shows the full screen control with its three options in order`() = runDesktopComposeUiTest {
+        setFullScreenContent(language = AppLanguage.PT, supported = true)
+
+        onNodeWithText("Em tela cheia").assertExists()
+        onNodeWithText("Vale quando um app ocupa a tela inteira. A HUD de outro monitor não muda.").assertExists()
+        onNodeWithTag(HUD_FULL_SCREEN_SEGMENTED_TEST_TAG).assertExists()
+        val keepLeft = onNodeWithText("Manter").fetchSemanticsNode().boundsInRoot.left
+        val stripLeft = onNodeWithText("Recolher").fetchSemanticsNode().boundsInRoot.left
+        val hideLeft = onNodeWithText("Esconder").fetchSemanticsNode().boundsInRoot.left
+        assertTrue(keepLeft < stripLeft && stripLeft < hideLeft, "Ordem: Manter=$keepLeft Recolher=$stripLeft Esconder=$hideLeft")
+    }
+
+    /** Cada toque manda o modo da opção tocada. */
+    @Test
+    fun `full screen control emits the mode of each segment tapped`() = runDesktopComposeUiTest {
+        val picked = mutableListOf<HudFullScreenMode>()
+        setFullScreenContent(language = AppLanguage.PT, supported = true, onChange = { picked += it })
+
+        onNodeWithText("Recolher").performClick()
+        onNodeWithText("Esconder").performClick()
+
+        assertEquals(listOf(HudFullScreenMode.RETRACT, HudFullScreenMode.HIDE), picked)
+    }
+
+    /** A linha de estado diz em palavras o que o modo escolhido faz, em português. */
+    @Test
+    fun `full screen state line says in words what each mode does in PT`() = runDesktopComposeUiTest {
+        setFullScreenContent(language = AppLanguage.PT, supported = true)
+
+        onNodeWithText("Manter: a HUD fica por cima da tela cheia.").assertExists()
+        onNodeWithText("Recolher").performClick()
+        onNodeWithText("Recolher: a HUD vira faixa na borda; o ponteiro abre.").assertExists()
+        onNodeWithText("Esconder").performClick()
+        onNodeWithText("Esconder: sem faixa e sem alça; os avisos esperam a saída.").assertExists()
+    }
+
+    /** Mesmo controle em inglês: rótulo, apoio, opções e linha de estado. */
+    @Test
+    fun `full screen control reads in English with its state line`() = runDesktopComposeUiTest {
+        setFullScreenContent(language = AppLanguage.EN, supported = true)
+
+        onNodeWithText("In full screen").assertExists()
+        onNodeWithText("Applies when an app takes the whole screen. The HUD on another monitor does not change.").assertExists()
+        onNodeWithText("Keep: the HUD stays on top of the full-screen app.").assertExists()
+        onNodeWithText("Fold").performClick()
+        onNodeWithText("Fold: the HUD becomes a strip on the edge; the pointer opens it.").assertExists()
+        onNodeWithText("Hide").performClick()
+        onNodeWithText("Hide: no strip and no handle; alerts wait until you leave full screen.").assertExists()
+    }
+
+    /** Fora do Windows o controle não existe: nem o segmentado nem o rótulo. */
+    @Test
+    fun `full screen control is absent when the platform does not support it`() = runDesktopComposeUiTest {
+        setFullScreenContent(language = AppLanguage.PT, supported = false)
+
+        onAllNodesWithTag(HUD_FULL_SCREEN_SEGMENTED_TEST_TAG).assertCountEquals(0)
+        onAllNodesWithText("Em tela cheia").assertCountEquals(0)
+    }
+
+    /** O rótulo Em tela cheia começa na mesma coluna que Tamanho da interface: é a mesma linha de dado do painel. */
+    @Test
+    fun `full screen label starts in the same column as the interface size label`() = runDesktopComposeUiTest {
+        setFullScreenContent(language = AppLanguage.PT, supported = true)
+
+        val sizeLeft = onNodeWithText("Tamanho da interface").fetchSemanticsNode().boundsInRoot.left
+        val fullScreenLeft = onNodeWithText("Em tela cheia").fetchSemanticsNode().boundsInRoot.left
+        assertEquals(sizeLeft, fullScreenLeft)
+    }
+
+    private fun ComposeUiTest.setFullScreenContent(
+        language: AppLanguage,
+        supported: Boolean,
+        onChange: (HudFullScreenMode) -> Unit = {}
+    ) {
+        setContent {
+            var mode by remember { mutableStateOf(HudFullScreenMode.KEEP) }
+            ScreenTestTheme(isDark = true) {
+                SettingsDialogContent(
+                    currentTheme = AppThemePreset.OBSIDIANA_DARK,
+                    currentLanguage = language,
+                    enabledApis = setOf(ApiSource.ANTHROPIC),
+                    autoStartEnabled = false,
+                    hudFullScreenMode = mode,
+                    hudFullScreenSupported = supported,
+                    onHudFullScreenModeChange = { picked ->
+                        mode = picked
+                        onChange(picked)
+                    },
+                    onThemeChange = {},
+                    onLanguageChange = {},
+                    onAutoStartChange = {},
+                    onApiToggle = { _, _ -> }
+                )
+            }
+        }
     }
 }

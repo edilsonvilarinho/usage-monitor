@@ -136,6 +136,7 @@ fun main(args: Array<String>) {
     generator.history()
     generator.analysis()
     generator.settings()
+    generator.settingsAppearanceWindow()
     generator.settingsApis()
     generator.themePresets()
     generator.settingsTeam()
@@ -390,6 +391,24 @@ private class ScreenshotGenerator(private val outputDir: File) {
         SettingsDialogContent(
             currentTheme = AppThemePreset.OBSIDIANA_DARK,
             currentLanguage = AppLanguage.PT,
+            hudFullScreenSupported = true,
+            enabledApis = ScreenshotFixtures.enabledApis,
+            autoStartEnabled = true,
+            windowOpacityPercent = 92,
+            onThemeChange = {},
+            onLanguageChange = {},
+            onAutoStartChange = {},
+            onApiToggle = { _, _ -> },
+            anthropicProfiles = ScreenshotFixtures.anthropicProfiles
+        )
+    }
+
+    // Painel Janela inteiro da aba Aparência, com o controle Em tela cheia.
+    fun settingsAppearanceWindow() = capture("settings-appearance-window", widthDp = 820, heightDp = 1300) {
+        SettingsDialogContent(
+            currentTheme = AppThemePreset.OBSIDIANA_DARK,
+            currentLanguage = AppLanguage.PT,
+            hudFullScreenSupported = true,
             enabledApis = ScreenshotFixtures.enabledApis,
             autoStartEnabled = true,
             windowOpacityPercent = 92,
