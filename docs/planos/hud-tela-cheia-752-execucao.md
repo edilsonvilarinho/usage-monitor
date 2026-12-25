@@ -27,7 +27,8 @@ O usuário escolhe o que a HUD faz enquanto um app ocupa a tela inteira no monit
   Maximizada com barra de título (`IsZoomed` e `WS_CAPTION`) não conta, nem com a barra de tarefas em ocultação automática.
 - **Por monitor**: compara com o monitor da janela da HUD (`MonitorFromWindow`), em pixels físicos. Se o primeiro plano vai
   para outro monitor ou para o próprio app, a janela em tela cheia já conhecida continua valendo enquanto existir, estiver
-  visível e cobrir o monitor da HUD.
+  visível e cobrir o monitor da HUD. O mesmo vale
+  com o foco no shell, no processo da própria tela cheia ou em janela nenhuma. Janela comum no monitor da HUD a solta.
 - Consulta a cada 400 ms, fora da EDT, e **só** com modo diferente de `KEEP`. Falha nativa lê "sem tela cheia".
 - `RETRACT` liga o recolher existente enquanto durar a tela cheia, sem gravar `hudAutoRetract`. No modo flutuante a HUD
   já repousa recolhida, e `RETRACT` não muda nada.
@@ -61,6 +62,7 @@ the pointer opens it."; "Hide: no strip and no handle; alerts wait until you lea
 | Id | Execução | Resultado |
 |---|---|---|
 | A01 | três direções prototipadas e conferidas no Edge headless; usuário escolheu a A; plano escrito; sem harness (documento) | — |
+| A02 | vermelho com stubs: 10 de 47 → `HudFullScreenTest.kt:16`, `:24`, `:30`, `:37`, `:74`, `:80`, `:88`, `HudWindowPreferencesTest.kt:266`, `WindowsFullScreenReaderTest.kt:28` e `:60` (`AssertionError`). Segundo vermelho, na revisão (a janela retida não era solta com outro app no mesmo monitor): 4 de 109 → `HudFullScreenTest.kt:130` e `:138`, `WindowsFullScreenReaderTest.kt:107` e `:149`. Verde: `desktopTest` de `*HudFullScreen*`, `*WindowsFullScreenReader*` e `*ArchitectureRulesTest*` → 109 testes, 0 falhas; `HudWindowPreferencesTest` → 25, 0 falhas | verde |
 
 ## Problemas em aberto e riscos
 
