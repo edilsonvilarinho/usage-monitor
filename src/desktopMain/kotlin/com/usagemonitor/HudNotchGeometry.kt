@@ -292,6 +292,10 @@ internal fun hudBalloonHeight(account: HudAccount, maxHeight: Dp = Dp.Infinity):
     if (account.bankedResetCount != null) {
         height += HUD_BALLOON_SECTION_GAP + HUD_BALLOON_QUOTA_TITLE
     }
+    // A linha de créditos extras existe só quando a API informa o saldo; ocupa a mesma altura da de resets.
+    if (account.extraCredits != null) {
+        height += HUD_BALLOON_SECTION_GAP + HUD_BALLOON_QUOTA_TITLE
+    }
     // A fileira de botões do card — o histórico existe em toda conta.
     height += HUD_BALLOON_SECTION_GAP + HUD_BALLOON_ACTIONS
     return height

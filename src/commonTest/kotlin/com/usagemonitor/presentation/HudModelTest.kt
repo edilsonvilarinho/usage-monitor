@@ -3,6 +3,7 @@ package com.usagemonitor.presentation
 import com.usagemonitor.domain.entity.AntigravityQuotaLabels
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.ApiUsageStats
+import com.usagemonitor.domain.entity.ExtraCreditsBalance
 import com.usagemonitor.domain.entity.AppLanguage
 import com.usagemonitor.domain.entity.PeriodType
 import com.usagemonitor.domain.entity.QuotaInfo
@@ -15,6 +16,8 @@ import com.usagemonitor.domain.entity.UsageUnit
 import com.usagemonitor.presentation.ui.MAX_HUD_RINGS
 import com.usagemonitor.presentation.ui.TRAY_TOOLTIP_MAX_CHARS
 import com.usagemonitor.presentation.ui.buildHudAccounts
+import com.usagemonitor.presentation.ui.hudExtraCreditsText
+import com.usagemonitor.presentation.ui.hudExtraCreditsTone
 import com.usagemonitor.presentation.ui.hudFallbackLabel
 import com.usagemonitor.presentation.ui.hudRingDescription
 import com.usagemonitor.presentation.ui.hudRingPositionLabel
@@ -347,6 +350,39 @@ class HudModelTest {
 
         assertEquals(1, withResets.single().bankedResetCount)
         assertEquals(null, withoutResets.single().bankedResetCount)
+    }
+
+    /** O saldo de créditos extras chega à conta da hud; sem o bloco fica nulo. */
+    @Test
+    fun `o saldo de creditos extras chega a conta da hud`() {
+        val withCredits = buildHudAccounts(listOf(entry(CODEX, "Codex 5h", used = 10, risk = null, extraCredits = ExtraCreditsBalance(unlimited = false, amount = 12.5))), listOf(CODEX), AppLanguage.PT, HUD_NOW)
+        val withoutCredits = buildHudAccounts(listOf(entry(CODEX, "Codex 5h", used = 10, risk = null)), listOf(CODEX), AppLanguage.PT, HUD_NOW)
+
+        assertEquals(ExtraCreditsBalance(unlimited = false, amount = 12.5), withCredits.single().extraCredits)
+        assertEquals(null, withoutCredits.single().extraCredits)
+    }
+
+    /** Créditos extras: valor com até duas casas, sem zeros à direita, singular só em um, ilimitado por extenso (#753). */
+    @Test
+    fun `o texto dos creditos extras formata quantidade, singular e ilimitado`() {
+        assertEquals("12,5 créditos", hudExtraCreditsText(ExtraCreditsBalance(unlimited = false, amount = 12.5), AppLanguage.PT))
+        assertEquals("12.5 credits", hudExtraCreditsText(ExtraCreditsBalance(unlimited = false, amount = 12.5), AppLanguage.EN))
+        assertEquals("1 crédito", hudExtraCreditsText(ExtraCreditsBalance(unlimited = false, amount = 1.0), AppLanguage.PT))
+        assertEquals("1 credit", hudExtraCreditsText(ExtraCreditsBalance(unlimited = false, amount = 1.0), AppLanguage.EN))
+        assertEquals("3,46 créditos", hudExtraCreditsText(ExtraCreditsBalance(unlimited = false, amount = 3.456), AppLanguage.PT))
+        assertEquals("3,05 créditos", hudExtraCreditsText(ExtraCreditsBalance(unlimited = false, amount = 3.05), AppLanguage.PT))
+        assertEquals("1 crédito", hudExtraCreditsText(ExtraCreditsBalance(unlimited = false, amount = 0.999), AppLanguage.PT))
+        assertEquals("0 créditos", hudExtraCreditsText(ExtraCreditsBalance(unlimited = false, amount = 0.0), AppLanguage.PT))
+        assertEquals("ilimitado", hudExtraCreditsText(ExtraCreditsBalance(unlimited = true, amount = null), AppLanguage.PT))
+        assertEquals("unlimited", hudExtraCreditsText(ExtraCreditsBalance(unlimited = true, amount = null), AppLanguage.EN))
+    }
+
+    /** Tom do saldo: ilimitado e saldo positivo são OK; zero fica neutro (#753). */
+    @Test
+    fun `o tom dos creditos extras e ok com saldo e neutro com zero`() {
+        assertEquals(AppTone.OK, hudExtraCreditsTone(ExtraCreditsBalance(unlimited = false, amount = 12.5)))
+        assertEquals(AppTone.OK, hudExtraCreditsTone(ExtraCreditsBalance(unlimited = true, amount = null)))
+        assertEquals(AppTone.NEUTRAL, hudExtraCreditsTone(ExtraCreditsBalance(unlimited = false, amount = 0.0)))
     }
 
     /** Sem API habilitada o notch não pode prometer "Carregando" para sempre. */
@@ -682,6 +718,7 @@ class HudModelTest {
         profileLabel: String? = null,
         plan: String? = null,
         bankedResetCount: Int? = null,
+        extraCredits: ExtraCreditsBalance? = null,
         period: PeriodType = PeriodType.INTERVAL
     ): HudQuotaEntry {
         val quota = QuotaInfo(
@@ -699,7 +736,8 @@ class HudModelTest {
             quotas = listOf(quota),
             profileLabel = profileLabel,
             planLabel = plan,
-            bankedResetCount = bankedResetCount
+            bankedResetCount = bankedResetCount,
+            extraCredits = extraCredits
         )
         return HudQuotaEntry(stats, quota, risk?.let { level -> QuotaRiskSummary(level, HUD_NOW + 1.hours) })
     }

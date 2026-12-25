@@ -371,6 +371,23 @@ internal fun HudAccountBalloonContent(
                 )
             }
         }
+        account.extraCredits?.let { balance ->
+            Spacer(Modifier.height(HUD_BALLOON_SECTION_GAP))
+            Row(
+                modifier = Modifier.fillMaxWidth().height(HUD_BALLOON_QUOTA_TITLE),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = localized(language, "Créditos extras", "Extra credits"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                AppStatusIndicator(label = hudExtraCreditsText(balance, language), tone = hudExtraCreditsTone(balance))
+            }
+        }
         // Caixa "Sessões CLI": sinais de sessão e, abaixo, os agentes em execução. Depois das cotas: é da conta, não é cota.
         if (account.sessionSignals.isNotEmpty() || account.runningAgents.isNotEmpty()) {
             Spacer(Modifier.height(HUD_BALLOON_SECTION_GAP))

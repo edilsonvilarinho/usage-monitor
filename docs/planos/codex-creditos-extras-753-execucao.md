@@ -38,8 +38,9 @@ Mostrar o saldo de créditos extras do Codex, que a resposta já consultada traz
 
 ## Problemas em aberto e riscos
 
-- Falta a amostra real com `has_credits: true`, critério da issue: nenhuma conta local tem créditos. O PR fica em
-  rascunho até a amostra existir ou o usuário dispensar o critério.
+- Sem amostra real com `has_credits: true`: o usuário informou em 2026-12-25 que não tem conta Codex com créditos extras.
+  O formato vem dos rollouts locais e do ai-usagebar. Se o real for diferente, a linha não aparece; a fonte não cai.
+  Quem tiver uma conta assim pode conferir `credits` na resposta e corrigir por issue nova.
 
 ## Ponto de situação
 
@@ -47,3 +48,4 @@ Mostrar o saldo de créditos extras do Codex, que a resposta já consultada traz
 |---|---|---|
 | A01 | plano escrito com os fatos acima; sem harness (documento) | — |
 | A02 | vermelho: `gradlew.bat desktopTest --tests "com.usagemonitor.data.CodexMapperTest" --tests "com.usagemonitor.data.DashboardCacheMapperTest"` com o campo em stub → 5 falhas de asserção (`CodexMapperTest.kt:185`, `:192`, `:199`, `:213` e `DashboardCacheMapperTest.kt:49`: esperado `ExtraCreditsBalance(...)`, obtido `null`). Verde: `desktopTest --tests "com.usagemonitor.data.*" --tests "*ArchitectureRulesTest*"` → 831 testes, 0 falhas. `balance` ficou `JsonElement?`, e não `JsonPrimitive?`: um saldo em objeto derrubaria a leitura inteira | verde |
+| A03 | vermelho: `gradlew.bat desktopTest` de `HudModelTest`, `HudNotchGeometryTest` e `HudNotchTest` com o texto e a altura em stub → `HudModelTest.kt:368` e `:383`, `HudNotchGeometryTest.kt:649` `expected:<26.0.dp> but was:<0.0.dp>`, `HudNotchTest.kt:2170`, `:2177` e `:2184` (linha ausente do balão). Verde: as mesmas classes mais as três de arquitetura → 291 testes, 0 falhas. Design system e protótipo receberam a linha; sem harness para eles | verde |

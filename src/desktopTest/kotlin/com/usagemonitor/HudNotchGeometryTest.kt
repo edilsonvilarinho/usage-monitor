@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpRect
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.AppLanguage
+import com.usagemonitor.domain.entity.ExtraCreditsBalance
 import com.usagemonitor.domain.entity.UsageTargetKey
 import com.usagemonitor.presentation.ui.HudAccount
 import com.usagemonitor.presentation.ui.HudPresence
@@ -635,6 +636,15 @@ class HudNotchGeometryTest {
     fun `a linha de resets soma altura so quando a contagem existe`() {
         val without = account("A", "Normal", listOf("5h" to "9%"))
         val with = without.copy(bankedResetCount = 1)
+
+        assertEquals(HUD_BALLOON_SECTION_GAP + HUD_BALLOON_QUOTA_TITLE, hudBalloonHeight(with) - hudBalloonHeight(without))
+    }
+
+    /** A linha de créditos extras (#753) soma a mesma altura da linha de resets, e só quando o saldo existe. */
+    @Test
+    fun `a linha de creditos extras soma altura so quando o saldo existe`() {
+        val without = account("A", "Normal", listOf("5h" to "9%"))
+        val with = without.copy(extraCredits = ExtraCreditsBalance(unlimited = false, amount = 12.5))
 
         assertEquals(HUD_BALLOON_SECTION_GAP + HUD_BALLOON_QUOTA_TITLE, hudBalloonHeight(with) - hudBalloonHeight(without))
     }
