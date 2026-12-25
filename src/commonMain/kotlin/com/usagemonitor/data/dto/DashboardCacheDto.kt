@@ -33,7 +33,15 @@ data class ApiUsageStatsCacheDto(
     // o `savedAtEpochMillis` do arquivo.
     @SerialName("fetchedAtEpochMillis") val fetchedAtEpochMillis: Long? = null,
     // Nulo no cache gravado antes dos resets guardados (issue #571); 0 é "nenhum", não ausência.
-    @SerialName("bankedResetCount") val bankedResetCount: Int? = null
+    @SerialName("bankedResetCount") val bankedResetCount: Int? = null,
+    // Nulo no cache gravado antes do saldo de créditos extras do Codex; nulo é "não informado".
+    @SerialName("extraCredits") val extraCredits: ExtraCreditsCacheDto? = null
+)
+
+@Serializable
+data class ExtraCreditsCacheDto(
+    @SerialName("unlimited") val unlimited: Boolean = false,
+    @SerialName("amount") val amount: Double? = null
 )
 
 @Serializable

@@ -7,6 +7,7 @@ import com.usagemonitor.domain.entity.AnthropicQuotaLabels
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.ApiUsageNotice
 import com.usagemonitor.domain.entity.ApiUsageStats
+import com.usagemonitor.domain.entity.ExtraCreditsBalance
 import com.usagemonitor.domain.entity.PeriodType
 import com.usagemonitor.domain.entity.QuotaBlockReason
 import com.usagemonitor.domain.entity.QuotaInfo
@@ -14,6 +15,8 @@ import com.usagemonitor.domain.entity.UsageAccountContext
 import com.usagemonitor.domain.entity.UsageAccountKey
 import com.usagemonitor.domain.entity.UsageTargetKey
 import com.usagemonitor.domain.entity.UsageUnit
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.decodeFromString
 import kotlin.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,6 +35,39 @@ class DashboardCacheMapperTest {
         ).toDomain()
 
         assertEquals(listOf(0, 1, null), restored.map { stats -> stats.bankedResetCount })
+    }
+
+    @Test
+    fun `round trip keeps the extra credits balance, unlimited and unknown as null`() {
+        val restored = DashboardCacheDto(
+            savedAtEpochMillis = fixedInstant.toEpochMilliseconds(),
+            entries = listOf(
+                codexStatsWithResets(null).copy(extraCredits = ExtraCreditsBalance(unlimited = false, amount = 12.5)),
+                codexStatsWithResets(null).copy(extraCredits = ExtraCreditsBalance(unlimited = true, amount = null)),
+                codexStatsWithResets(null)
+            ).map { stats -> stats.toCacheDto() }
+        ).toDomain()
+
+        assertEquals(
+            listOf(ExtraCreditsBalance(unlimited = false, amount = 12.5), ExtraCreditsBalance(unlimited = true, amount = null), null),
+            restored.map { stats -> stats.extraCredits }
+        )
+    }
+
+    @Test
+    fun `cache written before the extra credits field reads as unknown`() {
+        val legacyJson = """
+            {"savedAtEpochMillis":${fixedInstant.toEpochMilliseconds()},"entries":[
+              {"targetKey":"CODEX","source":"CODEX","apiName":"Codex",
+               "quotas":[{"label":"Codex 5h","used":8,"total":100,
+                 "periodEndAtEpochMillis":${fixedInstant.toEpochMilliseconds()},
+                 "periodType":"INTERVAL","unit":"PERCENTAGE"}]}
+            ]}
+        """.trimIndent()
+
+        val dto = Json { ignoreUnknownKeys = true; isLenient = true }.decodeFromString<DashboardCacheDto>(legacyJson)
+
+        assertEquals(null, dto.toDomain().single().extraCredits)
     }
 
     private fun codexStatsWithResets(bankedResetCount: Int?): ApiUsageStats {

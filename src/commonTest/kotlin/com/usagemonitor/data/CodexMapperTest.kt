@@ -9,6 +9,7 @@ import com.usagemonitor.data.mapper.CodexMapper
 import com.usagemonitor.data.parser.CodexRolloutRateLimit
 import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.ApiUsageNotice
+import com.usagemonitor.domain.entity.ExtraCreditsBalance
 import com.usagemonitor.domain.entity.PeriodType
 import com.usagemonitor.domain.entity.UsageUnit
 import kotlinx.serialization.json.Json
@@ -138,6 +139,12 @@ class CodexMapperTest {
         return """{"plan_type":"plus","rate_limit":{"allowed":true,"limit_reached":false},"promo":null$resetCredits}"""
     }
 
+    /** Bloco `credits` fora de `rate_limit`; `null` aqui fica como JSON `null`, e `null` do Kotlin omite a chave. */
+    private fun payloadWithExtraCredits(block: String?): String {
+        val credits = block?.let { value -> ",\"credits\":$value" }.orEmpty()
+        return """{"plan_type":"plus","rate_limit":{"allowed":true,"limit_reached":false}$credits}"""
+    }
+
     private fun response(
         primary: CodexUsageWindowDto?,
         secondary: CodexUsageWindowDto?
@@ -169,6 +176,67 @@ class CodexMapperTest {
         const val SEVEN_DAYS = 604_800L
         const val THIRTY_DAYS = 30L * 24L * 60L * 60L
         const val THIRTY_ONE_DAYS = 31L * 24L * 60L * 60L
+    }
+
+    @Test
+    fun `reads a text balance of extra credits`() {
+        val result = CodexMapper.toUsageStats(decode(payloadWithExtraCredits("""{"has_credits":true,"unlimited":false,"balance":"12.5"}""")))
+
+        assertEquals(ExtraCreditsBalance(unlimited = false, amount = 12.5), result.extraCredits)
+    }
+
+    @Test
+    fun `reads a numeric balance of extra credits`() {
+        val result = CodexMapper.toUsageStats(decode(payloadWithExtraCredits("""{"has_credits":true,"unlimited":false,"balance":12.5}""")))
+
+        assertEquals(ExtraCreditsBalance(unlimited = false, amount = 12.5), result.extraCredits)
+    }
+
+    @Test
+    fun `reads a balance written in scientific notation`() {
+        val result = CodexMapper.toUsageStats(decode(payloadWithExtraCredits("""{"has_credits":true,"unlimited":false,"balance":"1.25E1"}""")))
+
+        assertEquals(ExtraCreditsBalance(unlimited = false, amount = 12.5), result.extraCredits)
+    }
+
+    @Test
+    fun `account without credits reads as unknown and not as zero`() {
+        val result = CodexMapper.toUsageStats(decode(payloadWithExtraCredits("""{"has_credits":false,"unlimited":false,"balance":"0E-10"}""")))
+
+        assertNull(result.extraCredits)
+    }
+
+    @Test
+    fun `unlimited credits carry no amount`() {
+        val result = CodexMapper.toUsageStats(decode(payloadWithExtraCredits("""{"has_credits":true,"unlimited":true,"balance":"0"}""")))
+
+        assertEquals(ExtraCreditsBalance(unlimited = true, amount = null), result.extraCredits)
+    }
+
+    @Test
+    fun `unreadable negative or non finite balance leaves the credits unknown`() {
+        listOf("\"abc\"", "\"-3\"", "\"NaN\"", "\"Infinity\"", "-3", "\"\"").forEach { balance ->
+            val result = CodexMapper.toUsageStats(decode(payloadWithExtraCredits("""{"has_credits":true,"unlimited":false,"balance":$balance}""")))
+
+            assertNull(result.extraCredits, "Saldo $balance não deve virar créditos")
+        }
+    }
+
+    @Test
+    fun `balance of unexpected type keeps the source and leaves the credits unknown`() {
+        val payload = """{"plan_type":"plus","rate_limit":{"allowed":true,"limit_reached":false,""" +
+            """"primary_window":{"used_percent":8,"limit_window_seconds":18000,"reset_after_seconds":18000,"reset_at":1777398377}},""" +
+            """"credits":{"has_credits":true,"unlimited":false,"balance":{"value":1}}}"""
+        val result = CodexMapper.toUsageStats(decode(payload))
+
+        assertEquals(listOf("Codex 5h"), result.quotas.map { it.label })
+        assertNull(result.extraCredits)
+    }
+
+    @Test
+    fun `missing or null credits block leaves the credits unknown`() {
+        assertNull(CodexMapper.toUsageStats(decode(payloadWithExtraCredits(null))).extraCredits)
+        assertNull(CodexMapper.toUsageStats(decode(payloadWithExtraCredits("null"))).extraCredits)
     }
 
     @Test

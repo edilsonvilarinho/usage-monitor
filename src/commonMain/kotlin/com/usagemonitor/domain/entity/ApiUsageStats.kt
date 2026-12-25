@@ -45,7 +45,13 @@ data class ApiUsageStats(
      * (issue #571). `null` = não informado, nada a mostrar; `0` = informado, nenhum disponível.
      * Campo novo com default: as demais fontes continuam nulas.
      */
-    val bankedResetCount: Int? = null
+    val bankedResetCount: Int? = null,
+
+    /**
+     * Saldo de créditos extras da conta Codex (`credits` do `wham/usage`). `null` = não informado,
+     * sem linha no balão. Campo novo com default: as demais fontes continuam nulas.
+     */
+    val extraCredits: ExtraCreditsBalance? = null
 )
 
 enum class ApiUsageNotice {

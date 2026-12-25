@@ -20,7 +20,7 @@ Mostrar o saldo de créditos extras do Codex, que a resposta já consultada traz
 
 ## Decisões
 
-- Todos os campos do DTO opcionais; `balance` como `JsonPrimitive?` (texto ou número). Bloco ausente ou nulo, saldo
+- Todos os campos do DTO opcionais; `balance` como `JsonElement?` (texto ou número; outro tipo é ilegível). Bloco ausente ou nulo, saldo
   ilegível, negativo ou não finito → `null` (não informado, sem linha). `balance` de tipo inesperado não derruba a fonte.
 - Domain: `ExtraCreditsBalance(unlimited: Boolean, amount: Double?)` em arquivo próprio e
   `ApiUsageStats.extraCredits: ExtraCreditsBalance? = null`. `has_credits: false` → `null`. `unlimited: true` → `amount = null`.
@@ -46,3 +46,4 @@ Mostrar o saldo de créditos extras do Codex, que a resposta já consultada traz
 | Id | Execução | Resultado |
 |---|---|---|
 | A01 | plano escrito com os fatos acima; sem harness (documento) | — |
+| A02 | vermelho: `gradlew.bat desktopTest --tests "com.usagemonitor.data.CodexMapperTest" --tests "com.usagemonitor.data.DashboardCacheMapperTest"` com o campo em stub → 5 falhas de asserção (`CodexMapperTest.kt:185`, `:192`, `:199`, `:213` e `DashboardCacheMapperTest.kt:49`: esperado `ExtraCreditsBalance(...)`, obtido `null`). Verde: `desktopTest --tests "com.usagemonitor.data.*" --tests "*ArchitectureRulesTest*"` → 831 testes, 0 falhas. `balance` ficou `JsonElement?`, e não `JsonPrimitive?`: um saldo em objeto derrubaria a leitura inteira | verde |
