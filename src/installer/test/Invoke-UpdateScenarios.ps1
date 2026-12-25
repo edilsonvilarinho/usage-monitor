@@ -283,6 +283,10 @@ $script:UserPathBefore = $script:UserEnvironment.GetValue('Path', $null, $rawOpt
 $script:UserPathKind = if ($null -ne $script:UserPathBefore) { $script:UserEnvironment.GetValueKind('Path') } else { $null }
 # So marca o restauro depois da leitura: se ela falhasse antes, o finally apagaria o Path.
 $script:UserPathSaved = $true
+# Recibo real da maquina: os cenarios gravam e apagam o arquivo, e a rodada nao
+# pode deixar rastro nele. Ausente antes da rodada significa apagado no finally.
+$script:ReceiptBefore = if (Test-Path $ReceiptPath) { [System.IO.File]::ReadAllBytes($ReceiptPath) } else { $null }
+$script:ReceiptSaved = $true
 
 # ------------------------------------------------------------------ S1
 
@@ -357,6 +361,26 @@ Assert-Equal 'primeira passada' 0 $code
 $code = Invoke-Installer -Setup $setupV2 -Arguments @('/S', '/UPDATE') -TargetDirectory $target
 Assert-Equal 'segunda passada e idempotente' 0 $code
 Assert-Equal 'arquivos continuam na v2' 'v2' (Get-InstalledMarker $target)
+Assert-Equal 'sem staging orfao' $false (Test-Path "$target.new")
+Assert-Equal 'sem backup orfao' $false (Test-Path "$target.old")
+
+# ------------------------------------------------------------------ S16
+
+Write-Host "`n== S16: v3 com Usage Monitor.exe invalido -- a versao anterior volta =="
+$payloadV3 = Join-Path $WorkDirectory 'payload-v3'
+New-Payload -Root $payloadV3 -Marker 'v3'
+# Arquivo de texto no lugar do exe: CreateProcess recusa, e o Exec do .onInstSuccess falha.
+Set-Content -Path (Join-Path $payloadV3 'Usage Monitor.exe') -Value 'nao sou um executavel' -NoNewline
+$setupV3 = Join-Path $outputDir 'Setup-3.0.0.exe'
+Build-Installer -Version '3.0.0' -PayloadDirectory $payloadV3 -OutputFile $setupV3
+if (Test-Path $ReceiptPath) { Remove-Item $ReceiptPath -Force }
+$code = Invoke-Installer -Setup $setupV3 -Arguments @('/S', '/UPDATE', '/PID=4321') -TargetDirectory $target
+Assert-Equal 'exit code de falha do app novo' 3 $code
+Assert-Equal 'versao anterior de volta' 'v2' (Get-InstalledMarker $target)
+Assert-Equal 'registro voltou para 2.0.0' '2.0.0' (Get-RegistryValue $UninstallKey 'DisplayVersion')
+Assert-Equal 'recibo de falha' 'failed' (Get-ReceiptField 'status')
+Assert-Equal 'motivo registrado' 'new-version-launch-refused' (Get-ReceiptField 'reason')
+Assert-Equal 'recibo traz a versao anterior' '2.0.0' (Get-ReceiptField 'previousVersion')
 Assert-Equal 'sem staging orfao' $false (Test-Path "$target.new")
 Assert-Equal 'sem backup orfao' $false (Test-Path "$target.old")
 
@@ -625,6 +649,14 @@ if ($script:Sentinel) {
     }
     Uninstall-ScenarioMsi -MsiFile (Join-Path $outputDir 'ScenarioMsi.msi')
     Remove-ScenarioArtifacts -TargetDirectory $target
+    if ($script:ReceiptSaved) {
+        if ($null -eq $script:ReceiptBefore) {
+            if (Test-Path $ReceiptPath) { Remove-Item $ReceiptPath -Force }
+        } else {
+            New-Item -ItemType Directory -Force -Path (Split-Path $ReceiptPath -Parent) | Out-Null
+            [System.IO.File]::WriteAllBytes($ReceiptPath, $script:ReceiptBefore)
+        }
+    }
 }
 
 Write-Host ""
