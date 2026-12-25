@@ -189,6 +189,40 @@ class DashboardScreenWarningsTest {
         assertEquals("Anthropic — Padrão temporariamente indisponível", warning.title)
     }
 
+    @Test
+    fun `temporary refresh failures do not ask for authentication`() {
+        listOf(408, 500, 502, 503, 504).forEach { status ->
+            val warning = warningFor(
+                error = anthropicError(
+                    message = "Token refresh falhou (HTTP $status): upstream",
+                    profileId = "default",
+                    targetLabel = "Anthropic — Padrão"
+                ),
+                language = AppLanguage.PT
+            )
+
+            assertNotNull(warning, "HTTP $status")
+            assertEquals("Anthropic — Padrão temporariamente indisponível", warning.title, "HTTP $status")
+        }
+    }
+
+    @Test
+    fun `rejected refresh failures still ask for authentication`() {
+        listOf(400, 401, 403).forEach { status ->
+            val warning = warningFor(
+                error = anthropicError(
+                    message = "Token refresh falhou (HTTP $status): invalid_grant",
+                    profileId = "default",
+                    targetLabel = "Anthropic — Padrão"
+                ),
+                language = AppLanguage.PT
+            )
+
+            assertNotNull(warning, "HTTP $status")
+            assertTrue(warning.title.endsWith("precisa de autenticação"), "HTTP $status: ${warning.title}")
+        }
+    }
+
     // ── Ação do banner ───────────────────────────────────────────────────
 
     @Test

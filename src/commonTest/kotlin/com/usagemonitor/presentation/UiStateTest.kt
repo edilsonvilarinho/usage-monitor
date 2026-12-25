@@ -249,4 +249,28 @@ class UiStateTest {
             UiApiError(ApiSource.KILO, "local db missing").formattedMessage
         )
     }
+
+    @Test
+    fun `temporary Anthropic refresh failure is a service outage and not a credential issue`() {
+        listOf(500, 503, 408).forEach { status ->
+            val error = UiApiError(
+                source = ApiSource.ANTHROPIC,
+                message = "Token refresh falhou (HTTP $status): upstream"
+            )
+            assertTrue(error.isServiceUnavailableIssue, "HTTP $status")
+            assertFalse(error.isAnthropicCredentialIssue, "HTTP $status")
+            assertFalse(error.isConfigurationIssue, "HTTP $status")
+        }
+    }
+
+    @Test
+    fun `rejected Anthropic refresh failure is still a credential issue`() {
+        val error = UiApiError(
+            source = ApiSource.ANTHROPIC,
+            message = "Token refresh falhou (HTTP 400): invalid_grant"
+        )
+        assertTrue(error.isAnthropicCredentialIssue)
+        assertTrue(error.isConfigurationIssue)
+        assertFalse(error.isServiceUnavailableIssue)
+    }
 }
