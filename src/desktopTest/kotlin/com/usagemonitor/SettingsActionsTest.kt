@@ -8,6 +8,7 @@ import com.usagemonitor.domain.entity.ProxySettings
 import com.usagemonitor.domain.entity.TeamIntegrationSettings
 import com.usagemonitor.domain.entity.TeamIntegrations
 import com.usagemonitor.domain.entity.UsageAlertSettings
+import com.usagemonitor.presentation.ui.HudFullScreenMode
 import com.usagemonitor.presentation.ui.components.ProxyConnectionFormState
 import com.usagemonitor.presentation.ui.components.ProxyConnectionUiStatus
 import com.usagemonitor.presentation.ui.components.SettingsField
@@ -111,6 +112,14 @@ class SettingsActionsTest {
         assertEquals(80, harness.shell.windowOpacityPercent)
         assertTrue(harness.shell.reducedMotion)
         assertTrue(harness.shell.trayUsageRing)
+        assertNull(harness.feedback.toastEvent)
+    }
+
+    @Test
+    fun `hud full screen mode reaches the shell without a toast`() {
+        actions.changeHudFullScreenMode(HudFullScreenMode.HIDE)
+
+        assertEquals(HudFullScreenMode.HIDE, harness.shell.hudFullScreenMode)
         assertNull(harness.feedback.toastEvent)
     }
 
