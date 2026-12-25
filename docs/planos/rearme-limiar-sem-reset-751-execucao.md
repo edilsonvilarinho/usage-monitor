@@ -34,3 +34,4 @@ Cota com `hasKnownResetAt = false` volta a avisar quando o uso cai com folga e c
 | Id | Execução | Resultado |
 |---|---|---|
 | A01 | plano escrito com os fatos acima; sem harness (documento) | — |
+| A02 | vermelho: `gradlew.bat desktopTest --tests "*UsageAlertTest"` → 44 testes, 3 falhas de asserção (`UsageAlertTest.kt:785` 80 → 5 → 80; `:812` limiar 5; `:844` queda no silêncio); as guardas (90 → 89 → 90, reset conhecido, nenhum `QuotaReset`) já passavam e continuam. Verde: `desktopTest --tests "*UsageAlert*" --tests "*ArchitectureRulesTest*"` → 160 testes, 0 falhas | verde |

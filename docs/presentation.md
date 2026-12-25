@@ -109,6 +109,7 @@
   - **Cota vencida não alerta** (`isExpiredAt`): a janela descreve um período que já não existe.
   - **O limiar é piso**: o percentual é truncado, não arredondado — 89,9% não cruzou 90%.
   - **Silêncio adia, não consome.** No período silenciado o limiar cruzado **não** é marcado como disparado: dentro de uma janela o consumo só cresce, então o aviso é reavaliado e sai quando o silêncio terminar. Marcá-lo ali perderia o alerta para sempre.
+  - **Rearme sem reinício conhecido (#751):** só com `hasKnownResetAt = false` (crédito, saldo), um limiar que a cota deixou com folga de 7 pontos (`actualPercent <= limiar - 7`, piso 0%) sai da memória e avisa de novo ao cruzar. Vale também no silêncio e no foco; não emite `QuotaReset`. Com reinício conhecido, nada muda.
   - **Desligar o alerta zera o estado**, para religá-lo voltar a avisar sobre a janela corrente em vez de herdar disparos antigos.
   - Só `SATURATED` vira notificação de sessão. `ATTENTION` apareceu em 7 das 70 sessões medidas (`CliSessionHealthThresholds`): notificar nesse patamar tornaria o alerta rotina.
   - **Anomalia de gasto** (`UsageSpike.kt` + `UsageAlert.SpendSpike`; issue #163, plano [`anomalia-de-gasto-163-execucao.md`](planos/anomalia-de-gasto-163-execucao.md)): pergunta **diferente** da do limiar. Aquele mede distância até o teto; este mede distância até o hábito do próprio usuário, e um dia três vezes acima do normal não cruza limiar nenhum enquanto estiver longe do limite — que é onde mora o vazamento de custo.
