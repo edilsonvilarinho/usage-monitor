@@ -56,6 +56,7 @@ the pointer opens it."; "Hide: no strip and no handle; alerts wait until you lea
 - A03 — tela e ligação: controle em Configurações › Aparência, recolher, esconder e adiar alertas; protótipo, design system
   e `docs/hud-notch.md`.
 - A04 — medição no Windows (navegador, player e jogo em tela cheia), pelo usuário, antes do merge.
+- A05 — complemento, depois do merge do PR #763: testes da leitura real de janelas, que nunca tinha rodado num teste.
 
 ## Ponto de situação
 
@@ -68,6 +69,7 @@ the pointer opens it."; "Hide: no strip and no handle; alerts wait until you lea
 | A03 (tela) | vermelho: `gradlew.bat desktopTest --tests "*SettingsDialogContentTest*"` sem o controle → 5 de 32, `SettingsDialogContentTest.kt:910`, `:924`, `:936`, `:948` e `:971`; com o controle fora da linha de dados → `:971` (recuo diferente do de "Tamanho da interface"). A cena nova `settings-appearance-window` mostrou o defeito do recuo, que nenhum teste via. Conferida com a direção A: ordem, rótulo, apoio, três opções, linha de estado, recuo e divisória iguais. Verde: `*SettingsDialogContentTest*` → 32 testes, 0 falhas | verde |
 | A03 (gravação) | vermelho: `SettingsActionsTest.kt:122` `AssertionError` com a ação em stub (o modo seguia em Manter). O teste de `AppShellStateTest` nasceu verde: guarda a leitura depois de reabrir o app. Verde: `*SettingsActionsTest*`, `*AppShellStateTest*`, `*SettingsDialogContentTest*`, `*Help*` e `*ArchitectureRulesTest*`, já com a `main` de 2026-12-25 → 191 testes, 0 falhas | verde |
 | A04 | roteiro entregue ao usuário (navegador, player, jogo, Alt+Tab e clique com a HUD escondida); em 2026-12-25 ele autorizou o merge, sem informar o resultado de cada item. A linha da #752 em `docs/hud-notch.md` continua vazia até haver medição por app | merge autorizado |
+| A05 (leitura real) | testes sobre código existente, com janelas AWT reais: decorada, sem moldura, cloaked e handle inválido. Cada guarda foi quebrada sozinha em `WindowsFullScreenReader.kt` e falhou na asserção: PID `expected:<18368> but was:<18369>`, classe `expected:<[SunAwtFrame]> but was:<[]>`, handle inválido `expected null, but was:<FullScreenWindowFacts(handle=0, …)>`; visível, cloaked, maximizada, moldura e limites, `Expected value to be true/false`. Nenhum defeito no leitor. Verde: 8 repetições de `*WindowsUser32FullScreen*`, 5 testes cada, 0 falhas; recorte `*FullScreen*`, `*HudAutoRetract*`, `*UsageAlert*` e `*ArchitectureRulesTest*` → 211 testes, 0 falhas. Cobertura das linhas do PR #763: de 177 para 198 de 225 (88,0%). Sem teste: a ligação de `HudFullScreenEffects.kt` com a janela da HUD (31, 87-130), que só roda no app aberto e fica para a medição manual; a falha do `GetMonitorInfoW` (`WindowsFullScreenReader.kt:143`), que não se provoca numa janela viva; e valores padrão em `UsageAlertViewModel.kt` (51, 171, 172) | verde |
 
 ## Problemas em aberto e riscos
 
