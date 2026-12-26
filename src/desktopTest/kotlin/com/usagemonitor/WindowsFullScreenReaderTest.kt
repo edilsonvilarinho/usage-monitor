@@ -1,14 +1,17 @@
 package com.usagemonitor
 
 import com.usagemonitor.presentation.ui.HudFullScreenMode
+import com.usagemonitor.presentation.ui.WindowsDwmCloak
 import com.sun.jna.Native
 import com.sun.jna.Pointer
 import org.junit.Assume
 import java.awt.Frame
 import java.awt.GraphicsEnvironment
+import java.awt.Toolkit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WindowsFullScreenReaderTest {
@@ -209,5 +212,75 @@ class WindowsUser32FullScreenReaderSmokeTest {
         } finally {
             frame.dispose()
         }
+    }
+
+    /** Frame pequeno e visível; o `sync` garante que a janela nativa já existe quando a leitura roda. */
+    private fun shownFrame(decorated: Boolean): Frame {
+        val frame = Frame()
+        frame.isUndecorated = !decorated
+        frame.setBounds(100, 100, 200, 150)
+        frame.isVisible = true
+        Toolkit.getDefaultToolkit().sync()
+        return frame
+    }
+
+    private fun handleOf(frame: Frame): Long = Pointer.nativeValue(Native.getWindowPointer(frame))
+
+    @Test
+    fun `visible decorated frame reports its process class and state`() {
+        Assume.assumeTrue(System.getProperty("os.name").startsWith("Windows") && !GraphicsEnvironment.isHeadless())
+        val frame = shownFrame(decorated = true)
+        try {
+            val facts = checkNotNull(WindowsUser32FullScreenReader().windowFacts(handleOf(frame)))
+
+            assertEquals(handleOf(frame), facts.handle)
+            assertEquals(ProcessHandle.current().pid().toInt(), facts.processId)
+            assertEquals("SunAwtFrame", facts.className)
+            assertTrue(facts.visible)
+            assertFalse(facts.cloaked)
+            assertFalse(facts.zoomed)
+            assertTrue(facts.hasCaption)
+            assertTrue(facts.bounds.right > facts.bounds.left)
+            assertTrue(facts.bounds.bottom > facts.bounds.top)
+        } finally {
+            frame.dispose()
+        }
+    }
+
+    @Test
+    fun `undecorated frame reports no caption`() {
+        Assume.assumeTrue(System.getProperty("os.name").startsWith("Windows") && !GraphicsEnvironment.isHeadless())
+        val frame = shownFrame(decorated = false)
+        try {
+            val facts = checkNotNull(WindowsUser32FullScreenReader().windowFacts(handleOf(frame)))
+
+            assertFalse(facts.hasCaption)
+            assertTrue(facts.visible)
+        } finally {
+            frame.dispose()
+        }
+    }
+
+    @Test
+    fun `frame cloaked through dwm reads as cloaked`() {
+        Assume.assumeTrue(System.getProperty("os.name").startsWith("Windows") && !GraphicsEnvironment.isHeadless())
+        val frame = shownFrame(decorated = true)
+        try {
+            assertTrue(WindowsDwmCloak(frame).set(true), "DwmSetWindowAttribute recusou o cloak")
+
+            val facts = checkNotNull(WindowsUser32FullScreenReader().windowFacts(handleOf(frame)))
+
+            assertTrue(facts.cloaked)
+        } finally {
+            frame.dispose()
+        }
+    }
+
+    /** Handle zero não é janela: `GetWindowRect` falha e a leitura devolve nulo. */
+    @Test
+    fun `invalid handle reads as no window`() {
+        Assume.assumeTrue(System.getProperty("os.name").startsWith("Windows") && !GraphicsEnvironment.isHeadless())
+
+        assertNull(WindowsUser32FullScreenReader().windowFacts(0L))
     }
 }
