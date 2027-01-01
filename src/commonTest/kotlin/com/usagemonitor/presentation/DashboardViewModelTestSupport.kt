@@ -319,9 +319,12 @@ abstract class DashboardViewModelTestSupport {
      */
     protected suspend fun awaitSettledState(viewModel: DashboardViewModel): UiState {
         repeat(200) {
-            val state = viewModel.uiState.value
-            if (state !is UiState.Loading && viewModel.refreshingTargets.value.isEmpty()) {
-                return state
+            val settled = settledStateOrNull(
+                readState = { viewModel.uiState.value },
+                isIdle = { viewModel.refreshingTargets.value.isEmpty() }
+            )
+            if (settled != null) {
+                return settled
             }
             pauseForBackgroundWork()
         }
@@ -362,4 +365,16 @@ abstract class DashboardViewModelTestSupport {
         yield()
         Thread.sleep(20)
     }
+}
+
+// `Loading` é checado antes, senão a coleta que ainda não começou passaria por terminada.
+// Lido depois de `isIdle`: cada alvo publica sozinho, então antes pegaria um estado parcial.
+internal fun settledStateOrNull(readState: () -> UiState, isIdle: () -> Boolean): UiState? {
+    if (readState() is UiState.Loading) {
+        return null
+    }
+    if (!isIdle()) {
+        return null
+    }
+    return readState()
 }
