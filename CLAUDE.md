@@ -99,6 +99,7 @@ ser esquecidas:
 - Antigravity: argumento por lista, nunca por shell; disjuntor e TTL de 5 min obrigatórios.
 - Codex: uma janela ao vivo basta; limite por modelo vem do rollout local, soma depois das janelas
   ao vivo e nunca derruba a fonte. `CodexQuotaLabels` é chave de série — não renomear.
+- Renovação do Codex (#770): quem renova e grava o `auth.json` é o Codex CLI (`CodexSignInRenewer`), nunca o app; uma tentativa por `exp`.
 - Contas Codex extras (`CodexProfileRegistry`): a padrão segue **sem** `profileId`; id das extras
   começa com `codex-`. Cor/emoji por conta leem `anthropicProfileId`, nunca `profileId` cru.
 - Índice CLI (#381): `message.id` repetido **funde por `MAX`** (a saída cresce entre linhas); vazão é ponta a ponta

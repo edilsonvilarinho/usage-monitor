@@ -94,6 +94,12 @@ from the same terminal.
   Measured on this machine: 215 ms for the first read, only `codex` found, so no extra quota — the
   model-limit path is covered by fixtures shaped like the codenotch report, not by a real account.
 
+- **Idle sign-in renewal** (issue #770). Every 30 minutes, while the Codex source is on,
+  `CodexSignInRenewer` checks the `exp` of each monitored account's access token. Within 24 hours of it, `codex app-server`
+  runs with that account's `CODEX_HOME` and gets `account/read {"refreshToken": true}`: the Codex CLI renews and writes the file.
+  One attempt per `exp` value, 30 s deadline, process tree always killed, output never logged. Measured on codex-cli 0.174.0
+  (Windows): no `sessions/` is created and a refused renewal leaves `auth.json` untouched; an accepted one was not measured here.
+  A 401 from `wham/usage` becomes sign-in guidance with the account's `CODEX_HOME`. npm's `codex.cmd` is not run.
 - **Extra accounts** (issue #329). The default account (`~/.codex`) keeps the bare target
   `UsageTargetKey(CODEX)` — card order, persisted backoff and the dashboard cache written before
   this version stay valid. Each extra account is a directory used as `CODEX_HOME` by the Codex CLI
@@ -101,8 +107,7 @@ from the same terminal.
   `CodexProfileRegistry` in the `codexProfiles` preference node with an id prefixed `codex-` so it
   never collides with an Anthropic `profileId`. `CodexRepositoryImpl.getUsage(profile)` reads that
   directory through `codexProfileSources` and stamps `targetKey`/`profileLabel` on the stats. The app
-  never refreshes the token: a directory no CLI uses ends up with an expired session, and the card
-  says so. Out of scope by decision: per-account color/emoji, CLI-session filter and team sync.
+  never writes `auth.json`; see the renewal above. Out of scope by decision: per-account color/emoji, CLI-session filter and team sync.
 
 ### Codex CLI local sessions
 
