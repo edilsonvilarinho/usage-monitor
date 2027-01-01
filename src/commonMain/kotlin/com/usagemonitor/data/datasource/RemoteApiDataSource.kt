@@ -152,7 +152,10 @@ open class RemoteApiDataSource(
                     )
                 )
                 failureRecorded = true
-                throw IllegalStateException("Codex HTTP ${response.status.value}: $body")
+                val failure = "Codex HTTP ${response.status.value}: $body"
+                // 401 é sessão recusada, não falha de rede: o repositório decide entre repetir e pedir login.
+                if (response.status.value == 401) throw CodexUnauthorizedException(failure)
+                throw IllegalStateException(failure)
             }
 
             return try {

@@ -1,6 +1,7 @@
 package com.usagemonitor.data.repository
 
 import com.usagemonitor.data.datasource.CodexAuthDataSource
+import com.usagemonitor.data.datasource.CodexUnauthorizedException
 import com.usagemonitor.data.datasource.CodexRolloutRateLimitDataSource
 import com.usagemonitor.data.datasource.RemoteApiDataSource
 import com.usagemonitor.data.mapper.CodexMapper
@@ -57,7 +58,15 @@ class CodexRepositoryImpl(
     private suspend fun fetchStableUsage(sources: CodexProfileSources): ApiUsageStats {
         for (attempt in 0..1) {
             val session = sources.auth.loadSession()
-            val usageResponse = apiDataSource.fetchCodexFiveHourUsage(session)
+            val usageResponse = try {
+                apiDataSource.fetchCodexFiveHourUsage(session)
+            } catch (rejected: CodexUnauthorizedException) {
+                // Sessão trocada durante a leitura: relê a conta nova uma vez; sessão igual, o login é da conta.
+                if (sources.auth.isSessionCurrent(session)) {
+                    throw IllegalStateException(sources.auth.signInGuidance(), rejected)
+                }
+                continue
+            }
             val stats = CodexMapper.toUsageStats(usageResponse)
                 .copy(accountContext = session.accountContext)
             if (stats.quotas.isEmpty()) {

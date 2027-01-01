@@ -73,6 +73,22 @@ troca pela orientação da conta (`CodexAuthDataSource.signInGuidance`) ou repet
 - Padrão: `Sessão do Codex vencida. Rode "codex login" e atualize novamente.`
 - Extra: `Sessão do Codex vencida. Rode "codex login" com CODEX_HOME=<diretório> e atualize novamente.`
 
+### A04 — especificação
+
+Arquivos: novo `src/desktopMain/kotlin/com/usagemonitor/CodexSignInRenewalLoop.kt`, `CollectorEngine.kt`, `CodexProfileRegistry.kt` (só
+KDoc), novo `src/desktopTest/kotlin/com/usagemonitor/CodexSignInRenewalLoopTest.kt`, `docs/integrations.md`.
+
+- `codexRenewalHomes(codexEnabled: Boolean, defaultHome: File, extraHomes: List<File>): List<File>`: vazia com a fonte desligada;
+  senão a padrão e depois as extras, sem repetir diretório.
+- `suspend fun runCodexSignInRenewalLoop(renewDue, intervalMillis, onResult, onFailure)`: passada imediata, depois uma a cada
+  intervalo; falha de uma passada chama `onFailure` e o laço continua; cancelamento é relançado.
+- `CollectorEngine`: um `engineScope.launch` com 30 min de intervalo. A padrão é `~/.codex` (`user.home`), o diretório que
+  `LocalCodexAuthDataSource` lê; as extras são `enabledCodexProfiles` resolvidas por `codexProfileRegistry.directoryOf`. As contas são
+  relidas a cada passada. `REFUSED` e `CLI_MISSING` vão para a trilha por `breadcrumbs.recordFailure`, **sem** o caminho do diretório, e
+  `CLI_MISSING` só uma vez por execução do app.
+- Testes: fonte desligada; padrão mais extras em ordem e sem repetição; primeira passada imediata e a segunda só depois do intervalo
+  (tempo virtual); falha não para o laço; cancelamento encerra.
+
 ## Ponto de situação
 
 Cada linha é escrita no commit da atividade que descreve, com o comando executado e o resultado.
@@ -81,6 +97,7 @@ Cada linha é escrita no commit da atividade que descreve, com o comando executa
 |---|---|
 | A01 | Plano escrito. |
 | A02 | **Vermelho** (esqueleto sem lógica): 102 testes, 12 falhas `java.lang.AssertionError`, entre elas `CodexSignInRenewalTest.kt:75` (conta perto do vencimento), `:104` (mesma `exp`) e `:249` ("o processo travado devia morrer no prazo"). **Verde** (`gradlew.bat desktopTest --tests "*CodexSignInRenewalTest*" --tests "*LocalAntigravityUsageDataSourceTest*" --tests "*ArchitectureRulesTest*"`): 102 testes, 0 falhas. Devolvida uma vez: as threads de leitura deixavam `IOException` chegar ao `CrashHandler` quando o processo era morto; corrigida, com o teste do processo travado conferindo o handler. |
+| A03 | **Vermelho**: 43 testes, 5 falhas, entre elas `expected:<[Sessão do Codex vencida. Rode "codex login" e atualize novamente.]> but was:<[Codex HTTP 401: expired]>` e `a sessão trocada devia ser relida e lida, mas falhou: Codex HTTP 401: stale`. **Verde** (`gradlew.bat desktopTest` com `CodexRepositoryImplTest`, `LocalCodexAuthDataSourceTest`, `RemoteApiDataSourceCodexDiagnosticsTest`, `CodexSignInRenewalTest`, `CodexProfileRegistryTest` pelo nome completo e `*ArchitectureRulesTest*`): 124 testes, 0 falhas. Um verde anterior foi descartado: o filtro `*Codex*` não casou com nenhuma classe. |
 
 ## Problemas em aberto e riscos
 

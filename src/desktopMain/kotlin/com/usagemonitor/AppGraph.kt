@@ -282,7 +282,8 @@ internal fun codexProfileSources(home: File): CodexProfileSources {
         auth = LocalCodexAuthDataSource(
             homeDirProvider = { home.path },
             authFileProvider = { dir -> File(dir, "auth.json") },
-            capSidFileProvider = { dir -> File(dir, "cap_sid") }
+            capSidFileProvider = { dir -> File(dir, "cap_sid") },
+            codexHomeDirectory = home
         ),
         rolloutRateLimits = LocalCodexRolloutRateLimitDataSource(codexHome = { home })
     )

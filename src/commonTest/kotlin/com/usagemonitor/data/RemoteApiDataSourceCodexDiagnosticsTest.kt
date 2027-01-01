@@ -1,5 +1,6 @@
 package com.usagemonitor.data
 
+import com.usagemonitor.data.datasource.CodexUnauthorizedException
 import com.usagemonitor.data.datasource.CodexDiagnosticsFailureEvent
 import com.usagemonitor.data.datasource.CodexDiagnosticsRecorder
 import com.usagemonitor.data.datasource.CodexDiagnosticsSuccessEvent
@@ -28,6 +29,51 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class RemoteApiDataSourceCodexDiagnosticsTest {
+
+    @Test
+    fun `401 keeps the typed exception and the sanitized http record`() = runTest {
+        val recorder = RecordingCodexDiagnosticsRecorder()
+        val dataSource = RemoteApiDataSource(
+            httpClient = jsonHttpClient {
+                respond(
+                    content = ByteReadChannel("""{"error":"expired"}"""),
+                    status = HttpStatusCode.Unauthorized,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json")
+                )
+            },
+            codexDiagnosticsRecorder = recorder
+        )
+
+        val failure = assertFailsWith<CodexUnauthorizedException> {
+            dataSource.fetchCodexFiveHourUsage(sampleSession())
+        }
+
+        assertTrue(failure.message.orEmpty().startsWith("Codex HTTP 401: "), "mensagem sem o prefixo HTTP: ${failure.message}")
+        assertEquals(1, recorder.failureEvents.size)
+        val record = recorder.failureEvents.single()
+        assertEquals("http_error", record.failureKind)
+        assertEquals(401, record.statusCode)
+    }
+
+    @Test
+    fun `503 keeps the plain http message and is not a sign-in failure`() = runTest {
+        val dataSource = RemoteApiDataSource(
+            httpClient = jsonHttpClient {
+                respond(
+                    content = ByteReadChannel("unavailable"),
+                    status = HttpStatusCode.ServiceUnavailable,
+                    headers = headersOf(HttpHeaders.ContentType, "text/plain")
+                )
+            }
+        )
+
+        val failure = assertFailsWith<IllegalStateException> {
+            dataSource.fetchCodexFiveHourUsage(sampleSession())
+        }
+
+        assertEquals("Codex HTTP 503: unavailable", failure.message)
+        assertTrue(failure !is CodexUnauthorizedException, "503 não é sessão recusada")
+    }
 
     @Test
     fun `records sanitized success payload for Codex five hour endpoint`() = runTest {
