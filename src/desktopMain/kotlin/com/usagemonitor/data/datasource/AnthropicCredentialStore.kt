@@ -9,10 +9,7 @@ import java.nio.file.StandardCopyOption
 
 /**
  * Origem das credenciais OAuth do Claude Code.
- *
- * Windows e Linux usam sempre `~/.claude/.credentials.json`. No macOS o CLI grava
- * o mesmo JSON no Keychain (serviço `Claude Code-credentials`) e só recorre ao
- * ficheiro quando o Keychain está indisponível — daí a abstração.
+ * Windows e Linux usam `~/.claude/.credentials.json`; no macOS o CLI usa o Keychain (`Claude Code-credentials`).
  */
 internal interface AnthropicCredentialStore {
 
@@ -26,6 +23,9 @@ internal interface AnthropicCredentialStore {
 }
 
 internal const val KEYCHAIN_CREDENTIALS_SERVICE = "Claude Code-credentials"
+
+// Código `errSecItemNotFound` do `security`: a entrada não existe.
+private const val KEYCHAIN_ITEM_NOT_FOUND_EXIT = 44
 
 internal class FileCredentialStore(
     private val credentialsFile: File
@@ -86,12 +86,19 @@ internal class KeychainCredentialStore(
     private val commandRunner: (List<String>) -> ShellCommandResult = ::runShellCommand
 ) : AnthropicCredentialStore {
 
+    /** Entrada ausente devolve `null`; qualquer outra falha lança, sem a saída do comando. */
     override fun read(): String? {
         val result = commandRunner(
             listOf("security", "find-generic-password", "-a", accountName, "-s", KEYCHAIN_CREDENTIALS_SERVICE, "-w")
         )
-        if (result.exitCode != 0) {
+        if (result.exitCode == KEYCHAIN_ITEM_NOT_FOUND_EXIT) {
             return null
+        }
+        if (result.exitCode != 0) {
+            throw IllegalStateException(
+                "Não foi possível ler o Keychain do Claude Code (código ${result.exitCode}). " +
+                    "Desbloqueie o Keychain e permita o acesso ao Usage Monitor, depois tente de novo."
+            )
         }
         return result.output.trim().takeIf { it.isNotEmpty() }
     }
@@ -125,6 +132,41 @@ internal class KeychainCredentialStore(
     }
 }
 
+/**
+ * Keychain primeiro, ficheiro como reserva. A origem lida fica guardada e a gravação volta para ela;
+ * sem nenhuma origem com credenciais, grava no Keychain.
+ */
+internal class KeychainFirstCredentialStore(
+    private val keychain: KeychainCredentialStore,
+    private val file: FileCredentialStore
+) : AnthropicCredentialStore {
+
+    private var origin: AnthropicCredentialStore = keychain
+
+    override fun read(): String? {
+        val fromKeychain = keychain.read()
+        if (fromKeychain != null) {
+            origin = keychain
+            return fromKeychain
+        }
+        val fromFile = file.read()
+        if (fromFile != null) {
+            origin = file
+            return fromFile
+        }
+        origin = keychain
+        return null
+    }
+
+    override fun write(content: String) {
+        origin.write(content)
+    }
+
+    override fun missingCredentialsMessage(profileLabel: String): String {
+        return keychain.missingCredentialsMessage(profileLabel)
+    }
+}
+
 internal data class ShellCommandResult(
     val exitCode: Int,
     val output: String
@@ -143,20 +185,22 @@ internal fun runShellCommand(command: List<String>): ShellCommandResult {
 }
 
 /**
- * O ficheiro tem prioridade em todos os sistemas: quando existe, é a fonte que o
- * próprio Claude Code passa a respeitar. O Keychain só entra no macOS e apenas
- * para o perfil padrão — perfis extras (`CLAUDE_CONFIG_DIR`) não têm entrada lá.
+ * No macOS, perfil padrão: Keychain primeiro e ficheiro como reserva, porque o CLI grava no Keychain.
+ * Um ficheiro antigo não vence o login válido. Windows, Linux e perfis extras seguem o ficheiro.
  */
 internal fun defaultCredentialStore(
     location: AnthropicProfileLocation,
     osName: String = System.getProperty("os.name").orEmpty(),
-    userName: String = System.getProperty("user.name").orEmpty()
+    userName: String = System.getProperty("user.name").orEmpty(),
+    commandRunner: (List<String>) -> ShellCommandResult = ::runShellCommand
 ): AnthropicCredentialStore {
     val isDefaultProfile = location.profile.id == AnthropicProfileRef.DEFAULT.id
-    if (!location.credentialsFile.exists() && isMacOs(osName) && isDefaultProfile) {
-        return KeychainCredentialStore(accountName = userName)
+    val file = FileCredentialStore(location.credentialsFile)
+    if (isMacOs(osName) && isDefaultProfile) {
+        val keychain = KeychainCredentialStore(accountName = userName, commandRunner = commandRunner)
+        return KeychainFirstCredentialStore(keychain = keychain, file = file)
     }
-    return FileCredentialStore(location.credentialsFile)
+    return file
 }
 
 internal fun isMacOs(osName: String): Boolean {

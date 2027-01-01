@@ -12,16 +12,18 @@ package com.usagemonitor.domain.entity
  */
 
 /**
- * Claude: `subscriptionType` ("max", "pro", "team") do `.credentials.json`, e o
- * `rateLimitTier` ("default_claude_max_20x") quando existe. O plano não vem do
- * endpoint de uso — só do arquivo de credenciais.
+ * Claude: `planDisplayName` de `oauthAccount` (`.claude.json`) vence quando existe. Sem ele,
+ * `subscriptionType` ("max", "pro", "team") e `rateLimitTier` ("default_claude_max_20x") do
+ * `.credentials.json`. O plano não vem do endpoint de uso.
  *
  * `20x` vira "Ultra": a Anthropic renomeou o Max 20x para Ultra (artigo oficial
  * support.claude.com/en/articles/17728952), e o rótulo não leva o nome do
  * `subscriptionType`. `5x` segue "Max 5x" — não há fonte oficial de renomeação
- * para ele. Sem `subscriptionType` não há rótulo, mesmo com o tier preenchido.
+ * para ele. Sem `planDisplayName` nem `subscriptionType` não há rótulo, só com o tier.
  */
-fun anthropicPlanLabel(subscriptionType: String?, rateLimitTier: String?): String? {
+fun anthropicPlanLabel(subscriptionType: String?, rateLimitTier: String?, planDisplayName: String? = null): String? {
+    val displayName = planDisplayName?.trim()?.takeIf { value -> value.isNotEmpty() }
+    if (displayName != null) return displayName
     val base = subscriptionType?.trim()?.takeIf { value -> value.isNotEmpty() } ?: return null
     val name = base.replaceFirstChar { char -> char.uppercaseChar() }
     val tier = rateLimitTier.orEmpty()
