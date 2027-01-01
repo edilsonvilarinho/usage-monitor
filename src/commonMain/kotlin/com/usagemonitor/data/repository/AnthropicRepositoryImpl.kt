@@ -84,7 +84,7 @@ class AnthropicRepositoryImpl(
             targetKey = UsageTargetKey(ApiSource.ANTHROPIC, profile.id),
             accountContext = session.accountContext,
             profileLabel = profile.label,
-            planLabel = anthropicPlanLabel(session.subscriptionType, session.rateLimitTier)
+            planLabel = anthropicPlanLabel(session.subscriptionType, session.rateLimitTier, session.planDisplayName)
         )
     }
 

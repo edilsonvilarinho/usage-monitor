@@ -49,6 +49,8 @@ Environment variables are never read for API keys.
   duplicate collection.
 - Tracks the `five_hour` and `seven_day` windows, plus **extra usage credits** as a third quota on
   the card, in the account's real currency — which is not always USD.
+- Plan label: `planDisplayName` in `oauthAccount` (`.claude.json`) wins when present, so an upgrade such as
+  Max 5x to Ultra shows at once. Without it, the label comes from `subscriptionType` and `rateLimitTier` in `.credentials.json`.
 - Required headers:
   - `Authorization: Bearer <accessToken>`
   - `anthropic-beta: oauth-2025-04-20`

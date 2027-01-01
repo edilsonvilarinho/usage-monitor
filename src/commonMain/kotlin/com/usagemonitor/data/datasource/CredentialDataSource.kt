@@ -35,10 +35,12 @@ data class AnthropicSession(
     /** `claudeAiOauth.subscriptionType` do arquivo: "max", "pro". Só para o rótulo do plano. */
     val subscriptionType: String? = null,
     /** `claudeAiOauth.rateLimitTier`: "default_claude_max_20x". */
-    val rateLimitTier: String? = null
+    val rateLimitTier: String? = null,
+    /** `planDisplayName` de `oauthAccount` no `.claude.json`: o plano como o Claude Code o mostra. */
+    val planDisplayName: String? = null
 ) {
     /** Segredo nunca no `toString` (log, relatório de bug, mensagem de exceção). */
     override fun toString(): String =
         "AnthropicSession(accessToken=${redactedSecret(accessToken)}, accountContext=$accountContext, " +
-            "subscriptionType=$subscriptionType, rateLimitTier=$rateLimitTier)"
+            "subscriptionType=$subscriptionType, rateLimitTier=$rateLimitTier, planDisplayName=$planDisplayName)"
 }

@@ -54,6 +54,32 @@ class AnthropicRepositoryImplTest {
     }
 
     @Test
+    fun `publica o planDisplayName da sessao antes do tier`() = runTest {
+        val credentialDataSource = object : CredentialDataSource {
+            override suspend fun loadAnthropicSession(): AnthropicSession {
+                return AnthropicSession(
+                    accessToken = "token",
+                    accountContext = session("token", "account-a", "a@example.com").accountContext,
+                    subscriptionType = "max",
+                    rateLimitTier = "default_claude_max_5x",
+                    planDisplayName = "Ultra"
+                )
+            }
+        }
+        val repository = AnthropicRepositoryImpl(
+            credentialDataSource = credentialDataSource,
+            apiDataSource = object : RemoteApiDataSource(noopHttpClient()) {
+                override suspend fun fetchAnthropicUsage(accessToken: String): AnthropicUsageResponse = successResponse()
+            }
+        )
+
+        val stats = repository.getUsage().getOrNull()
+
+        assertNotNull(stats)
+        assertEquals("Ultra", stats.planLabel)
+    }
+
+    @Test
     fun `returns guided message when retry also fails after scope requirement failure`() = runTest {
         val credentialDataSource = FakeCredentialDataSource(tokens = listOf("stale-token", "fresh-token"))
         val repository = AnthropicRepositoryImpl(

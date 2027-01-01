@@ -50,6 +50,7 @@ Cada linha é escrita no commit da atividade que descreve, com o comando executa
 | Atividade | Situação |
 |---|---|
 | A01 | Plano escrito. |
+| A02 | **Vermelho** (campo novo ainda ignorado): `AccountPlanLabelTest` e `AnthropicRepositoryImplTest` com `expected:<[Ultra]> but was:<[Max 5x]>`; `LocalCredentialProfileTest.kt:108` com `expected:<Ultra> but was:<null>`. **Verde** (`gradlew.bat desktopTest --tests "*AccountPlanLabelTest*" --tests "*AnthropicRepositoryImplTest*" --tests "*LocalCredentialDataSourceTest*" --tests "*LocalCredentialProfileTest*" --tests "*ArchitectureRulesTest*"`): 115 testes, 0 falhas. Devolvida uma vez: o teste do perfil extra não tinha um `.claude.json` padrão concorrente. Os testes de leitura do arquivo ficaram em `LocalCredentialProfileTest`, e não em `LocalCredentialDataSourceTest`. |
 
 ## Problemas em aberto e riscos
 
