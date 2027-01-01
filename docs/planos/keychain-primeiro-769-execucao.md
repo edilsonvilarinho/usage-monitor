@@ -53,10 +53,13 @@ Cada linha é escrita no commit da atividade que descreve, com o comando executa
 | Atividade | Situação |
 |---|---|
 | A01 | Plano escrito. |
+| A02 | **Vermelho** (`gradlew.bat desktopTest --tests "*AnthropicCredentialStoreTest*" --tests "*LocalCredentialDataSourceTest*"`, com a ordem antiga restaurada sobre os testes novos): 42 testes, 5 falhas, entre elas `expected:<...[do-keychain]...> but was:<...[arquivo-antigo]...>` e `Expected an exception of class java.lang.IllegalStateException to be thrown, but was completed successfully with the result: <null>.` **Verde** (o mesmo recorte mais `*LocalCredentialProfileTest*` e `*ArchitectureRulesTest*`): 121 testes, 0 falhas. |
 
 ## Problemas em aberto e riscos
 
 - **Sem validação em Mac real:** não há Mac neste ambiente nem job macOS na suíte. A issue fica aberta para esse item.
 - O significado do 44 e do 36 vem dos `OSStatus` da Apple, não de medição nesta máquina.
+- Se o Claude Code passar a gravar no arquivo porque o Keychain ficou inacessível, o app mostra o erro do Keychain em vez de
+  ler esse arquivo; e um item antigo que continue legível vence o arquivo novo. É o custo de não adivinhar a origem.
 - Itens do Keychain por `CLAUDE_CONFIG_DIR` (perfis extras) e o `AnthropicProfileRegistry.inspect`, que marca incompleto o
   perfil sem arquivo, ficam de fora: a própria issue pede confirmá-los num Mac antes.
