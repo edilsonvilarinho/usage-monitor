@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
 import java.util.Base64
+import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -216,6 +217,55 @@ class CodexSignInRenewalTest {
             userHome = localAppData.absolutePath
         )
         assertEquals(installed, found)
+    }
+
+    @Test
+    fun `no Windows a variavel Path e LOCALAPPDATA valem sem diferenca de maiusculas`() {
+        val localAppData = Files.createTempDirectory("codex-local-case").toFile()
+        val installed = File(localAppData, "Programs/OpenAI/Codex/bin/codex.exe")
+        installed.parentFile.mkdirs()
+        installed.writeText("fake")
+        val pathDir = Files.createTempDirectory("codex-path-case").toFile()
+        val onPath = File(pathDir, "codex.exe").also { it.writeText("fake") }
+        val userHome = localAppData.absolutePath
+
+        val fromLocal = findCodexExecutable(
+            environment = mapOf("Localappdata" to localAppData.absolutePath),
+            windows = true,
+            userHome = userHome
+        )
+        assertEquals(installed, fromLocal, "LOCALAPPDATA com outra caixa")
+
+        val fromPath = findCodexExecutable(
+            environment = mapOf("Path" to pathDir.absolutePath),
+            windows = true,
+            userHome = userHome
+        )
+        assertEquals(onPath, fromPath, "a variável Path do Windows")
+    }
+
+    @Test
+    fun `fora do Windows acha codex em local bin e a entrada do PATH vem antes`() {
+        val userHome = Files.createTempDirectory("codex-unix-home").toFile()
+        val local = File(userHome, ".local/bin/codex").also {
+            it.parentFile.mkdirs()
+            it.writeText("fake")
+            it.setExecutable(true)
+        }
+        val fromHome = findCodexExecutable(environment = emptyMap(), windows = false, userHome = userHome.absolutePath)
+        assertEquals(local, fromHome, "sem PATH, ~/.local/bin/codex")
+
+        val pathDir = File("build/codex-unix-path-${UUID.randomUUID()}").apply { mkdirs() }
+        val onPath = File(pathDir, "codex").also {
+            it.writeText("fake")
+            it.setExecutable(true)
+        }
+        val fromPath = findCodexExecutable(
+            environment = mapOf("PATH" to pathDir.path),
+            windows = false,
+            userHome = userHome.absolutePath
+        )
+        assertEquals(onPath, fromPath, "a entrada do PATH vem antes de ~/.local/bin")
     }
 
     @Test

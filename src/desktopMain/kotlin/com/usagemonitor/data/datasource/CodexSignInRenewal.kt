@@ -120,7 +120,7 @@ internal fun findCodexExecutable(
 
 private fun windowsCandidates(environment: Map<String, String>): List<File> {
     val candidates = mutableListOf<File>()
-    val localAppData = environment["LOCALAPPDATA"]
+    val localAppData = environmentValue(environment, "LOCALAPPDATA")
     if (!localAppData.isNullOrBlank()) {
         candidates += File(localAppData, "Programs/OpenAI/Codex/bin/codex.exe")
     }
@@ -138,7 +138,11 @@ private fun unixCandidates(environment: Map<String, String>, userHome: String): 
 }
 
 private fun pathEntries(environment: Map<String, String>, separator: String): List<String> =
-    environment["PATH"].orEmpty().split(separator).filter { it.isNotBlank() }
+    environmentValue(environment, "PATH").orEmpty().split(separator).filter { it.isNotBlank() }
+
+/** Valor da variável pelo nome, sem diferença de maiúsculas: o Windows guarda `Path`, não `PATH`. */
+private fun environmentValue(environment: Map<String, String>, name: String): String? =
+    environment.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
 
 private fun isRunnable(file: File, windows: Boolean): Boolean {
     if (!file.isFile) return false

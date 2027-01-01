@@ -42,6 +42,7 @@ Medidos com `codex app-server` e `CODEX_HOME` em diretório temporário; o login
 | A02 | Decisão e processo: `CodexSignInRenewal.kt`, com testes |
 | A03 | 401 do Codex vira orientação de login por conta, com testes |
 | A04 | Laço no `CollectorEngine`, comentário do `CodexProfileRegistry`, `docs/integrations.md`, `CLAUDE.md` |
+| A05 | Resolvedor do CLI: variável `Path` do Windows sem diferenciar maiúsculas; lacunas de cobertura |
 
 ### A02 — especificação
 
@@ -99,6 +100,7 @@ Cada linha é escrita no commit da atividade que descreve, com o comando executa
 | A02 | **Vermelho** (esqueleto sem lógica): 102 testes, 12 falhas `java.lang.AssertionError`, entre elas `CodexSignInRenewalTest.kt:75` (conta perto do vencimento), `:104` (mesma `exp`) e `:249` ("o processo travado devia morrer no prazo"). **Verde** (`gradlew.bat desktopTest --tests "*CodexSignInRenewalTest*" --tests "*LocalAntigravityUsageDataSourceTest*" --tests "*ArchitectureRulesTest*"`): 102 testes, 0 falhas. Devolvida uma vez: as threads de leitura deixavam `IOException` chegar ao `CrashHandler` quando o processo era morto; corrigida, com o teste do processo travado conferindo o handler. |
 | A03 | **Vermelho**: 43 testes, 5 falhas, entre elas `expected:<[Sessão do Codex vencida. Rode "codex login" e atualize novamente.]> but was:<[Codex HTTP 401: expired]>` e `a sessão trocada devia ser relida e lida, mas falhou: Codex HTTP 401: stale`. **Verde** (`gradlew.bat desktopTest` com `CodexRepositoryImplTest`, `LocalCodexAuthDataSourceTest`, `RemoteApiDataSourceCodexDiagnosticsTest`, `CodexSignInRenewalTest`, `CodexProfileRegistryTest` pelo nome completo e `*ArchitectureRulesTest*`): 124 testes, 0 falhas. Um verde anterior foi descartado: o filtro `*Codex*` não casou com nenhuma classe. |
 | A04 | **Vermelho** (`gradlew.bat desktopTest --tests "com.usagemonitor.CodexSignInRenewalLoopTest"`, funções vazias): 5 testes, 4 falhas `java.lang.AssertionError` em `CodexSignInRenewalLoopTest.kt:33`, `:37`, `:66` e `:95`. **Verde** (com `CodexSignInRenewalTest`, `CodexProfileRegistryTest` e `*ArchitectureRulesTest*`): 96 testes, 0 falhas. Codex real 0.174.0, com credencial inventada em diretório temporário e as linhas exatas do código: respondeu `"id":2`, saiu com 0 e o SHA-1 do `auth.json` não mudou. |
+| A05 | Medido: com a variável chamada `Path` (nome padrão do Windows), `System.getenv()["PATH"]` é nulo e `System.getenv("PATH")` não. **Vermelho**: `LOCALAPPDATA com outra caixa expected:<...codex.exe> but was:<null>`. **Verde** (`CodexSignInRenewalTest`, `CodexProfileRegistryTest` e `*ArchitectureRulesTest*`): 98 testes, 0 falhas. O teste do resolvedor fora do Windows e o da orientação por `codexProfileSources` são guardas: passaram de primeira. |
 
 ## Problemas em aberto e riscos
 
