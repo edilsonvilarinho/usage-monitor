@@ -245,13 +245,13 @@ internal fun findAgyExecutable(
     windows: Boolean = isWindows()
 ): File? {
     if (windows) {
-        environment["LOCALAPPDATA"]?.takeIf(String::isNotBlank)?.let { localAppData ->
+        environmentValue(environment, "LOCALAPPDATA")?.takeIf(String::isNotBlank)?.let { localAppData ->
             val installed = File(localAppData, "agy/bin/agy.exe")
             if (installed.isFile) return installed
         }
     }
     val executableName = if (windows) "agy.exe" else "agy"
-    return environment["PATH"].orEmpty()
+    return environmentValue(environment, "PATH").orEmpty()
         .split(File.pathSeparator)
         .asSequence()
         .filter(String::isNotBlank)

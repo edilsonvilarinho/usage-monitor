@@ -195,6 +195,26 @@ class LocalAntigravityUsageDataSourceTest {
         assertTrue(isDirectExecutable(File("agy.exe")))
     }
 
+    /** O Windows guarda o PATH como `Path`: a busca não pode depender da caixa do nome. */
+    @Test
+    fun `executable discovery reads the Windows Path and LocalAppData whatever their case`() {
+        val localAppData = Files.createTempDirectory("localappdata-case").toFile()
+        val installed = File(localAppData, "agy/bin/agy.exe").apply { parentFile.mkdirs(); writeText("x") }
+        val onPath = Files.createTempDirectory("path-case").toFile()
+        File(onPath, "agy.exe").writeText("x")
+
+        assertEquals(
+            File(onPath, "agy.exe"),
+            findAgyExecutable(mapOf("Path" to onPath.path), windows = true),
+            "variável Path"
+        )
+        assertEquals(
+            installed,
+            findAgyExecutable(mapOf("LocalAppData" to localAppData.path), windows = true),
+            "LocalAppData"
+        )
+    }
+
     /** Processo real e inofensivo: o timeout tem de matar a árvore e voltar logo. */
     @Test
     fun `the real starter kills a hung process on timeout`() {

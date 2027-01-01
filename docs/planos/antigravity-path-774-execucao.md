@@ -40,6 +40,7 @@ Cada linha é escrita no commit da atividade que descreve, com o comando executa
 | Atividade | Situação |
 |---|---|
 | A01 | Plano escrito. |
+| A02 | **Vermelho**: `java.lang.AssertionError: variável Path expected:<...agy.exe> but was:<null>`. **Verde** (`gradlew.bat desktopTest --tests "com.usagemonitor.data.LocalAntigravityUsageDataSourceTest" --tests "com.usagemonitor.data.CodexSignInRenewalTest" --tests "*ArchitectureRulesTest*"`): 105 testes, 0 falhas. No mesmo commit, o caminho do `agy.exe` em `docs/integrations.md`, que estava gravado com caracteres de controle no lugar de `\a` e `\b`. |
 
 ## Problemas em aberto e riscos
 
