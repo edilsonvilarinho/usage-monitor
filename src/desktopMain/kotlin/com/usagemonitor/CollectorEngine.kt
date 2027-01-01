@@ -1,5 +1,7 @@
 package com.usagemonitor
 
+import com.usagemonitor.data.datasource.CodexSignInRenewalOutcome
+import com.usagemonitor.data.datasource.CodexSignInRenewer
 import com.usagemonitor.data.datasource.CollectorRegistration
 import com.usagemonitor.data.datasource.LocalAlertLogDataSource
 import com.usagemonitor.data.datasource.LocalCollectorHealthDataSource
@@ -7,6 +9,7 @@ import com.usagemonitor.data.datasource.LocalCollectorRegistrationDataSource
 import com.usagemonitor.data.datasource.LocalConfigRequestChannel
 import com.usagemonitor.data.datasource.SubagentTranscriptWatcher
 import com.usagemonitor.data.export.DefaultUsageExportEncoder
+import com.usagemonitor.domain.entity.ApiSource
 import com.usagemonitor.domain.entity.alertDestinationsFor
 import com.usagemonitor.domain.entity.AlertLogEntry
 import com.usagemonitor.domain.entity.CollectorKind
@@ -230,6 +233,35 @@ internal class CollectorEngine(
             sessionPulse.activeTargets.collect { active -> cliBusy.value = active.isNotEmpty() }
         }
     }
+
+    // Renovação do login do Codex antes do vencimento: só roda o próprio CLI, e o app segue lendo.
+    init {
+        engineScope.launch {
+            val renewer = CodexSignInRenewer(homes = { currentCodexRenewalHomes() })
+            var cliMissingRecorded = false
+            runCodexSignInRenewalLoop(
+                renewDue = renewer::renewDue,
+                intervalMillis = CODEX_SIGN_IN_RENEWAL_INTERVAL_MILLIS,
+                onResult = { result ->
+                    if (result.outcome == CodexSignInRenewalOutcome.REFUSED) {
+                        breadcrumbs.recordFailure("renovar o login do Codex", "CLI recusou a renovação")
+                    }
+                    if (result.outcome == CodexSignInRenewalOutcome.CLI_MISSING && !cliMissingRecorded) {
+                        cliMissingRecorded = true
+                        breadcrumbs.recordFailure("renovar o login do Codex", "Codex CLI não encontrado")
+                    }
+                },
+                onFailure = { failure -> breadcrumbs.recordFailure("renovar o login do Codex", failure) }
+            )
+        }
+    }
+
+    /** Diretórios do Codex lidos a cada passada: a padrão (`~/.codex`) e as contas extras ativas. */
+    private fun currentCodexRenewalHomes(): List<File> = codexRenewalHomes(
+        codexEnabled = ApiSource.CODEX in graph.enabledApis.value,
+        defaultHome = File(System.getProperty("user.home").orEmpty(), ".codex"),
+        extraHomes = graph.enabledCodexProfiles.value.mapNotNull { graph.codexProfileRegistry.directoryOf(it.id) }
+    )
 
     // Uso detectado pela variação da cota (#385): acende o arco das fontes sem
     // CLI local e acelera só o próprio alvo (#478). Fica fora do `cliBusy`, que é

@@ -30,6 +30,13 @@ class CodexProfileRegistryTest {
     private fun registry() = CodexProfileRegistry(preferences, defaultHome = { defaultHome })
 
     @Test
+    fun `orientacao de login da conta extra nomeia o CODEX_HOME dela`() {
+        val home = codexHome("guidance-home", withAuth = false)
+        val guidance = codexProfileSources(home).auth.signInGuidance()
+        assertTrue(guidance.contains(home.absolutePath), "a orientação devia citar ${home.absolutePath}")
+    }
+
+    @Test
     fun `adds a CODEX_HOME directory as an enabled extra account`() {
         val registry = registry()
 

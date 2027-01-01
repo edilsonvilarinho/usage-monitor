@@ -17,8 +17,16 @@ class LocalCodexAuthDataSource(
     private val homeDirProvider: () -> String? = { System.getProperty("user.home") },
     private val authFileProvider: (String) -> File = { homeDir -> File("$homeDir/.codex/auth.json") },
     private val capSidFileProvider: (String) -> File = { homeDir -> File("$homeDir/.codex/cap_sid") },
-    private val json: Json = Json { ignoreUnknownKeys = true }
+    private val json: Json = Json { ignoreUnknownKeys = true },
+    /** Diretório `CODEX_HOME` de uma conta extra; `null` na conta padrão. */
+    private val codexHomeDirectory: File? = null
 ) : CodexAuthDataSource {
+
+    /** Conta extra aponta para o próprio `CODEX_HOME`; a padrão usa o texto genérico. */
+    override fun signInGuidance(): String {
+        val directory = codexHomeDirectory ?: return CODEX_DEFAULT_SIGN_IN_GUIDANCE
+        return "Sessão do Codex vencida. Rode \"codex login\" com CODEX_HOME=${directory.absolutePath} e atualize novamente."
+    }
 
     override suspend fun loadSession(): CodexSession {
         val homeDir = homeDirProvider()

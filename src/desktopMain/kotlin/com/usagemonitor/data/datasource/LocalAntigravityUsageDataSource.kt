@@ -174,20 +174,24 @@ internal object SystemAntigravityProcessStarter : AntigravityProcessStarter {
             }
         }
 
-    private fun terminateProcessTree(process: Process) {
-        runCatching {
-            process.toHandle().descendants().toList().asReversed().forEach { child ->
-                runCatching { child.destroyForcibly() }
-            }
-        }
-        runCatching { process.destroyForcibly() }
-        runCatching { process.waitFor(2, TimeUnit.SECONDS) }
-    }
-
     private fun nullDevice(): File =
         File(if (isWindows()) "NUL" else "/dev/null")
 
     private const val READER_JOIN_MILLIS = 2_000L
+}
+
+/**
+ * Mata a árvore: os filhos primeiro, depois o pai. Compartilhada por quem roda um CLI
+ * local com prazo; nenhum caminho de saída deixa o processo vivo.
+ */
+internal fun terminateProcessTree(process: Process) {
+    runCatching {
+        process.toHandle().descendants().toList().asReversed().forEach { child ->
+            runCatching { child.destroyForcibly() }
+        }
+    }
+    runCatching { process.destroyForcibly() }
+    runCatching { process.waitFor(2, TimeUnit.SECONDS) }
 }
 
 /**

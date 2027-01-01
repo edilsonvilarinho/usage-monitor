@@ -12,6 +12,26 @@ import kotlin.test.assertFailsWith
 class LocalCodexAuthDataSourceTest {
 
     @Test
+    fun `guidance of an extra account names its CODEX_HOME directory`() {
+        val codexDir = Files.createTempDirectory("codex-extra-home").toFile()
+
+        val guidance = LocalCodexAuthDataSource(codexHomeDirectory = codexDir).signInGuidance()
+
+        assertEquals(
+            "Sessão do Codex vencida. Rode \"codex login\" com CODEX_HOME=${codexDir.absolutePath} e atualize novamente.",
+            guidance
+        )
+    }
+
+    @Test
+    fun `guidance of the default account names no directory`() {
+        assertEquals(
+            "Sessão do Codex vencida. Rode \"codex login\" e atualize novamente.",
+            LocalCodexAuthDataSource().signInGuidance()
+        )
+    }
+
+    @Test
     fun `loads session from deterministic temp files`() = runTest {
         val homeDir = Files.createTempDirectory("codex-auth-home")
         val codexDir = Files.createDirectories(homeDir.resolve(".codex"))

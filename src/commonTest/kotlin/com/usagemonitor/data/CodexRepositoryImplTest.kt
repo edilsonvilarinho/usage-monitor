@@ -1,5 +1,6 @@
 package com.usagemonitor.data
 
+import com.usagemonitor.data.datasource.CodexUnauthorizedException
 import com.usagemonitor.data.datasource.CodexAuthDataSource
 import com.usagemonitor.data.datasource.CodexSession
 import com.usagemonitor.data.datasource.RemoteApiDataSource
@@ -126,6 +127,90 @@ class CodexRepositoryImplTest {
         assertEquals(2, apiCalls)
         assertEquals("user-b", stats.accountContext?.key?.providerAccountId)
         assertEquals("b@example.com", stats.accountContext?.email)
+    }
+
+    @Test
+    fun `401 on the default account gives the default sign-in guidance`() = runTest {
+        val repository = CodexRepositoryImpl(
+            authDataSource = object : CodexAuthDataSource {
+                override suspend fun loadSession(): CodexSession = session("token", "user-a", "workspace-a", "a@example.com")
+            },
+            apiDataSource = object : FakeCodexDataSource() {
+                override suspend fun fetchCodexFiveHourUsage(session: CodexSession): CodexUsageResponse {
+                    throw CodexUnauthorizedException("Codex HTTP 401: expired")
+                }
+            }
+        )
+
+        val failure = repository.getUsage().exceptionOrNull()
+
+        assertEquals("Sessão do Codex vencida. Rode \"codex login\" e atualize novamente.", failure?.message)
+    }
+
+    @Test
+    fun `401 on an extra account uses the guidance of its own directory`() = runTest {
+        val workAuth = object : CodexAuthDataSource {
+            override suspend fun loadSession(): CodexSession = session("token-w", "user-w", "workspace-w", "work@example.com")
+
+            override fun signInGuidance(): String =
+                "Sessão do Codex vencida. Rode \"codex login\" com CODEX_HOME=/perfis/trabalho e atualize novamente."
+        }
+        val repository = CodexRepositoryImpl(
+            authDataSource = object : CodexAuthDataSource {
+                override suspend fun loadSession(): CodexSession = error("A conta padrão não pode ser lida aqui")
+            },
+            apiDataSource = object : FakeCodexDataSource() {
+                override suspend fun fetchCodexFiveHourUsage(session: CodexSession): CodexUsageResponse {
+                    throw CodexUnauthorizedException("Codex HTTP 401: expired")
+                }
+            },
+            profileSources = { profile -> if (profile.id == "codex-work") CodexProfileSources(workAuth) else null }
+        )
+
+        val failure = repository.getUsage(CodexProfileRef("codex-work", "trabalho")).exceptionOrNull()
+
+        assertEquals(
+            "Sessão do Codex vencida. Rode \"codex login\" com CODEX_HOME=/perfis/trabalho e atualize novamente.",
+            failure?.message
+        )
+    }
+
+    @Test
+    fun `401 with a changed session retries once and succeeds`() = runTest {
+        val sessions = listOf(
+            session("token-a", "user-a", "workspace-a", "a@example.com"),
+            session("token-b", "user-b", "workspace-b", "b@example.com")
+        )
+        var sessionIndex = 0
+        var apiCalls = 0
+        val repository = CodexRepositoryImpl(
+            authDataSource = object : CodexAuthDataSource {
+                override suspend fun loadSession(): CodexSession {
+                    val session = sessions[sessionIndex]
+                    if (sessionIndex < sessions.lastIndex) {
+                        sessionIndex += 1
+                    }
+                    return session
+                }
+
+                override suspend fun isSessionCurrent(session: CodexSession): Boolean {
+                    return session.accountContext.key.providerAccountId == "user-b"
+                }
+            },
+            apiDataSource = object : FakeCodexDataSource() {
+                override suspend fun fetchCodexFiveHourUsage(session: CodexSession): CodexUsageResponse {
+                    apiCalls += 1
+                    if (session.accessToken == "token-a") throw CodexUnauthorizedException("Codex HTTP 401: stale")
+                    return sampleStableResponse
+                }
+            }
+        )
+
+        val result = repository.getUsage()
+
+        assertTrue(result.isSuccess, "a sessão trocada devia ser relida e lida, mas falhou: ${result.exceptionOrNull()?.message}")
+        assertEquals(2, apiCalls)
+        assertEquals("user-b", result.getOrThrow().accountContext?.key?.providerAccountId)
     }
 
     private fun repositoryWith(dataSource: RemoteApiDataSource): CodexRepositoryImpl {

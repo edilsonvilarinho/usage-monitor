@@ -30,7 +30,8 @@ internal data class CodexProfileRecord(
  * cor, nem emoji, nem filtro de sessões por conta — o escopo aprovado foi um card
  * por conta. Cada conta é um diretório que o próprio Codex CLI usa (rodado com
  * `CODEX_HOME=<diretório>`), porque é o CLI que mantém o `auth.json` renovado; o
- * app só lê. Diretório que nenhum CLI usa fica com token vencido, e o card diz.
+ * app só lê, e o laço de `CodexSignInRenewalLoop` só pede a renovação ao CLI perto do
+ * vencimento. Renovação recusada deixa o token vencer, e o card orienta o login.
  *
  * O `id` leva o prefixo `codex-` para nunca coincidir com um perfil Anthropic nos
  * mapas por `profileId`.
