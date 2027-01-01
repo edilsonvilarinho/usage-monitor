@@ -107,11 +107,13 @@ internal class LocalCredentialDataSource(
                 throw IllegalStateException("Credenciais do Claude Code inválidas: accessToken ausente.")
             }
 
+            val account = loadOauthAccount(location)
             AnthropicSession(
                 accessToken = accessToken,
-                accountContext = loadAccountContext(location),
+                accountContext = accountContextOf(account),
                 subscriptionType = creds.claudeAiOauth.subscriptionType,
-                rateLimitTier = creds.claudeAiOauth.rateLimitTier
+                rateLimitTier = creds.claudeAiOauth.rateLimitTier,
+                planDisplayName = account.planDisplayName
             )
         }
     }
@@ -125,7 +127,7 @@ internal class LocalCredentialDataSource(
 
         return try {
             val creds = json.decodeFromString<CredentialsFileDto>(storedContent)
-            val currentAccount = loadAccountContext(location)
+            val currentAccount = accountContextOf(loadOauthAccount(location))
             creds.claudeAiOauth.accessToken == session.accessToken &&
                 currentAccount.key == session.accountContext.key
         } catch (cancelled: CancellationException) {
@@ -144,7 +146,7 @@ internal class LocalCredentialDataSource(
         return isAnthropicSessionCurrent(AnthropicProfileRef.DEFAULT, session)
     }
 
-    private fun loadAccountContext(location: AnthropicProfileLocation): UsageAccountContext {
+    private fun loadOauthAccount(location: AnthropicProfileLocation): ClaudeOauthAccountDto {
         val configFile = location.identityFile
         if (!configFile.exists()) {
             throw IllegalStateException(
@@ -154,8 +156,11 @@ internal class LocalCredentialDataSource(
         }
 
         val config = json.decodeFromString<ClaudeConfigDto>(configFile.readText())
-        val account = config.oauthAccount
+        return config.oauthAccount
             ?: throw IllegalStateException("Identidade do Claude Code inválida: oauthAccount ausente.")
+    }
+
+    private fun accountContextOf(account: ClaudeOauthAccountDto): UsageAccountContext {
         val providerAccountId = account.accountUuid.ifBlank {
             throw IllegalStateException("Identidade do Claude Code inválida: accountUuid ausente.")
         }
@@ -336,6 +341,7 @@ internal class LocalCredentialDataSource(
         @SerialName("accountUuid") val accountUuid: String = "",
         @SerialName("emailAddress") val emailAddress: String = "",
         @SerialName("organizationUuid") val organizationUuid: String? = null,
-        @SerialName("organizationName") val organizationName: String? = null
+        @SerialName("organizationName") val organizationName: String? = null,
+        @SerialName("planDisplayName") val planDisplayName: String? = null
     )
 }
