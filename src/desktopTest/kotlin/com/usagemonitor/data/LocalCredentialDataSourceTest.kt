@@ -2,6 +2,8 @@ package com.usagemonitor.data
 
 import com.usagemonitor.data.datasource.AnthropicCredentialStore
 import com.usagemonitor.data.datasource.LocalCredentialDataSource
+import com.usagemonitor.data.datasource.ShellCommandResult
+import com.usagemonitor.data.datasource.defaultCredentialStore
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -555,6 +557,44 @@ class LocalCredentialDataSourceTest {
             }
             """.trimIndent()
         )
+    }
+
+    @Test
+    fun `macOS refresh uses the keychain token near expiry and writes back to the keychain over an old file`() = runTest {
+        val nearExpiry = System.currentTimeMillis() + 60 * 1000L
+        credentialsFile.writeText(credentialsJson("stale-file-token", "file-rt", expiresAt = 0L))
+        val commands = mutableListOf<List<String>>()
+        val keychainJson = credentialsJson("keychain-token", "kc-rt", nearExpiry)
+        val captured = CapturedRequest()
+        val dataSource = LocalCredentialDataSource(
+            httpClient = capturingRefreshClient(captured),
+            homeDirProvider = homeDirProvider,
+            credentialStoreProvider = { location ->
+                defaultCredentialStore(
+                    location = location,
+                    osName = "Mac OS X",
+                    userName = "someone",
+                    commandRunner = keychainRunner(keychainJson, commands)
+                )
+            }
+        )
+
+        val session = dataSource.loadAnthropicSession()
+
+        assertEquals("rotated-token", session.accessToken)
+        assertTrue(captured.body.orEmpty().contains("kc-rt"))
+        val add = commands.single { it.contains("add-generic-password") }
+        assertTrue(add.last().contains("rotated-token"))
+        assertTrue(credentialsFile.readText().contains("stale-file-token"))
+    }
+
+    /** `security` falso: `find` devolve o JSON do Keychain; `add` só registra a gravação. */
+    private fun keychainRunner(
+        keychainJson: String,
+        commands: MutableList<List<String>>
+    ): (List<String>) -> ShellCommandResult = { command ->
+        commands += command
+        ShellCommandResult(exitCode = 0, output = if (command.contains("add-generic-password")) "" else keychainJson)
     }
 
     private fun writeCredentials(accessToken: String, refreshToken: String, expiresAt: Long) {
