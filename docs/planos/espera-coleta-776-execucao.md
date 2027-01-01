@@ -46,6 +46,7 @@ Cada linha é escrita no commit da atividade que descreve, com o comando executa
 | Atividade | Situação |
 |---|---|
 | A01 | Plano escrito. |
+| A02 | Vermelho: `SettledStateReadingTest` falha com `AssertionError: expected:<Success(data=[ApiUsageStats(source=MINIMAX, ...)]...)> but was:<Success(data=[], ...)>`. Verde: `gradlew.bat desktopTest --tests "com.usagemonitor.presentation.SettledStateReadingTest" --tests "com.usagemonitor.presentation.DashboardViewModel*" --tests "*ArchitectureRulesTest*"`: 191 testes, 0 falhas. Nenhuma linha de produção muda, então a cobertura do diff não se aplica. |
 
 ## Problemas em aberto e riscos
 
